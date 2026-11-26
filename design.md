@@ -208,6 +208,12 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 - **Assalto toma, guarnição segura:** esquadrões de assalto invadem; quando um ponto é tomado, esquadrões de segurar ocupam e o assalto segue. Vale para o jogador e para as rivais. Papéis por pontos (quem tem metralhador e engenheiro tende a segurar; quem tem AT e granadeiro, a assaltar), sem composição fixa.
 - Primeiro passo: diagnóstico com a medida "% do tempo cumprindo a ordem".
 - Para o futuro (Renan): centros de distribuição (para não voltar à base para recarregar) e mapa bem maior.
+- Diagnóstico (24/11, `testes/relatorios/2026-11-24-diagnostico-mandato.md`): proteger com ataques 64% do tempo no setor; perseguição sem volta é 96% das saídas; dos prédios tomados em "proteger" só 29 de 191 ficaram na zona; em "tomar" 72% dos pontos tomados foram perdidos (67% do tempo vazios); rivais trocam de ordem 336 vezes em 48 h.
+- **Números aprovados pelo Renan em 26/11/2026:**
+  - Coleira: perseguir ou socorrer só até 250 m além da área da ordem; passou disso ou o inimigo fugiu, volta. Na perseguição não toma prédio fora da área.
+  - Recarregar sem largar o posto, nesta ordem: (1) o veículo de carga do batalhão leva munição ao posto; (2) troca com outro esquadrão livre do mesmo mandato; (3) deixa no posto os 2 soldados com mais munição e o resto vai à base.
+  - Assalto toma, guarnição segura: em "Tomar" e "Avançar", a cada 2 pontos importantes tomados o líder deixa 1 esquadrão segurando, até metade dos esquadrões. Segura quem tem AR ou engenheiro, ou está mais ferido; assalta quem tem AT ou granadeiro e está inteiro. Com 1 esquadrão só, ele segura o ponto mais importante e espera reforço para avançar. Zona tomada: cada esquadrão fica num ponto importante (a ordem continua sendo do jogador; não vira "proteger" diluído). Rivais com as mesmas regras e mantêm uma ordem por pelo menos 2 h.
+  - Metas: proteger com ataques ≥ 85% do tempo no setor; menos de 25% dos pontos tomados perdidos vazios; prédios tomados fora da zona em "proteger" perto de 0.
 
 ## Em aberto
 - Valores dos bônus do controle total.
