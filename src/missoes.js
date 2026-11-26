@@ -30,10 +30,10 @@ const forca = sq => ativos(sq).filter(s => s.arma).length;
 
 function daMissao(P, sq, tipo, alvo) {
   sq.missao = tipo ? { tipo, alvo: alvo || null, desde: P.tempo } : null;
-  sq.fixo = false; sq.proximaMissao = 0; sq.caca = null;
+  sq.fixo = false; sq.proximaMissao = 0; sq.caca = null; soltaMandato(sq);
   avisa(P, "missao", { sq });
 }
-function ordemDireta(sq, fixo) { sq.missao = null; sq.fixo = !!fixo; sq.caca = null; }
+function ordemDireta(sq, fixo) { sq.missao = null; sq.fixo = !!fixo; sq.caca = null; soltaMandato(sq); }
 
 /* força de um prédio defendido (soma dos defensores) */
 function forcaDefesa(P, e, fac) { return defensores(P, e, fac).reduce((n, d) => n + ativos(d).length, 0); }
@@ -68,6 +68,7 @@ function vaiAtacarEsquadrao(P, sq, o, motivo) {
 function pensaMissao(P, sq) {
   if (!ativos(sq).length || sq.combate) return;
   if (logistica(P, sq)) return;   // pedidos de troca: vai à base antes de tudo
+  if (sq.fixo) soltaMandato(sq);   // 19.5: ordem manual encerra o revezamento
   if (sq.guardaDoPosto && guardaDoPosto(P, sq)) return;   // 19.5: dupla deixada no posto enquanto o esquadrão recarrega
   if (sq.cobre && cobrePosto(P, sq)) return;              // 19.5: cobrindo o posto de outro esquadrão
   const fac = sq.faccao, m = sq.missao;
@@ -88,15 +89,16 @@ function pensaMissao(P, sq) {
     const [x, z] = centroDoEsquadrao(sq), alvo = alvoRec || baseMaisPerto(P, fac, x, z);
     // 19.5: recarregar sem largar o posto (veículo de carga, troca com outro esquadrão ou 2 soldados ficam)
     const soRecarga = recarregar && forca(sq) >= MINIMO_PARA_LUTAR && forca(sq) > sq.maior * postura(sq).refazAbaixo && !semArma(sq);
-    if (seguraPosto(P, sq, { recarregar, soRecarga, alvo })) return;
+    const ctx = { recarregar, soRecarga, alvo };
+    if (seguraPosto(P, sq, ctx)) return;
     if (!(sq.estado === "andando" && sq.ordem.alvo === alvo)) {
-      const mm = sq.missao; ordenaPredio(P, sq, alvo, "defesa"); sq.missao = mm; avisa(P, recarregar ? "recarregar" : "refazer", { sq, base: alvo, semRevezamento: !!tarefaDoEsquadrao(P, sq) });
+      const mm = sq.missao; ordenaPredio(P, sq, alvo, "defesa"); sq.missao = mm; avisa(P, recarregar ? "recarregar" : "refazer", { sq, base: alvo, semRevezamento: !!(recarregar && ctx.tentou && !ctx.dupla) });   // 19.5: só avisa "largou o posto" se tentou o revezamento e nada coube
     }
     return;
   }
   if (base) { completaNaBase(P, sq, base); if (!ativos(sq).length) return; sq.maior = ativos(sq).length; if (forca(sq) < MINIMO_PARA_LUTAR) return; }
-  if (sq.voltaPosto && voltaAoPosto(P, sq)) return;   // 19.5: volta ao posto (junta com a dupla ou rende a cobertura)
   if (sq.fixo) return;
+  if (sq.voltaPosto && voltaAoPosto(P, sq)) return;   // 19.5: volta ao posto (junta com a dupla ou rende a cobertura)
   // 2) caçada em curso: corrige o rumo se o alvo andou (19.5: solta se passou da coleira ou o inimigo fugiu)
   if (sq.caca && sq.estado === "andando") {
     const o = sq.caca.alvo;
@@ -129,7 +131,7 @@ function pensaMissao(P, sq) {
 function completaNaBase(P, sq, base) {
   const fac = sq.faccao;
   for (const s of (fac.reserva || []).slice()) {
-    if (ativos(sq).length >= 6) break;
+    if (ativos(sq).length >= lugaresDoEsquadrao(sq)) break;   // 19.5: 6 menos a dupla que ficou no posto
     if (s.pedido || ondeEspera(s) !== base || (s.bat || null) !== (sq.bat || null)) continue;
     moveSoldado(P, s, sq); avisa(P, "reforcado", { sq, s });
   }

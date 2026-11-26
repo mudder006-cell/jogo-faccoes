@@ -175,6 +175,7 @@ function executaTarefa(P, b, t) {
     return;
   }
   // defesa: rondas na borda + reação rápida
+  for (const sq of sqs) { sq.papel = null; sq.pontoGuarnicao = null; }   // 19.5: papel de assalto ou guarnição só vale em "tomar" e "avançar"
   const pts = t.setor.pts.map(p => [entradaDe(p.e)[0], entradaDe(p.e)[1]]);
   const contra = o.tipo === "frente" ? o.alvo : null;
   if (!pts.length) { for (const sq of sqs) poeMissao(P, sq, { tipo: "defender", alvo: o.tipo === "proteger" ? o.alvo : b.base.zona }); if (o.tipo === "frente" && !o.avisouSemFrente) { o.avisouSemFrente = true; avisa(P, "semfrente", { b, o }); } return; }

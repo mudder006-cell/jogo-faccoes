@@ -267,7 +267,7 @@ function ouveA(P) {
     else if (tipo === "ofensiva" && meu(d.contra)) aviso(d.fac.nome + " está atacando seu " + nm(d.e) + " em " + d.e.zona.nome, "swords", "perigo", onde(d.e));
     else if (tipo === "contraataque" && meu(d.contra)) aviso("O governo contra-ataca: quer retomar " + nm(d.e) + " em " + d.e.zona.nome, "swords", "perigo", onde(d.e));
     else if (tipo === "evento" && meu(d.fac)) { aviso(d.texto, d.icone, d.ruim ? "perigo" : "bom", d.e ? [d.e.x, d.e.z] : null); if (d.e && d.id === "desertores") for (const q of partida.esquadroes) rotuloDoEsquadrao(q); }
-    else if (tipo === "refazer" && meu(d.sq.faccao)) aviso(d.sq.nome + (d.semRevezamento ? " largou o posto e" : "") + " voltou ao QG para se refazer" + (d.semRevezamento ? " (nenhum esquadrão livre para trocar)" : ""), "home", "info");
+    else if (tipo === "refazer" && meu(d.sq.faccao)) aviso(d.sq.nome + " voltou ao QG para se refazer", "home", "info");
     else if (tipo === "dano") repinta(d.e);
     else if (tipo === "destruido") { repinta(d.e); camada.sujo = true; if (meu(d.e.dono)) aviso("Seu " + nm(d.e) + " em " + d.e.zona.nome + " foi destruído", "skull", "perigo", onde(d.e)); else if (meu(d.s.faccao)) aviso("Seus soldados destruíram " + nm(d.e) + " em " + d.e.zona.nome, ICONE_TIPO[d.e.tipo], "seu", onde(d.e)); }
     else if (tipo === "fogoamigo" && meu(d.o.faccao)) aviso("Fogo amigo: " + d.s.nome + " acertou " + d.o.nome + (d.fatal ? " (morreu)" : ""), "local_fire_department", "perigo", [d.o.x, d.o.z]);

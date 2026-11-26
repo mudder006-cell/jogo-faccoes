@@ -160,8 +160,8 @@ function ordensDaIA(P, fac, bats) {
 function trocaOrdens(P, b, novas) {
   b.ordens = b.ordens || [];
   const ficam = b.ordens.filter(o => novas.some(n => n.tipo === o.tipo && n.alvo === o.alvo));
+  for (const o of b.ordens) if (!ficam.includes(o) && P.tempo - o.desde < IA.minimoOrdem && !(o.alvo && o.alvo.eliminada) && !(o.tipo === "avancar" && !hostis(P, b.faccao, o.alvo))) ficam.push(o);   // retidas pelas 2 h: antes das novas
   for (const n of novas) if (!ficam.some(o => o.tipo === n.tipo && o.alvo === n.alvo)) ficam.push({ tipo: n.tipo, alvo: n.alvo, desde: P.tempo, id: (b.nOrdem = (b.nOrdem || 0) + 1) });
-  for (const o of b.ordens) if (!ficam.includes(o) && P.tempo - o.desde < IA.minimoOrdem && !(o.alvo && o.alvo.eliminada) && !(o.tipo === "avancar" && !hostis(P, b.faccao, o.alvo))) ficam.push(o);
   b.ordens = ficam.slice(0, MAX_ORDENS);
 }
 

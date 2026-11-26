@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, IA };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -191,6 +191,57 @@ console.log('== Papéis por pontos e esquadrão sozinho');
   b2.proximo = 0; roda(P2, 6);
   const ainda = G.esquadroesDe(P2, b2);
   confere('sem reforço depois de 6 h de jogo: volta a assaltar', so[0].papel === 'assalta' || ainda.length > 1, so[0].papel + ' / ' + ainda.length + ' esq / espera ' + ordem.esperaDesde + ' semReforco ' + ordem.semReforco + ' t ' + P2.tempo.toFixed(0));
+}
+
+// ------------------------------------------------------------------ correções da 2ª rodada
+console.log('== 2ª rodada: ordem manual, vagas da dupla, veículo que entregou, ataque conjunto, ordens da IA');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 14);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona); roda(P, 120);
+  const sqs = G.esquadroesDe(P, b); const [A, B] = sqs; poeNoPosto(P, eu, base, A, 120); poeNoPosto(P, eu, base, B, 300);
+  for (const q of sqs.slice(2)) for (const s of q.membros) s.vida = 'morto';
+  A.tarefa = B.tarefa; for (const s of G.ativos(B)) s.municao = G.cargaDe(s);
+  baixaMunicao(A, G.ativos(A).length); A.proximaMissao = 0; G.pensaMissao(P, A);
+  confere('(1) troca em curso', !!A.rev && !!B.cobre);
+  A.fixo = true; A.proximaMissao = 0; G.pensaMissao(P, A);
+  confere('(1) ordem manual do esquadrão encerra o revezamento (rev e cobre soltos)', !A.rev && !B.cobre && !A.voltaPosto);
+  A.fixo = false; poeNoPosto(P, eu, base, A, 120);
+  // dupla: ordem manual da dupla a solta
+  for (const s of G.ativos(A)) s.municao = G.cargaDe(s); G.ativos(A).forEach((s, i) => { s.municao = i < 2 ? G.cargaDe(s) : 5; });
+  for (const s of G.ativos(B)) s.municao = 0;   // B não serve de cobertura: cai para a dupla
+  A.proximaMissao = 0; G.pensaMissao(P, A);
+  const g = A.guardaPosto; confere('(1) dupla formada', !!g && !!g.guardaDoPosto, G.ativos(A).length + ' soldados, rev ' + (A.rev && A.rev.tipo) + ', estado ' + A.estado + ', combate ' + A.combate);
+  confere('(3) lugares livres = 6 menos a dupla', G.lugaresDoEsquadrao(A) === G.ativos(A).length + (6 - G.ativos(A).length - G.ativos(g).length) && G.lugaresDoEsquadrao(A) === 4);
+  // reserva esperando na base: completaNaBase não passa de 6 com a dupla
+  for (let i = 0; i < 4; i++) { const s = G.recrutaMercenario(P, eu); if (s) { s.bat = b; } }
+  A.x = base.x; A.z = base.z; A.estado = 'parado'; A.guarda = null; G.posicionaNoLugar(P, A);
+  G.completaNaBase(P, A, base);
+  confere('(3) completaNaBase não passa de 6 com a dupla (' + G.ativos(A).length + ' + dupla ' + G.ativos(g).length + ')', G.ativos(A).length + G.ativos(g).length <= 6);
+  // (5) ataque conjunto não puxa quem recarrega
+  A.rev = { tipo: 'troca', cobertura: B, desde: P.tempo }; const ordA = A.ordem; let conj = false; const ou = (t) => { if (t === 'ataqueconjunto') conj = true; }; P.ouvintes.push(ou);
+  G.ataqueConjunto(P, b, [A, B], () => true);
+  confere('(5) ataque conjunto não puxa esquadrão com rev', A.ordem === ordA && !conj); A.rev = null;
+  g.fixo = true; g.proximaMissao = 0; G.pensaMissao(P, g);
+  confere('(1) dupla obedece ordem manual: vira esquadrão comum', !g.guardaDoPosto && !A.guardaPosto);
+}
+{
+  // (4) veículo entregou e ainda falta munição: passa na hora para a dupla
+  const { reg, P, eu, base, b } = novaPartida(semente, 8);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona); roda(P, 120);
+  const sqs = G.esquadroesDe(P, b); const A = sqs[0]; for (const q of sqs) if (q !== A) for (const s of q.membros) s.vida = 'morto';
+  roda(P, 5); poeNoPosto(P, eu, base, A, 120);
+  G.ativos(A).forEach((s, i) => { s.municao = i < 2 ? G.cargaDe(s) : 5; });
+  A.rev = { tipo: 'veiculo', pedido: { entregue: true, falhou: false, cancelado: false }, desde: P.tempo }; A.proximaMissao = 0; G.pensaMissao(P, A);
+  confere('(4) veículo entregou e ainda falta: rev encerrado e a dupla ficou no posto na hora', !A.rev && !!A.guardaPosto && A.semVeiculoAte > P.tempo);
+}
+{
+  // (7) ordens da IA retidas por 2 h não são cortadas pelo limite
+  const { reg, P, eu, base, b } = novaPartida(semente, 4);
+  const zs = reg.zonas.slice(0, 6); b.ordens = zs.slice(0, 4).map((z, i) => ({ tipo: 'proteger', alvo: z, desde: P.tempo, id: 100 + i }));
+  const antes = b.ordens.slice(); G.trocaOrdens(P, b, [{ tipo: 'tomar', alvo: zs[5] }]);
+  confere('(7) as 4 ordens retidas ficam; a nova espera', b.ordens.length === 4 && antes.every(o => b.ordens.includes(o)));
+  P.tempo += G.IA.minimoOrdem + 1; G.trocaOrdens(P, b, [{ tipo: 'tomar', alvo: zs[5] }]);
+  confere('(7) passadas 2 h, a nova entra', b.ordens.some(o => o.tipo === 'tomar') && b.ordens.length === 1);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

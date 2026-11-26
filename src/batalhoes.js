@@ -86,6 +86,7 @@ const MAX_ORDENS = 4;
 /* acrescenta uma ordem ao batalhão (a mesma ordem de novo tira); tipo null tira todas */
 function ordenaBatalhao(P, b, tipo, alvo) {
   b.ordens = b.ordens || [];
+  for (const q of P.esquadroes) if (q.bat === b) soltaMandato(q);   // 19.5: mudar as ordens encerra o revezamento
   if (!tipo) { b.ordens = []; b.proximo = 0; avisa(P, "ordembatalhao", { b }); return null; }
   const ja = b.ordens.find(o => o.tipo === tipo && o.alvo === alvo);
   if (ja) { tiraOrdem(P, b, ja); return null; }
@@ -98,7 +99,7 @@ function ordenaBatalhao(P, b, tipo, alvo) {
   avisa(P, "ordembatalhao", { b });
   return null;
 }
-function tiraOrdem(P, b, o) { b.ordens = (b.ordens || []).filter(x => x !== o); b.proximo = 0; avisa(P, "ordembatalhao", { b }); }
+function tiraOrdem(P, b, o) { for (const q of P.esquadroes) if (q.bat === b) soltaMandato(q); b.ordens = (b.ordens || []).filter(x => x !== o); b.proximo = 0; avisa(P, "ordembatalhao", { b }); }
 const textoUmaOrdem = o => ORDENS_BATALHAO[o.tipo].n + ": " + (o.alvo ? o.alvo.nome : "");
 function textoOrdem(b) {
   const l = b.ordens || []; if (!l.length) return "Sem ordem: protege a área da base";
@@ -173,7 +174,7 @@ function pensaBatalhao(P, b) {
   const esperando = (fac.reserva || []).filter(s => s.bat === b && !s.pedido && s.vida === "reserva");
   const sqs = esquadroesDe(P, b);
   for (const s of esperando) {
-    const com = sqs.filter(q => ativos(q).length < BATALHAO.tamanhoEsquadrao && !q.combate && !q.guardaDoPosto).sort((x, y) => Math.hypot(centroDoEsquadrao(x)[0] - s.x, centroDoEsquadrao(x)[1] - s.z) - Math.hypot(centroDoEsquadrao(y)[0] - s.x, centroDoEsquadrao(y)[1] - s.z))[0];
+    const com = sqs.filter(q => ativos(q).length < lugaresDoEsquadrao(q) && !q.combate && !q.guardaDoPosto).sort((x, y) => Math.hypot(centroDoEsquadrao(x)[0] - s.x, centroDoEsquadrao(x)[1] - s.z) - Math.hypot(centroDoEsquadrao(y)[0] - s.x, centroDoEsquadrao(y)[1] - s.z))[0];
     if (com) { s.pedido = { tipo: "transferir", destino: com }; continue; }
   }
   for (const base of basesDe(P, fac)) {
@@ -208,7 +209,7 @@ function mesmaMissao(a, b) { return a && b && a.tipo === b.tipo && a.zona === b.
 function poeMissao(P, sq, m) { sq.postura = sq.bat.postura; if (mesmaMissao(sq.missao, m)) return; if (sq.caca && sq.estado === "andando" && tarefaDoEsquadrao(P, sq)) ordenaSegurar(P, sq); sq.missao = Object.assign({ desde: P.tempo }, m); sq.fixo = false; sq.proximaMissao = 0; sq.caca = null; }
 /* se nenhum esquadrão sozinho dá conta, o líder junta todos contra o ponto mais fraco */
 function ataqueConjunto(P, b, sqs, filtro) {
-  const parados = sqs.filter(q => !q.combate && q.estado !== "andando" && !pendencias(P, q).proprios.length);
+  const parados = sqs.filter(q => !q.combate && q.estado !== "andando" && !pendencias(P, q).proprios.length && !q.rev && !q.cobre && !q.guardaDoPosto && !q.voltaPosto);   // 19.5: não puxa quem recarrega, cobre ou é a dupla do posto
   if (parados.length < 2 || parados.length < sqs.length) return;
   const forcaTotal = parados.reduce((n, q) => n + forca(q), 0);
   let melhor = null, menor = Infinity;
