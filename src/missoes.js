@@ -49,21 +49,27 @@ function perigoDeAlguem(P, sq) {   // um inimigo perto atacando algo meu?
     const ameacaMeu = (alvo && (alvo.dono === fac || aliados(P, alvo.dono, fac))) || (o.combate && P.esquadroes.some(m => m.faccao === fac && m.combate && m !== sq && Math.hypot(centroDoEsquadrao(m)[0] - centroDoEsquadrao(o)[0], centroDoEsquadrao(m)[1] - centroDoEsquadrao(o)[1]) < DISTANCIA_DE_CONTATO));
     if (!ameacaMeu || (o.guarda && !o.combate)) continue;
     const [ox, oz] = centroDoEsquadrao(o), d = Math.hypot(ox - x, oz - z);
-    if (d < md && forca(sq) >= ativos(o).length - 1 + (sq.postura === "agressivo" ? 2 : 0)) { md = d; melhor = o; }
+    if (d < md && forca(sq) >= ativos(o).length - 1 + (sq.postura === "agressivo" ? 2 : 0) && !cacaProibida(P, sq, o, ox, oz)) { md = d; melhor = o; }   // 19.5: coleira
   }
   return melhor;
 }
+/* vai atacar um esquadrão inimigo. 19.5: quem tem ordem do batalhão só vai até 250 m além da área da ordem (devolve false se a coleira não deixa) */
 function vaiAtacarEsquadrao(P, sq, o, motivo) {
   const [x, z] = centroDoEsquadrao(o);
+  if (cacaProibida(P, sq, o, x, z)) return false;
+  const antes = sq.caca && sq.caca.alvo === o ? sq.caca : null, [sx, sz] = centroDoEsquadrao(sq);
   const m = sq.missao; ordenaPonto(P, sq, x, z, "ataque"); sq.missao = m;
-  sq.caca = { alvo: o, x, z };
+  sq.caca = { alvo: o, x, z, desde: antes ? antes.desde : P.tempo, d0: antes ? antes.d0 : Math.hypot(x - sx, z - sz) };
   if (motivo) avisa(P, motivo, { sq, o, e: { x, z } });
+  return true;
 }
 
 /* ---------- decisão de cada esquadrão do jogador ---------- */
 function pensaMissao(P, sq) {
   if (!ativos(sq).length || sq.combate) return;
   if (logistica(P, sq)) return;   // pedidos de troca: vai à base antes de tudo
+  if (sq.guardaDoPosto && guardaDoPosto(P, sq)) return;   // 19.5: dupla deixada no posto enquanto o esquadrão recarrega
+  if (sq.cobre && cobrePosto(P, sq)) return;              // 19.5: cobrindo o posto de outro esquadrão
   const fac = sq.faccao, m = sq.missao;
   // 1) se refazer: perdeu muita gente, ficou pequeno ou tem gente sem arma → QG
   sq.maior = Math.max(sq.maior || 0, ativos(sq).length);
@@ -77,25 +83,36 @@ function pensaMissao(P, sq) {
   const fraco = recarregar || (forca(sq) < MINIMO_PARA_LUTAR && !(sq.manual && forca(sq) === ativos(sq).length && !sq.perdas)) || forca(sq) <= sq.maior * postura(sq).refazAbaixo;
   let base = pertoDeBase(P, fac, sq);
   if (alvoRec && base && base !== alvoRec) base = null;   // esta base não tem munição: vai à que tem
+  if (sq.rev && !(fraco || semArma(sq))) fimRevezamento(P, sq);   // 19.5: já recarregou (o veículo chegou ou voltou da base)
   if (fac.base && (fraco || semArma(sq)) && !base) {
     const [x, z] = centroDoEsquadrao(sq), alvo = alvoRec || baseMaisPerto(P, fac, x, z);
-    if (!(sq.estado === "andando" && sq.ordem.alvo === alvo)) { const mm = sq.missao; ordenaPredio(P, sq, alvo, "defesa"); sq.missao = mm; avisa(P, recarregar ? "recarregar" : "refazer", { sq, base: alvo }); }
+    // 19.5: recarregar sem largar o posto (veículo de carga, troca com outro esquadrão ou 2 soldados ficam)
+    const soRecarga = recarregar && forca(sq) >= MINIMO_PARA_LUTAR && forca(sq) > sq.maior * postura(sq).refazAbaixo && !semArma(sq);
+    if (seguraPosto(P, sq, { recarregar, soRecarga, alvo })) return;
+    if (!(sq.estado === "andando" && sq.ordem.alvo === alvo)) {
+      const mm = sq.missao; ordenaPredio(P, sq, alvo, "defesa"); sq.missao = mm; avisa(P, recarregar ? "recarregar" : "refazer", { sq, base: alvo, semRevezamento: !!tarefaDoEsquadrao(P, sq) });
+    }
     return;
   }
   if (base) { completaNaBase(P, sq, base); if (!ativos(sq).length) return; sq.maior = ativos(sq).length; if (forca(sq) < MINIMO_PARA_LUTAR) return; }
+  if (sq.voltaPosto && voltaAoPosto(P, sq)) return;   // 19.5: volta ao posto (junta com a dupla ou rende a cobertura)
   if (sq.fixo) return;
-  // 2) caçada em curso: corrige o rumo se o alvo andou
+  // 2) caçada em curso: corrige o rumo se o alvo andou (19.5: solta se passou da coleira ou o inimigo fugiu)
   if (sq.caca && sq.estado === "andando") {
     const o = sq.caca.alvo;
-    if (!ativos(o).length) sq.caca = null;
-    else { const [x, z] = centroDoEsquadrao(o); if (Math.hypot(x - sq.caca.x, z - sq.caca.z) > 60) vaiAtacarEsquadrao(P, sq, o); return; }
+    if (!ativos(o).length) { sq.caca = null; if (tarefaDoEsquadrao(P, sq)) ordenaSegurar(P, sq); }   // 19.5: o alvo caiu: volta ao setor em vez de andar até onde ele estava
+    else {
+      const motivoSoltar = motivoDeSoltarCaca(P, sq), [x, z] = centroDoEsquadrao(o);
+      if (motivoSoltar) voltaAoSetor(P, sq, o, motivoSoltar);
+      else { if (Math.hypot(x - sq.caca.x, z - sq.caca.z) > 60 && !vaiAtacarEsquadrao(P, sq, o)) voltaAoSetor(P, sq, o, "passou do limite"); if (sq.caca) return; }
+    }
   }
   if (sq.estado === "andando") return;
   sq.caca = null;
   // 3) socorrer (menos quem está apoiando ou caçando, que tem lógica própria)
-  if (!m || m.tipo === "expandir" || m.tipo === "defender" || m.tipo === "frente") {
+  if (!m || m.tipo === "expandir" || m.tipo === "defender" || m.tipo === "frente" || m.tipo === "guarnicao") {
     const o = perigoDeAlguem(P, sq);
-    if (o && (!m || m.tipo !== "defender" || zonaDe(P.reg, ...centroDoEsquadrao(o)) === m.alvo)) { vaiAtacarEsquadrao(P, sq, o, "socorro"); return; }
+    if (o && (!m || m.tipo !== "defender" || zonaDe(P.reg, ...centroDoEsquadrao(o)) === m.alvo) && vaiAtacarEsquadrao(P, sq, o, "socorro")) return;
   }
   if (!m) { if (!(sq.obraAte > P.tempo)) pegaFacil(P, sq); return; }   // engenheiros no meio de uma obra seguram o esquadrão
   if (m.tipo === "expandir") missaoExpandir(P, sq);
@@ -105,6 +122,7 @@ function pensaMissao(P, sq) {
   else if (m.tipo === "frente") missaoFrente(P, sq);
   else if (m.tipo === "ronda") missaoRonda(P, sq);
   else if (m.tipo === "reacao") missaoReacao(P, sq);
+  else if (m.tipo === "guarnicao") missaoGuarnicao(P, sq);
 }
 
 /* numa base: pega soldados que esperam ali até 6 (as armas ele pega sozinho em armaNoQG) */
@@ -176,7 +194,7 @@ function missaoDefender(P, sq) {
     if (zonaDe(P.reg, ox, oz) !== zn) continue;
     const d = Math.hypot(ox - x, oz - z); if (d < md) { md = d; alvo = o; }
   }
-  if (alvo && forca(sq) >= ativos(alvo).length - 1 + postura(sq).folga) { vaiAtacarEsquadrao(P, sq, alvo, "socorro"); return; }
+  if (alvo && forca(sq) >= ativos(alvo).length - 1 + postura(sq).folga && vaiAtacarEsquadrao(P, sq, alvo, "socorro")) return;
   // retomar ponto importante do bairro sem defesa
   const perdido = zn.chaves.filter(e => e.dono !== fac && e.donoAnterior === fac && daPraTomar(P, sq, e)).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
   if (perdido) { ordenaPredio(P, sq, perdido, "ataque"); return; }
@@ -198,8 +216,8 @@ function missaoCacar(P, sq) {
     const n = d + ativos(o).length * 40 - (o.faccao.governo ? 0 : 150);
     if (n < nota) { nota = n; melhor = o; }
   }
-  if (melhor) vaiAtacarEsquadrao(P, sq, melhor, "caca");
-  else if (!sq.missao.semAlvoAvisado) { sq.missao.semAlvoAvisado = true; avisa(P, "semalvo", { sq }); }
+  if (melhor && vaiAtacarEsquadrao(P, sq, melhor, "caca")) return;
+  if (!sq.missao.semAlvoAvisado) { sq.missao.semAlvoAvisado = true; avisa(P, "semalvo", { sq }); }
 }
 
 function missaoApoiar(P, sq) {
@@ -220,6 +238,7 @@ function pedeAjuda(P, sq) {
     const apoia = o.missao && o.missao.tipo === "apoiar" && o.missao.alvo === sq;
     const livre = !o.missao || o.missao.tipo === "expandir" || (o.missao.tipo === "defender" && zonaDe(P.reg, x, z) === o.missao.alvo);
     if (!apoia && !(livre && Math.hypot(centroDoEsquadrao(o)[0] - x, centroDoEsquadrao(o)[1] - z) < RAIO_SOCORRO * 1.5)) continue;
+    if (foraDaColeira(P, o, x, z)) continue;   // 19.5: coleira
     const mm = o.missao; ordenaPonto(P, o, x, z, "ataque"); o.missao = mm;
     avisa(P, "vaiajudar", { sq: o, ajudado: sq });
   }

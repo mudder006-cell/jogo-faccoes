@@ -110,12 +110,19 @@ function estadoDoEsquadrao(sq) {
   if (!ativos(sq).length) return ["skull", "Fora de combate", "perigo"];
   if (sq.combate) return ["local_fire_department", "Em combate, " + TEXTO_PLANO[sq.plano], "perigo"];
   if (sq.indoABase && sq.estado === "andando") return ["swap_horiz", "Indo à " + (sq.indoABase === sq.faccao.base ? "QG" : "base") + " fazer trocas", "anda"];
+  // 19.5: papel e posto (o batalhão presta contas)
+  const lugar = e => TIPOS[e.tipo].n.toLowerCase() + " em " + e.zona.nome;
+  if (sq.guardaDoPosto) return ["shield", "Reserva no posto, guardando enquanto " + sq.guardaDoPosto.de.nome + " recarrega", "calmo"];
+  if (sq.rev) return ["bullet", sq.rev.tipo === "veiculo" ? "Recarregando: espera o veículo de carga no posto" : sq.rev.indo ? "Recarregando: " + sq.rev.cobertura.nome + " cobre o posto" : "Recarregando: espera " + sq.rev.cobertura.nome + " cobrir o posto", "calmo"];
+  if (sq.cobre) return ["swap_horiz", "Reserva: cobre o posto de " + sq.cobre.de.nome, "calmo"];
+  if (sq.voltaPosto && !sq.combate && sq.estado === "andando") return ["u_turn_left", "Recarregado: voltando ao posto", "anda"];
+  if (sq.missao && sq.missao.tipo === "guarnicao" && sq.missao.alvo) return ["shield", "Segurando " + lugar(sq.missao.alvo) + (sq.estado === "andando" ? " (indo)" : ""), sq.estado === "andando" ? "anda" : "calmo"];
   const m = sq.missao;
   if (m) {
     if (m.tipo === "frente") return ["wall", "Segurando a frente", sq.estado === "andando" ? "anda" : "calmo"];
     if (m.tipo === "ronda") return ["route", "Ronda na fronteira" + (m.contra ? " (" + m.contra.nome + ")" : ""), sq.estado === "andando" ? "anda" : "calmo"];
-    if (m.tipo === "reacao") return ["bolt", "Reação rápida", "calmo"];
-    const verbo = { expandir: m.zona ? "Tomando " + m.zona.nome : m.contra ? "Avançando contra " + m.contra.nome : "Expandindo", defender: "Protegendo " + (m.alvo ? m.alvo.nome : ""), cacar: sq.caca ? "Caçando " + sq.caca.alvo.nome.toLowerCase() : "Caçando: procurando alvo", apoiar: "Apoiando " + (m.alvo ? m.alvo.nome : "") }[m.tipo];
+    if (m.tipo === "reacao") return ["bolt", "Reserva (reação rápida)", "calmo"];
+    const verbo = { expandir: m.zona ? "Assalto: tomando " + m.zona.nome : m.contra ? "Assalto: avançando contra " + m.contra.nome : "Expandindo", defender: "Protegendo " + (m.alvo ? m.alvo.nome : ""), cacar: sq.caca ? "Caçando " + sq.caca.alvo.nome.toLowerCase() : "Caçando: procurando alvo", apoiar: "Apoiando " + (m.alvo ? m.alvo.nome : "") }[m.tipo];
     return [MISSOES[m.tipo].icone, verbo, sq.estado === "andando" ? "anda" : "calmo"];
   }
   if (sq.indoABase && sq.estado === "andando") return ["swap_horiz", "Indo à base fazer trocas", "anda"];

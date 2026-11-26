@@ -267,7 +267,7 @@ function ouveA(P) {
     else if (tipo === "ofensiva" && meu(d.contra)) aviso(d.fac.nome + " está atacando seu " + nm(d.e) + " em " + d.e.zona.nome, "swords", "perigo", onde(d.e));
     else if (tipo === "contraataque" && meu(d.contra)) aviso("O governo contra-ataca: quer retomar " + nm(d.e) + " em " + d.e.zona.nome, "swords", "perigo", onde(d.e));
     else if (tipo === "evento" && meu(d.fac)) { aviso(d.texto, d.icone, d.ruim ? "perigo" : "bom", d.e ? [d.e.x, d.e.z] : null); if (d.e && d.id === "desertores") for (const q of partida.esquadroes) rotuloDoEsquadrao(q); }
-    else if (tipo === "refazer" && meu(d.sq.faccao)) aviso(d.sq.nome + " voltou ao QG para se refazer", "home", "info");
+    else if (tipo === "refazer" && meu(d.sq.faccao)) aviso(d.sq.nome + (d.semRevezamento ? " largou o posto e" : "") + " voltou ao QG para se refazer" + (d.semRevezamento ? " (nenhum esquadrão livre para trocar)" : ""), "home", "info");
     else if (tipo === "dano") repinta(d.e);
     else if (tipo === "destruido") { repinta(d.e); camada.sujo = true; if (meu(d.e.dono)) aviso("Seu " + nm(d.e) + " em " + d.e.zona.nome + " foi destruído", "skull", "perigo", onde(d.e)); else if (meu(d.s.faccao)) aviso("Seus soldados destruíram " + nm(d.e) + " em " + d.e.zona.nome, ICONE_TIPO[d.e.tipo], "seu", onde(d.e)); }
     else if (tipo === "fogoamigo" && meu(d.o.faccao)) aviso("Fogo amigo: " + d.s.nome + " acertou " + d.o.nome + (d.fatal ? " (morreu)" : ""), "local_fire_department", "perigo", [d.o.x, d.o.z]);
@@ -298,7 +298,19 @@ function ouveA(P) {
     else if (tipo === "eliminada") { aviso(meu(d.fac) ? (d.motivo === "zumbi" ? "Sua facção se desfez: sem prédios e sem dinheiro por tempo demais." : "Sua facção caiu.") : d.fac.nome + " foi eliminada", "skull", meu(d.fac) ? "perigo" : "seu"); camada.sujo = true; for (const e of regiao.edificios) if (!e.dono) repinta(e); }
     else if (tipo === "vitoria") aviso("Vitória! Todas as facções rivais foram eliminadas.", "star", "bom");
     else if (tipo === "novobatalhao" && meu(d.b.faccao)) { aviso(d.b.nome + " criado: " + d.b.lider.nome + " comanda da base", "groups", "bom", [d.b.base.x, d.b.base.z]); rotuloDoBatalhao(d.b); }
-    else if (tipo === "ordemcumprida" && meu(d.b.faccao)) aviso(d.b.nome + " tomou " + d.o.alvo.nome + "; agora protege a área", "flag", "bom");
+    else if (tipo === "ordemcumprida" && meu(d.b.faccao)) aviso(d.b.nome + " tomou " + d.o.alvo.nome + "; cada esquadrão segura um ponto importante (a ordem continua: Tomar)", "flag", "bom");
+    else if (tipo === "mandato" && meu(d.b.faccao)) {   // 19.5: o batalhão presta contas de por que largou o posto ou o mandato
+      const n = d.sq.nome, m = d.motivo;
+      if (m === "voltou") aviso(n + " voltou ao setor: " + (d.porque === "fugiu" ? "o inimigo fugiu" : d.porque === "passou do limite" ? "o inimigo passou do limite de " + MANDATO.coleira + " m além da área da ordem" : d.porque), "u_turn_left", "info", [centroDoEsquadrao(d.sq)[0], centroDoEsquadrao(d.sq)[1]]);
+      else if (m === "veiculo") aviso(n + " espera no posto o veículo de carga com munição", "local_shipping", "info");
+      else if (m === "semveiculo") aviso(n + ": o veículo não chegou a tempo; tenta trocar com outro esquadrão", "local_shipping", "info");
+      else if (m === "troca" && d.chave === "espera") aviso(n + " espera " + d.o.nome + " cobrir o posto para ir recarregar", "swap_horiz", "info");
+      else if (m === "troca") aviso(d.o.nome + " cobre o posto; " + n + " saiu para recarregar", "swap_horiz", "info");
+      else if (m === "dupla") aviso(n + " saiu para recarregar e deixou " + d.n + " soldados no posto (" + d.g.nome + ")", "swap_horiz", "info");
+      else if (m === "segura") aviso(n + " ficou segurando " + TIPOS[d.e.tipo].n.toLowerCase() + " em " + d.e.zona.nome + " (guarnição)", "shield", "info", [d.e.x, d.e.z]);
+    }
+    else if (tipo === "entregaposto" && meu(d.sq.faccao)) aviso("O veículo levou munição a " + d.sq.nome + " no posto", "local_shipping", "bom");
+    else if (tipo === "reuniu" && meu(d.sq.faccao)) aviso(d.sq.nome + " voltou ao posto e juntou a dupla de volta", "groups", "bom");
     else if (tipo === "ataqueconjunto" && meu(d.b.faccao)) aviso(d.b.nome + ": o líder juntou os esquadrões contra " + nm(d.e) + " em " + d.e.zona.nome, "swords", "seu", onde(d.e));
     else if (tipo === "semfrente" && meu(d.b.faccao)) aviso(d.b.nome + ": você não tem fronteira com " + d.o.alvo.nome + " ainda; segura os prédios mais perto dela", "wall", "info");
     else if (tipo === "semguerra" && meu(d.b.faccao)) aviso(d.b.nome + ": a guerra acabou, passou a segurar a frente", "handshake", "info");
@@ -326,7 +338,7 @@ function ouveA(P) {
     else if (tipo === "kitacabou" && meu(d.s.faccao)) aviso("O kit médico de " + d.s.nome + " acabou: precisa de outro no QG", "medical_services", "perigo");
     else if (tipo === "recusou" && meu(d.fac)) aviso(d.s.nome + " não aceitou mudar de lado", "lock", "info");
     else if (tipo === "armou" && meu(d.s.faccao)) aviso(d.s.nome + " pegou " + nomeMin(chave(d.s.arma, d.s.nivel || 1)) + " no arsenal", "inventory_2", "bom");
-    else if (tipo === "recarregar" && meu(d.sq.faccao)) aviso(d.sq.nome + " está sem munição: foi recarregar na " + nomeBase(partida, d.base), "bullet", "info", [d.base.x, d.base.z]);
+    else if (tipo === "recarregar" && meu(d.sq.faccao)) aviso(d.sq.nome + " está sem munição: " + (d.semRevezamento ? "largou o posto e " : "") + "foi recarregar na " + nomeBase(partida, d.base) + (d.semRevezamento ? " (sem veículo nem esquadrão livre para trocar)" : ""), "bullet", "info", [d.base.x, d.base.z]);
     else if (tipo === "semestoque" && meu(d.sq.faccao)) aviso(d.sq.nome + " está sem munição e o estoque de " + MUNICOES[d.tipo].curto.toLowerCase() + " acabou: compre em Armas", "bullet", "perigo");
     else if (tipo === "comprou" && meu(d.fac) && d.auto) {}
     else if (tipo === "comprou" && meu(d.fac)) aviso("Comprou " + d.n + " " + nomeMin(d.item) + " no mercado negro", "storefront", "seu");
@@ -346,7 +358,7 @@ function ouveA(P) {
   });
 }
 let agendado = false, janelaSuja = false;
-const MUDA_JANELA = new Set(["hora", "recrutou", "armou", "comprou", "encomendou", "fabricou", "chegoucarga", "apreendida", "doacao", "baixa", "tratado", "rendicao", "pedido", "pedidocumprido", "pedidoperdido", "recusou", "eliminado", "chegou", "combate", "fimcombate", "evento", "reforcado", "tratadocampo", "kitacabou", "semsuprimento", "semsuprimentosestoque", "reconstruido", "consertado", "fortificado", "vaibase", "diplomacia", "proposta", "propostavenceu", "coalizao", "governoalvo", "presente", "novobatalhao", "ordembatalhao", "mudoubatalhao", "recarregar", "comprou", "trocou", "semtroca", "esperando", "transferido", "novoesquadrao", "pedidotroca", "pedidotransfer", "entregou", "motorista", "veiculodestruido", "veiculocapturado", "veiculoatribuido", "viagem"]);
+const MUDA_JANELA = new Set(["hora", "recrutou", "armou", "comprou", "encomendou", "fabricou", "chegoucarga", "apreendida", "doacao", "baixa", "tratado", "rendicao", "pedido", "pedidocumprido", "pedidoperdido", "recusou", "eliminado", "chegou", "combate", "fimcombate", "evento", "reforcado", "tratadocampo", "kitacabou", "semsuprimento", "semsuprimentosestoque", "reconstruido", "consertado", "fortificado", "vaibase", "diplomacia", "proposta", "propostavenceu", "coalizao", "governoalvo", "presente", "novobatalhao", "ordembatalhao", "mudoubatalhao", "recarregar", "comprou", "trocou", "semtroca", "esperando", "transferido", "novoesquadrao", "pedidotroca", "pedidotransfer", "entregou", "motorista", "veiculodestruido", "veiculocapturado", "veiculoatribuido", "viagem", "mandato", "reuniu", "entregaposto", "ordemcumprida"]);
 function atualizaEmBreve() {
   if (agendado) return; agendado = true;
   setTimeout(() => { agendado = false; mostraRecursos(); mostraCombates(); atualizaSelecao(); if (contexto) desenhaContexto(); if (janela && janela !== "ajuda" && janelaSuja && !document.querySelector(".tile.arrastando")) { janelaSuja = false; desenhaJanela(); } }, 500);

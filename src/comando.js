@@ -113,12 +113,13 @@ function inimigoPertoDoSetor(P, fac, pts, raio, contra) {
 
 /* ---------- divisão dos esquadrões entre as ordens ---------- */
 function cumpreOrdem(P, b) {
-  const fac = b.faccao, sqs = esquadroesDe(P, b);
+  const fac = b.faccao, sqs = esquadroesDe(P, b).filter(q => !q.guardaDoPosto);   // 19.5: a dupla deixada no posto não recebe missão
   if (!sqs.length) return;
   b.ordens = (b.ordens || []).filter(o => !(o.alvo && o.alvo.eliminada));
   // ordens que mudam sozinhas
   for (const o of b.ordens) {
-    if (o.tipo === "tomar" && o.alvo.dono === fac) { o.tipo = "proteger"; avisa(P, "ordemcumprida", { b, o }); }
+    // 19.5: zona tomada não vira "proteger": a ordem continua "tomar" e cada esquadrão segura um ponto importante (distribuiPapeis)
+    if (o.tipo === "tomar") { if (o.alvo.dono === fac && !o.cumprida) { o.cumprida = true; avisa(P, "ordemcumprida", { b, o }); } else if (o.alvo.dono !== fac) o.cumprida = false; }
     if (o.tipo === "avancar" && !hostis(P, fac, o.alvo)) { o.tipo = "frente"; avisa(P, "semguerra", { b }); }
   }
   const ordens = b.ordens.length ? b.ordens : [{ tipo: "proteger", alvo: b.base.zona, id: 0, padrao: true }];
@@ -163,18 +164,14 @@ function cumpreOrdem(P, b) {
 }
 function executaTarefa(P, b, t) {
   const fac = b.faccao, o = t.o, sqs = t.sqs; if (!sqs.length) return;
-  if (o.tipo === "tomar") {
+  if (o.tipo === "tomar" || o.tipo === "avancar") {
+    // 19.5: assalto toma, guarnição segura (a cada 2 pontos importantes tomados, 1 esquadrão fica segurando)
+    const assalto = distribuiPapeis(P, b, t);
     const reservados = new Set(sqs.map(q => q.alvo || q.ordem.alvo).filter(Boolean));
-    for (const sq of sqs) poeMissao(P, sq, { tipo: "expandir", zona: o.alvo, reservados });
-    for (const sq of sqs) sq.missao.reservados = new Set([...reservados].filter(e => e !== (sq.alvo || sq.ordem.alvo)));
-    ataqueConjunto(P, b, sqs, e => e.zona === o.alvo);
-    return;
-  }
-  if (o.tipo === "avancar") {
-    const reservados = new Set(sqs.map(q => q.alvo || q.ordem.alvo).filter(Boolean));
-    for (const sq of sqs) poeMissao(P, sq, { tipo: "expandir", contra: o.alvo, reservados, rotaInimiga: true });
-    for (const sq of sqs) sq.missao.reservados = new Set([...reservados].filter(e => e !== (sq.alvo || sq.ordem.alvo)));
-    ataqueConjunto(P, b, sqs, e => e.dono === o.alvo);
+    const missao = o.tipo === "tomar" ? { tipo: "expandir", zona: o.alvo, reservados } : { tipo: "expandir", contra: o.alvo, reservados, rotaInimiga: true };
+    for (const sq of assalto) poeMissao(P, sq, Object.assign({}, missao));
+    for (const sq of assalto) sq.missao.reservados = new Set([...reservados].filter(e => e !== (sq.alvo || sq.ordem.alvo)));
+    ataqueConjunto(P, b, assalto, o.tipo === "tomar" ? (e => e.zona === o.alvo) : (e => e.dono === o.alvo));
     return;
   }
   // defesa: rondas na borda + reação rápida
@@ -198,7 +195,7 @@ function executaTarefa(P, b, t) {
     if (sq.missao && sq.missao.tipo === "ronda" && sq.missao.chave === chave) return;
     sq.postura = b.postura;
     sq.missao = { tipo: "ronda", pontos: trecho, i: 0, dir: 1, pts, contra, chave, desde: P.tempo, ordem: o.id };
-    sq.fixo = false; sq.proximaMissao = 0; sq.caca = null;
+    sq.fixo = false; sq.proximaMissao = 0;   // 19.5: não zera a perseguição em curso (a coleira continua valendo)
   });
 }
 function postoDeReacao(P, fac, [cx, cz], o) {
@@ -213,7 +210,7 @@ function postoDeReacao(P, fac, [cx, cz], o) {
 function missaoRonda(P, sq) {
   const m = sq.missao, fac = sq.faccao;
   const o = inimigoPertoDoSetor(P, fac, m.pontos.concat([centroDoEsquadrao(sq)]), COMANDO.reacaoRaio * .7, m.contra);
-  if (o) { if (forca(sq) >= ativos(o).length - 1 + postura(sq).folga) { vaiAtacarEsquadrao(P, sq, o, "socorro"); return; } if (!sq.pediuAjuda) { sq.pediuAjuda = true; avisa(P, "pedeajuda", { sq, o }); } }
+  if (o) { if (forca(sq) >= ativos(o).length - 1 + postura(sq).folga) { if (vaiAtacarEsquadrao(P, sq, o, "socorro")) return; } else if (!sq.pediuAjuda) { sq.pediuAjuda = true; avisa(P, "pedeajuda", { sq, o }); } }   // 19.5: coleira
   const [px, pz] = m.pontos[m.i], [x, z] = centroDoEsquadrao(sq);
   if (Math.hypot(px - x, pz - z) > 25) {
     // o caminho passa ao lado de guarnição inimiga parada? pula este ponto
@@ -237,7 +234,7 @@ function proximoPonto(m) {
 function missaoReacao(P, sq) {
   const m = sq.missao, fac = sq.faccao;
   const o = inimigoPertoDoSetor(P, fac, m.pts, COMANDO.reacaoRaio, m.contra);
-  if (o && forca(sq) >= ativos(o).length - 1 + postura(sq).folga) { vaiAtacarEsquadrao(P, sq, o, "reacao"); return; }
+  if (o && forca(sq) >= ativos(o).length - 1 + postura(sq).folga && vaiAtacarEsquadrao(P, sq, o, "reacao")) return;   // 19.5: coleira
   if (!m.posto) return;
   if (m.posto.dono !== fac) { if (daPraTomar(P, sq, m.posto)) ordenaPredio(P, sq, m.posto, "ataque"); return; }
   if (!(sq.estado === "guarnição" && sq.guarda === m.posto)) { const mm = sq.missao; ordenaPredio(P, sq, m.posto, "defesa"); sq.missao = mm; }

@@ -88,6 +88,7 @@ function chegouAoPonto(P, sq) {
   for (const e of P.reg.edificios) {
     const d = Math.hypot(e.x - x, e.z - z); if (d > 50) continue;
     if (guarnicaoDe(P, e).some(o => o !== sq)) continue;
+    if (e.dono !== sq.faccao && tarefaDoEsquadrao(P, sq) && foraDaArea(P, sq, e.x, e.z)) continue;   // 19.5: com ordem do batalhão não toma prédio fora da área ao chegar a um ponto
     const nota = d - (e.dono === sq.faccao ? 15 : 0) - (TIPOS_CHAVE.includes(e.tipo) ? 10 : 0);
     if (nota < mn) { mn = nota; melhor = e; }
   }
@@ -101,11 +102,13 @@ function varredura(P) {
     if (sq.combate || sq.estado !== "andando" || !ativos(sq).length) continue;
     const o = sq.ordem; if (o.tipo !== "avancar" && o.tipo !== "zona") continue;
     const [x, z] = centroDoEsquadrao(sq);
+    const coleira = cacaComColeira(P, sq);   // 19.5: na perseguição não toma prédio fora da área da ordem nem desvia para pontos
     P.reg.oc.edificiosPerto(x, z, RAIO_VARREDURA, e => {
       if (!podeTomar(P, sq.faccao, e) || TIPOS_CHAVE.includes(e.tipo) || defensores(P, e, sq.faccao).length) return;
+      if (coleira && foraDaArea(P, sq, e.x, e.z)) return;
       tomaEdificio(P, e, sq.faccao);
     });
-    if (o.tipo !== "avancar" || sq.sub || !o.destino) continue;
+    if (o.tipo !== "avancar" || sq.sub || !o.destino || coleira) continue;
     const [dx, dz] = o.destino, falta = Math.hypot(dx - x, dz - z);
     let melhor = null, md = organizada(sq.faccao) ? postura(sq).desvio : RAIO_DESVIO;
     for (const zn of P.reg.zonas) {

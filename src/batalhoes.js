@@ -173,7 +173,7 @@ function pensaBatalhao(P, b) {
   const esperando = (fac.reserva || []).filter(s => s.bat === b && !s.pedido && s.vida === "reserva");
   const sqs = esquadroesDe(P, b);
   for (const s of esperando) {
-    const com = sqs.filter(q => ativos(q).length < BATALHAO.tamanhoEsquadrao && !q.combate).sort((x, y) => Math.hypot(centroDoEsquadrao(x)[0] - s.x, centroDoEsquadrao(x)[1] - s.z) - Math.hypot(centroDoEsquadrao(y)[0] - s.x, centroDoEsquadrao(y)[1] - s.z))[0];
+    const com = sqs.filter(q => ativos(q).length < BATALHAO.tamanhoEsquadrao && !q.combate && !q.guardaDoPosto).sort((x, y) => Math.hypot(centroDoEsquadrao(x)[0] - s.x, centroDoEsquadrao(x)[1] - s.z) - Math.hypot(centroDoEsquadrao(y)[0] - s.x, centroDoEsquadrao(y)[1] - s.z))[0];
     if (com) { s.pedido = { tipo: "transferir", destino: com }; continue; }
   }
   for (const base of basesDe(P, fac)) {
@@ -205,7 +205,7 @@ function distribuiFuncoes(P, b, sq) {
   }
 }
 function mesmaMissao(a, b) { return a && b && a.tipo === b.tipo && a.zona === b.zona && a.contra === b.contra && a.alvo === b.alvo; }
-function poeMissao(P, sq, m) { sq.postura = sq.bat.postura; if (mesmaMissao(sq.missao, m)) return; sq.missao = Object.assign({ desde: P.tempo }, m); sq.fixo = false; sq.proximaMissao = 0; sq.caca = null; }
+function poeMissao(P, sq, m) { sq.postura = sq.bat.postura; if (mesmaMissao(sq.missao, m)) return; if (sq.caca && sq.estado === "andando" && tarefaDoEsquadrao(P, sq)) ordenaSegurar(P, sq); sq.missao = Object.assign({ desde: P.tempo }, m); sq.fixo = false; sq.proximaMissao = 0; sq.caca = null; }
 /* se nenhum esquadrão sozinho dá conta, o líder junta todos contra o ponto mais fraco */
 function ataqueConjunto(P, b, sqs, filtro) {
   const parados = sqs.filter(q => !q.combate && q.estado !== "andando" && !pendencias(P, q).proprios.length);
@@ -244,7 +244,7 @@ function missaoFrente(P, sq) {
     const [ox, oz] = centroDoEsquadrao(o), d = Math.hypot(ox - e.x, oz - e.z);
     if (d < md && forca(sq) >= ativos(o).length - 1 + postura(sq).folga) { md = d; perto = o; }
   }
-  if (perto) { vaiAtacarEsquadrao(P, sq, perto, "socorro"); return; }
+  if (perto && vaiAtacarEsquadrao(P, sq, perto, "socorro")) return;   // 19.5: coleira
   if (!(sq.estado === "guarnição" && sq.guarda === e)) { const m = sq.missao; ordenaPredio(P, sq, e, "defesa"); sq.missao = m; }
 }
 

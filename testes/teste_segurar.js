@@ -1,0 +1,196 @@
+// Protótipo 19.5: coleira, recarregar sem largar o posto (veículo, troca, dupla) e guarnição (assalto toma, guarnição segura).
+// Uso: node testes/teste_segurar.js [semente]
+const fs = require('fs');
+const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
+const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
+  recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar };`)();
+const semente = process.argv[2] || 'B2';
+let falhas = 0;
+const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function novaPartida(sem, recrutas) {
+  const reg = G.geraRegiao(sem), P = G.criaPartida(reg); P.dificuldade = 'normal';
+  const eu = G.criaFaccao(1, 'Jogador', 0xf2b233, { jogador: true });
+  const base = reg.edificios.filter(G.podeComecar).find(e => e.zona.tipo === 'vila') || reg.edificios.filter(G.podeComecar)[0];
+  G.fundaFaccao(P, eu, base);
+  const tom = [base]; for (let i = 0; i < 3; i++) { const b = G.escolhaRival(reg, P.r, tom); if (!b) break; tom.push(b); G.fundaFaccao(P, G.criaFaccao(2 + i, 'Rival ' + i, 0xff0000), b); }
+  const [b] = G.batalhoesDe(P, eu);
+  eu.recursos.dinheiro = 50000; for (let i = 0; i < recrutas; i++) G.recrutaMercenario(P, eu);
+  G.compra(P, eu, 'cx-bala', 30); b.minimo = { 'cx-bala': 3000 };
+  return { reg, P, eu, base, b };
+}
+const roda = (P, seg, ate) => { const t1 = P.tempo + seg; while (P.tempo < t1) { G.passoDaPartida(P, .25); if (ate && ate()) return true; } return false; };
+/* põe o esquadrão num prédio seu a 120 m ou mais da base (para não estar "na base") */
+function poeNoPosto(P, eu, base, sq, minimo) {
+  const e = base.zona.edificios.filter(o => o !== base && Math.hypot(o.x - base.x, o.z - base.z) > (minimo || 120) && Math.hypot(o.x - base.x, o.z - base.z) < 600).sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z))[0];
+  G.tomaEdificio(P, e, eu); sq.x = e.x; sq.z = e.z; sq.guarda = e; sq.estado = 'guarnição'; sq.rota = null; sq.alvo = null; sq.combate = false; G.posicionaNoLugar(P, sq);
+  return e;
+}
+const mandaSoldadosAte = (P, b, n) => { for (let i = 0; i < 40 && G.esquadroesDe(P, b).length < n; i++) roda(P, 20); };
+
+// ------------------------------------------------------------------ coleira
+console.log('== Coleira: socorro e perseguição só até 250 m além da área da ordem');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 12);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona);
+  roda(P, 60);
+  const sq = G.esquadroesDe(P, b).find(q => G.tarefaDoEsquadrao(P, q));
+  confere('esquadrão do batalhão tem tarefa (coleira vale)', !!sq);
+  const rival = P.faccoes.find(f => !f.jogador && !f.governo);   // neutra: não há combate no teste
+  // inimigo longe: a mais de 250 m de todo prédio da zona
+  const longe = reg.edificios.filter(e => e.zona !== base.zona && base.zona.edificios.every(o => Math.hypot(o.x - e.x, o.z - e.z) > 330))[0];
+  const perto = base.zona.edificios.find(e => e !== base);
+  const inim = x => G.novoEsquadrao(P, rival, x, ['lider', 'fuzileiro', 'fuzileiro'], { nome: 'Inimigos' });
+  const iLonge = inim(longe), iPerto = inim(perto);
+  confere('inimigo a mais de 250 m da área: coleira recusa', G.vaiAtacarEsquadrao(P, sq, iLonge, 'socorro') === false && !sq.caca);
+  confere('inimigo dentro da área: coleira deixa', G.vaiAtacarEsquadrao(P, sq, iPerto, 'socorro') === true && !!sq.caca);
+  // solta a perseguição quando o inimigo passa do limite
+  iPerto.guarda = null; const [lx, lz] = G.centroDoEsquadrao(iLonge);
+  for (const s of iPerto.membros) { s.x = lx; s.z = lz; } iPerto.x = lx; iPerto.z = lz; iPerto.estado = 'parado';
+  sq.estado = 'andando'; sq.proximaMissao = 0; let aviso = null; P.ouvintes.push((t, d) => { if (t === 'mandato' && d.sq === sq) aviso = d; });
+  G.pensaMissao(P, sq);
+  confere('perseguição solta quando o inimigo passa do limite', !sq.caca && aviso && aviso.motivo === 'voltou', aviso && aviso.porque);
+  // inimigo que fugiu: distância não cai
+  const iFoge = inim(perto); const [px, pz] = G.centroDoEsquadrao(iFoge);
+  G.vaiAtacarEsquadrao(P, sq, iFoge); sq.ignora = null; sq.caca.desde = P.tempo - 60; sq.caca.d0 = 20; aviso = null; sq.estado = 'andando';
+  const [sx, sz] = G.centroDoEsquadrao(sq); iFoge.x = px; iFoge.z = pz; sq.x = px - 200; sq.z = pz; for (const s of sq.membros) { s.x = sq.x; s.z = sq.z; }
+  sq.combate = false; sq.proximaMissao = 0; sq.avisouMandato = null; G.pensaMissao(P, sq);
+  confere('perseguição solta quando o inimigo fugiu', !sq.caca && aviso && aviso.porque === 'fugiu', aviso ? aviso.porque : 'sem aviso; caca ' + !!sq.caca + ' est ' + sq.estado);
+  // esquadrão sem ordem de batalhão: segue como antes
+  const livre = G.novoEsquadrao(P, eu, base, ['lider', 'fuzileiro', 'fuzileiro', 'fuzileiro'], { nome: 'Livre' });
+  confere('esquadrão sem ordem do batalhão não tem coleira', G.vaiAtacarEsquadrao(P, livre, iLonge) === true);
+}
+
+// ------------------------------------------------------------------ revezamento
+function baixaMunicao(sq, n) { let i = 0; for (const s of G.ativos(sq)) if (s.arma && i++ < n) s.municao = 5; }
+const posOf = sq => G.centroDoEsquadrao(sq);
+console.log('== Recarregar sem largar o posto: (2) troca com outro esquadrão do mesmo mandato');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 14);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona);
+  roda(P, 120);
+  const sqs = G.esquadroesDe(P, b);
+  confere('há 2 esquadrões ou mais', sqs.length >= 2, sqs.length);
+  const [A, B] = sqs; poeNoPosto(P, eu, base, A, 120); poeNoPosto(P, eu, base, B, 300); const posto = posOf(A);
+  const mais = sqs.filter(q => q !== A && q !== B); for (const q of mais) for (const s of q.membros) s.municao = 0;   // só B está livre
+  for (const q of [B]) for (const s of G.ativos(q)) s.municao = G.cargaDe(s);
+  baixaMunicao(A, G.ativos(A).length);
+  A.proximaMissao = 0; B.proximaMissao = 0; A.tarefa = B.tarefa; A.combate = B.combate = false;
+  G.pensaMissao(P, A);
+  confere('esquadrão espera no posto (não larga)', !!A.rev && A.rev.tipo === 'troca' && !!B.cobre, A.rev && A.rev.tipo);
+  let saiuAntes = false, bChegou = false, aNaBase = false, aVoltou = false, bSoltou = false;
+  const dFinal = [];
+  for (let t = 0; t < 900; t += 1) {
+    roda(P, 1); A.proximaMissao = Math.min(A.proximaMissao, P.tempo); B.proximaMissao = Math.min(B.proximaMissao, P.tempo);
+    if (!A.rev && !B.cobre && !bChegou) break;
+    const dB = dist(posOf(B), posto) < 80, dA = dist(posOf(A), posto) < 80;
+    if (!bChegou && dB) bChegou = true;
+    if (!bChegou && !dA) saiuAntes = true;
+    if (G.pertoDeBase(P, eu, A)) aNaBase = true;
+    if (aNaBase && bChegou && !B.cobre) { bSoltou = true; break; }
+  }
+  confere('o posto nunca ficou vazio: A só saiu depois de B chegar', !saiuAntes && bChegou);
+  confere('A foi à base recarregar', aNaBase);
+  confere('depois que A voltou ao posto, B foi solto', bSoltou && dist(posOf(A), posto) < 100, dist(posOf(A), posto).toFixed(0) + ' m');
+  confere('A recarregou', G.ativos(A).every(s => !s.arma || s.municao > 20));
+}
+console.log('== Recarregar sem largar o posto: (3) deixa no posto os 2 soldados com mais munição');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 8);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona);
+  roda(P, 120);
+  const sqs = G.esquadroesDe(P, b); const A = sqs[0];
+  for (const q of sqs) if (q !== A) for (const s of q.membros) s.vida = 'morto';   // só A
+  roda(P, 5);
+  poeNoPosto(P, eu, base, A, 120); A.missao = A.missao || { tipo: 'defender', alvo: base.zona }; const todos = G.ativos(A); const n0 = todos.length;
+  confere('esquadrão com 4 ou mais', n0 >= 4, n0);
+  todos.forEach((s, i) => { s.municao = i < 2 ? G.cargaDe(s) : 5; });
+  const bons = todos.slice(0, 2); const posto = posOf(A);
+  A.proximaMissao = 0; G.pensaMissao(P, A);
+  const g = A.guardaPosto || { membros: [], proximaMissao: 0 };
+  confere('2 soldados ficaram num esquadrão no posto', !!g && G.ativos(g).length === 2 && bons.every(s => s.sq === g), g && G.ativos(g).length);
+  confere('o resto vai à base', G.ativos(A).length === n0 - 2 && A.estado === 'andando', A.estado);
+  let junto = false;
+  for (let t = 0; t < 1200; t++) { roda(P, 1); A.proximaMissao = Math.min(A.proximaMissao, P.tempo); if (g.proximaMissao > P.tempo) g.proximaMissao = P.tempo; if (!A.guardaPosto) { junto = true; break; } }
+  confere('depois de recarregar, o esquadrão volta e junta a dupla', junto && G.ativos(A).length === n0, G.ativos(A).length + ' de ' + n0);
+  confere('o posto ficou ocupado enquanto isso', dist(posOf(g.membros.length ? g : A), posto) < 100 || junto);
+}
+console.log('== Recarregar sem largar o posto: (1) veículo de carga leva a munição ao posto');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 8);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona);
+  roda(P, 120);
+  const v = G.novoVeiculo(eu, 2); G.atribuiVeiculo(P, v, b);
+  b.municao.bala = 4000; b.municao.cinta = 2000; b.municao.suprimento = 100;
+  roda(P, 30);
+  const sq = G.esquadroesDe(P, b)[0]; for (const q of G.esquadroesDe(P, b)) if (q !== sq) for (const s of q.membros) s.vida = 'morto';
+  roda(P, 5);
+  confere('o veículo tem motorista', !!v.motorista, v.estado);
+  for (const s of G.ativos(sq)) if (s.arma) s.municao = 5;
+  poeNoPosto(P, eu, base, sq, 120); const posto = posOf(sq); sq.proximaMissao = 0; G.pensaMissao(P, sq);
+  confere('esquadrão pede a entrega e espera no posto', !!sq.rev && sq.rev.tipo === 'veiculo', sq.rev && sq.rev.tipo);
+  let max = 0, entregue = false, chegouBase = false;
+  for (let t = 0; t < 600 && !entregue; t++) { roda(P, 1); sq.proximaMissao = Math.min(sq.proximaMissao, P.tempo); max = Math.max(max, dist(posOf(sq), posto)); if (G.pertoDeBase(P, eu, sq)) chegouBase = true; entregue = sq.rev && sq.rev.pedido.entregue; }
+  confere('o veículo entregou a munição no posto', entregue, 'veículo ' + v.estado);
+  confere('o esquadrão não saiu do posto (máx ' + max.toFixed(0) + ' m)', max < 60 && !chegouBase);
+  confere('munição cheia depois da entrega', G.ativos(sq).every(s => !s.arma || s.municao >= G.cargaDe(s) * .99));
+}
+
+// ------------------------------------------------------------------ guarnição
+console.log('== Assalto toma, guarnição segura (ordem "tomar")');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 14);
+  const zn = reg.zonas.filter(z => z !== base.zona && z.chaves.length >= 4 && z.dono !== eu).sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z))[0];
+  G.ordenaBatalhao(P, b, 'tomar', zn);
+  roda(P, 60);
+  const sqs = G.esquadroesDe(P, b); confere('3 esquadrões ou mais', sqs.length >= 3, sqs.length);
+  const o = b.ordens[0];
+  const tomaN = n => { for (const e of zn.chaves.slice(0, n)) G.tomaEdificio(P, e, eu); };
+  const rodaLider = () => { b.proximo = 0; roda(P, 6); };
+  tomaN(1); rodaLider();
+  confere('1 ponto tomado: ninguém segura ainda (a cada 2 pontos 1 guarnição)', sqs.every(q => q.papel !== 'segura'));
+  tomaN(2); rodaLider();
+  let seg = G.esquadroesDe(P, b).filter(q => q.papel === 'segura');
+  confere('2 pontos tomados: 1 esquadrão segura', seg.length === 1, seg.length);
+  confere('quem segura tem missão de guarnição num ponto tomado', seg.length && seg[0].missao.tipo === 'guarnicao' && seg[0].missao.alvo.dono === eu);
+  // zona toda tomada: cada esquadrão num ponto importante, a ordem continua "tomar"
+  tomaN(zn.chaves.length); rodaLider(); rodaLider();
+  const todos = G.esquadroesDe(P, b).filter(q => !q.guardaDoPosto);
+  confere('zona tomada: a ordem continua "tomar" (não vira proteger)', o.tipo === 'tomar' && b.ordens.includes(o), o.tipo);
+  confere('zona tomada: todos os esquadrões seguram um ponto importante', todos.every(q => q.papel === 'segura' && q.missao && q.missao.tipo === 'guarnicao'), todos.map(q => q.papel).join(','));
+  const alvos = new Set(todos.map(q => q.missao.alvo)); confere('pontos diferentes (há ' + zn.chaves.length + ' pontos)', alvos.size === Math.min(todos.length, zn.chaves.length), alvos.size);
+  let ok = false; roda(P, 400, () => todos.every(q => q.estado === 'guarnição' && q.guarda === q.missao.alvo || q.combate) && (ok = true));
+  confere('cada um chegou e ficou em guarnição no seu ponto', ok);
+}
+console.log('== Papéis por pontos e esquadrão sozinho');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 14);
+  const zn = reg.zonas.filter(z => z !== base.zona && z.chaves.length >= 4 && z.dono !== eu).sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z))[0];
+  G.ordenaBatalhao(P, b, 'tomar', zn); roda(P, 60);
+  const sqs = G.esquadroesDe(P, b);
+  // dá AR e engenheiro ao 1º e AT/granadeiro ao 2º; o 3º é o mais ferido
+  const [a, c, d] = sqs; const f = (q, fn) => { const s = G.ativos(q).find(x => x !== q.lider && x.funcao === 'fuzileiro'); if (s) s.funcao = fn; };
+  f(a, 'metralhador'); f(a, 'engenheiro'); f(c, 'antitanque'); f(c, 'granadeiro');
+  for (const e of zn.chaves.slice(0, 2)) G.tomaEdificio(P, e, eu);
+  b.proximo = 0; roda(P, 6);
+  const seg = G.esquadroesDe(P, b).filter(q => q.papel === 'segura');
+  confere('segura quem tem AR e engenheiro', seg.length === 1 && seg[0] === a, seg.map(q => q.nome).join());
+  confere('quem tem AT e granadeiro assalta', c.papel === 'assalta');
+  // um esquadrão só: segura o ponto mais importante e espera reforço
+  const { reg: reg2, P: P2, eu: eu2, base: base2, b: b2 } = novaPartida(semente, 5);
+  const zn2 = reg2.zonas.filter(z => z !== base2.zona && z.chaves.filter(e => G.podeTomar(P2, eu2, e)).length >= 4 && z.dono !== eu2).sort((x, y) => Math.hypot(x.x - base2.x, x.z - base2.z) - Math.hypot(y.x - base2.x, y.z - base2.z))[0];
+  G.ordenaBatalhao(P2, b2, 'tomar', zn2); roda(P2, 30);
+  const solo = G.esquadroesDe(P2, b2); for (const q of solo.slice(1)) for (const s of q.membros) s.vida = 'morto';
+  const ordem = b2.ordens[0]; const pts = zn2.chaves.slice(0, 2); for (const e of pts) G.tomaEdificio(P2, e, eu2);
+  b2.proximo = 0; roda(P2, 6);
+  const so = G.esquadroesDe(P2, b2); const melhor = pts.slice().sort((x, y) => G.importanciaDe(y) - G.importanciaDe(x))[0];
+  confere('sozinho: segura o ponto mais importante', so.length === 1 && so[0].papel === 'segura' && so[0].missao.alvo === melhor, so.length + ' esq');
+  P2.tempo += G.MANDATO.esperaReforco + 30; for (const e of pts) G.tomaEdificio(P2, e, eu2);   // salta 6 h de jogo
+  b2.proximo = 0; roda(P2, 6);
+  const ainda = G.esquadroesDe(P2, b2);
+  confere('sem reforço depois de 6 h de jogo: volta a assaltar', so[0].papel === 'assalta' || ainda.length > 1, so[0].papel + ' / ' + ainda.length + ' esq / espera ' + ordem.esperaDesde + ' semReforco ' + ordem.semReforco + ' t ' + P2.tempo.toFixed(0));
+}
+console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
+process.exit(falhas ? 1 : 0);

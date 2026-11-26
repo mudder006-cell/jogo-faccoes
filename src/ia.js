@@ -32,7 +32,7 @@ const DIFICULDADES = {
   normal:  { n: "Normal", pensa: 20, erra: 0, renda: 1 },
   dificil: { n: "Difícil", pensa: 12, erra: 0, renda: 1.25 }
 };
-const IA = { replaneja: 180, alcanceAlvo: 900, raioAmeaca: 450, ordensPorBatalhao: 3 };
+const IA = { replaneja: 180, alcanceAlvo: 900, raioAmeaca: 450, ordensPorBatalhao: 3, minimoOrdem: 2 * HORA };   // 19.5: cada ordem dura pelo menos 2 h de jogo
 const dificuldade = P => DIFICULDADES[P.dificuldade || "normal"];
 const pers = f => PERSONALIDADES[f.personalidade || "oportunista"];
 function sorteiaPersonalidade(P, fac) { fac.personalidade = P.r.de(Object.keys(PERSONALIDADES)); }
@@ -104,7 +104,7 @@ function alimentacaoDaIA(P, fac) {
 }
 /* inimigo chegou perto de um bairro meu sem ordem de defesa? replaneja já */
 function ameacaNova(P, fac) {
-  const protegidas = new Set(batalhoesDe(P, fac).flatMap(b => (b.ordens || []).filter(o => o.tipo === "proteger").map(o => o.alvo)));
+  const protegidas = new Set(batalhoesDe(P, fac).flatMap(b => (b.ordens || []).filter(o => o.tipo === "proteger" || (o.tipo === "tomar" && o.cumprida)).map(o => o.alvo)));   // 19.5: zona tomada segura por "tomar
   for (const zn of zonasMinhas(P, fac)) if (!protegidas.has(zn) && ameacaNaZona(P, fac, zn) >= 3) return true;
   return false;
 }
@@ -155,11 +155,13 @@ function ordensDaIA(P, fac, bats) {
     trocaOrdens(P, b, novas);
   });
 }
-/* troca as ordens do batalhão mantendo as que continuam (para não embaralhar os esquadrões) */
+/* troca as ordens do batalhão mantendo as que continuam (para não embaralhar os esquadrões).
+   19.5: uma ordem fica pelo menos 2 h de jogo (IA.minimoOrdem), mesmo que o plano novo não a peça; as que cabem no limite de ordens vêm antes */
 function trocaOrdens(P, b, novas) {
   b.ordens = b.ordens || [];
   const ficam = b.ordens.filter(o => novas.some(n => n.tipo === o.tipo && n.alvo === o.alvo));
   for (const n of novas) if (!ficam.some(o => o.tipo === n.tipo && o.alvo === n.alvo)) ficam.push({ tipo: n.tipo, alvo: n.alvo, desde: P.tempo, id: (b.nOrdem = (b.nOrdem || 0) + 1) });
+  for (const o of b.ordens) if (!ficam.includes(o) && P.tempo - o.desde < IA.minimoOrdem && !(o.alvo && o.alvo.eliminada) && !(o.tipo === "avancar" && !hostis(P, b.faccao, o.alvo))) ficam.push(o);
   b.ordens = ficam.slice(0, MAX_ORDENS);
 }
 

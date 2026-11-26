@@ -127,6 +127,7 @@ function valeViagem(v, de, quer, urgente) {
 function planejaViagem(P, v) {
   const b = v.bat, fac = v.faccao; if (!b || !b.base) return;
   if (!cargaVazia(v.carga)) { if (v.em !== b.base) vaiPlano(P, v, { de: null, para: b.base }); else { descarrega(v, b); } return; }
+  if (pedidoDePosto(P, v)) return;   // 19.5: entrega de munição no posto de um esquadrão (mandato.js)
   if (b.base !== fac.base) {
     const q = querDoBatalhao(P, b), urg = Object.keys(q).some(k => (b.minimo[k] || 0) && estoqueDoBatalhao(b, k) < b.minimo[k] / 2);
     if (valeViagem(v, fac, q, urg)) return vaiPlano(P, v, { de: fac.base, deEst: fac, para: b.base, quer: q, motivo: "abastecer" });
@@ -140,7 +141,7 @@ function vaiPlano(P, v, pl) {
   v.plano = pl;
   if (pl.de && v.em !== pl.de) { v.estado = "buscando"; rotaVeiculo(P, v, pl.de); return; }
   if (pl.de) carrega(v, pl.deEst, pl.quer);
-  if (cargaVazia(v.carga)) { v.plano = null; return; }
+  if (cargaVazia(v.carga)) { v.plano = null; if (pl.pedido) pl.pedido.falhou = true; return; }
   v.estado = "levando"; rotaVeiculo(P, v, pl.para);
   if (v.faccao.jogador) avisa(P, "viagem", { v });
 }
@@ -154,12 +155,13 @@ function chegouVeiculo(P, v) {
   if (!pl) { v.estado = "parado"; return; }
   if (v.estado === "buscando") {
     v.em = pl.de; v.estado = "parado";
-    if (pl.de.dono !== fac) { v.plano = null; return; }
+    if (pl.de.dono !== fac) { v.plano = null; if (pl.pedido) pl.pedido.falhou = true; return; }
     vaiPlano(P, v, Object.assign({}, pl, { de: pl.de }));
     return;
   }
   if (v.estado === "voltando") { v.em = pl.para; v.estado = "parado"; v.plano = null; v.proxima = P.tempo + P.r.entre(...LOGISTICA.rival.aCada) * HORA; return; }
   // levando: descarrega na base de destino (se ainda for sua)
+  if (pl.motivo === "posto") { if (pl.para.dono !== fac) { v.estado = "parado"; v.plano = null; pl.pedido.falhou = true; return; } entregaNoPosto(P, v, pl); return; }   // 19.5
   v.estado = "parado";
   if (pl.para.dono !== fac) { v.plano = null; return; }
   v.em = pl.para;
