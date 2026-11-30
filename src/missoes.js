@@ -139,7 +139,7 @@ function completaNaBase(P, sq, base) {
   }
   // restos pequenos se juntam com outro esquadrão que está no QG
   if (ativos(sq).length < MINIMO_PARA_LUTAR && !sq.manual) {
-    const outro = P.esquadroes.find(o => o !== sq && o.faccao === fac && o.bat === sq.bat && !o.combate && ativos(o).length && !o.guardaBase && ativos(o).length + ativos(sq).length <= BATALHAO.tamanhoEsquadrao && pertoDeBase(P, fac, o) === base);
+    const outro = P.esquadroes.find(o => o !== sq && o.faccao === fac && o.bat === sq.bat && !o.combate && ativos(o).length && !o.guardaBase && !o.vaiGuarda && ativos(o).length + ativos(sq).length <= BATALHAO.tamanhoEsquadrao && pertoDeBase(P, fac, o) === base);
     if (outro) { const l = ativos(sq); for (const s of l) moveSoldado(P, s, outro); avisa(P, "juntou", { sq: outro, de: sq, n: l.length }); }
   }
 }

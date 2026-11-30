@@ -347,7 +347,7 @@ function trataNoCampo(P, m, o) {
   aprende(P, m, "coragem", 1.5, "tratou um ferido sob fogo");
   if (P.r() < NIVEL.kitLeve[nk]) {
     o.vida = "ok"; o.moral = Math.max(o.moral, o.atr.coragem + 5); o.caiuEm = 0;
-    if (!o.sq) { const sq = o.sqAntes || m.sq; if (sq) entraNoEsquadrao(sq, o); }
+    if (!o.sq) { const sq = o.sqAntes || m.sq; if (sq && sq.guardaBase && ativos(sq).length >= guardaPedida(o.faccao, sq.guardaBase)) devolveAReserva(P, o.faccao, [o]); else if (sq) entraNoEsquadrao(sq, o); }   // 19.5: a guarda não passa do número
     anota(P, o, "Tratado no campo por " + m.nome + "; voltou a lutar");
     avisa(P, "tratadocampo", { s: o, m });
   } else { anota(P, o, "Ferimento grave: " + m.nome + " estabilizou, mas precisa de hospital"); o.caiuEm = P.tempo - 5; }

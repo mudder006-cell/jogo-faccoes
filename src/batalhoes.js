@@ -73,7 +73,7 @@ function passaItem(de, para, k, n) {   // de/para: facção (depósito) ou batal
   de.arsenal[k] -= q; para.arsenal[k] = (para.arsenal[k] || 0) + q; return true;
 }
 function passaSoldado(P, s, b) {   // muda de batalhão (ou para "sem batalhão" com b = null)
-  if (s.bat === b || s.cargo || (s.sq && s.sq.guardaBase)) return false;
+  if (s.bat === b || s.cargo || (s.sq && (s.sq.guardaBase || s.sq.vaiGuarda))) return false;
   if (s.vida === "reserva" || !s.sq) { s.bat = b; s.pedido = null; return true; }
   s.pedido = { tipo: "transferir", destino: "bat", bat: b };   // vai com o esquadrão até uma base e muda lá
   return true;

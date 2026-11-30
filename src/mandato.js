@@ -79,6 +79,13 @@ function foraDaArea(P, sq, x, z) {
 /* perseguindo (ou socorrendo): esquadrão com ordem do batalhão indo a um ponto em "ataque" (ordem de avançar sem prédio alvo) */
 /* não toma prédio fora da área da ordem: perseguindo, ou com ordem de proteger ou segurar frente (também ao ir retomar um posto) */
 const semTomarFora = (P, sq) => { if (cacaComColeira(P, sq)) return true; const t = tarefaDoEsquadrao(P, sq); return !!t && (t.o.tipo === "proteger" || t.o.tipo === "frente"); };
+/* pode tomar este prédio ao passar ou chegar a um ponto? Quem tem ordem do batalhão só toma dentro da área; exceção: quem segura um ponto retoma prédio que era nosso a até 150 m dele */
+function tomadaPermitida(P, sq, e) {
+  if (!tarefaDoEsquadrao(P, sq)) return true;
+  const m = sq.missao;
+  if (m.tipo === "guarnicao" && m.alvo && e.donoAnterior === sq.faccao && Math.hypot(m.alvo.x - e.x, m.alvo.z - e.z) <= MANDATO.coleiraGuarnicao) return true;
+  return !foraDaArea(P, sq, e.x, e.z);
+}
 const cacaComColeira = (P, sq) => (!!sq.caca || (sq.ordem && sq.ordem.tipo === "avancar" && !sq.ordem.alvo && !!sq.ordem.destino)) && !!tarefaDoEsquadrao(P, sq);
 /* aviso para o jogador de que o batalhão largou o posto ou o mandato (no máximo 1 por minuto por esquadrão e motivo) */
 function prestaContas(P, sq, motivo, extra) {
@@ -371,7 +378,7 @@ const aCaminhoDaGuarda = (P, fac, base) => P.esquadroes.reduce((n, q) => n + (q.
 const faltaGuarda = (P, fac, base) => guardaPedida(fac, base) - soldadosDaGuarda(fac, base) - aCaminhoDaGuarda(P, fac, base);
 function baseSemGuarda(P, fac) { if (!organizada(fac)) return null; for (const b of basesDe(P, fac)) if (faltaGuarda(P, fac, b) > 0) return b; return null; }
 /* a guarda não conta no total de soldados do batalhão (o batalhão recruta a reposição) */
-const daGuarda = s => { const q = s.sq || s.sqAntes; return !!(q && (q.guardaBase || q.vaiGuarda)); };
+const daGuarda = s => { const q = s.sq || (s.vida === "ferido" || s.vida === "tratando" || s.vida === "fila" ? s.sqAntes : null); return !!(q && (q.guardaBase || q.vaiGuarda)); };
 function poeNaGuarda(P, s, base) {
   const fac = s.faccao; fac.guardas = fac.guardas || [];
   if (soldadosDaGuarda(fac, base) >= guardaPedida(fac, base)) { devolveAReserva(P, fac, [s]); return null; }   // a guarda nunca passa do número
@@ -386,7 +393,7 @@ function poeNaGuarda(P, s, base) {
 function mandaParaGuarda(P, s, base) {
   const fac = s.faccao;
   if (Math.hypot(s.x - base.x, s.z - base.z) < GUARDA_BASE.ocupaSe) return poeNaGuarda(P, s, base);
-  const t = moveSoldado(P, s, "novo"); t.nome = "A caminho da guarda"; t.vaiGuarda = base; t.manual = true;
+  const t = moveSoldado(P, s, "novo"); t.nome = "A caminho da guarda"; t.vaiGuarda = base; t.manual = true; t.bat = null;   // sem batalhão: fora de esquadroesDe e do cumpreOrdem
   t.estado = "parado"; t.x = s.x; t.z = s.z; ordenaPredio(P, t, base, "defesa");
   return t;
 }
@@ -419,6 +426,7 @@ function completaGuardas(P, fac) {
     g.guardaBase = null; avisa(P, "guardaperdida", { fac, g });
   }
   fac.guardas = (fac.guardas || []).filter(g => g.guardaBase);
+  for (const q of P.esquadroes) if (q.faccao === fac && q.vaiGuarda && !ativos(q).length) q.vaiGuarda = null;   // esquadrão temporário vazio: limpa
   for (const base of bases) {
     let falta = faltaGuarda(P, fac, base); if (falta <= 0) continue;
     const donos = batalhoesDe(P, fac).filter(b => b.base === base);

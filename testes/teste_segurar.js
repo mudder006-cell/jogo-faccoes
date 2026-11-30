@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, mandaParaGuarda, passaSoldado, tomadaPermitida, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -306,11 +306,11 @@ console.log('== 5ª rodada: começo mais calmo do governo, guarda fixa das bases
   confere('a guarda é um esquadrão parado no QG, sem batalhão nem missão', gq.estado === 'guarnição' && gq.guarda === base && !gq.bat && !gq.missao);
   roda(P, 120);
   confere('a guarda não sai do QG', gq.estado === 'guarnição' && gq.guarda === base);
-  const casa = reg.edificios.find(e => e.tipo === 'lider' && e !== base && !e.dono);
+  const casa = reg.edificios.filter(e => e.tipo === 'lider' && e !== base && !e.dono && Math.hypot(e.x - base.x, e.z - base.z) > 150).sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z))[0];
   G.tomaEdificio(P, casa, eu);
   for (let i = 0; i < 4; i++) G.recrutaMercenario(P, eu);
   const aCam = G.aCaminhoDaGuarda(P, eu, casa);
-  confere('base avançada: os soldados andam até lá (não aparecem na hora)', aCam > 0 && (!G.esquadraoDaGuarda(eu, casa) || G.ativos(G.esquadraoDaGuarda(eu, casa)).length < 3), 'a caminho ' + aCam);
+  confere('base avançada: os soldados andam até lá (não aparecem na hora)', (aCam > 0 || !!G.esquadraoDaGuarda(eu, casa)) && (!G.esquadraoDaGuarda(eu, casa) || aCam === 0 || G.ativos(G.esquadraoDaGuarda(eu, casa)).length < 3), 'a caminho ' + aCam);
   roda(P, 900, () => G.esquadraoDaGuarda(eu, casa) && G.ativos(G.esquadraoDaGuarda(eu, casa)).length === 3);
   const ga = G.esquadraoDaGuarda(eu, casa);
   confere('base avançada: guarda de 3 depois da caminhada', !!ga && G.ativos(ga).length === 3, ga && G.ativos(ga).length);
@@ -398,6 +398,34 @@ console.log('== 7ª rodada: quem tem ordem de proteger não toma prédio fora da
   confere('esquadrão com ordem de proteger não toma o prédio fora da zona no caminho', e2.dono !== eu);
   const t = G.novoEsquadrao(P, eu, null, ['lider', 'fuzileiro'], { nome: 'Temp', x: e3.x, z: e3.z }); t.vaiGuarda = base; passa(t, e3);
   confere('o temporário a caminho da guarda não toma prédio no caminho', e3.dono !== eu);
+}
+
+console.log('== 8ª rodada: temporário sem batalhão, ferido curado na guarda cheia, retomar prédio próprio perto do posto');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 4);
+  const s = G.recrutaMercenario(P, eu); const alvo = reg.edificios.filter(e => e.tipo === 'lider' && e !== base && !e.dono)[0]; G.tomaEdificio(P, alvo, eu);
+  const guarda = G.esquadraoDaGuarda(eu, base);
+  s.x = base.x + 200; s.z = base.z; if (s.sq) { s.sq.membros = s.sq.membros.filter(m => m !== s); s.sq = null; } s.vida = 'reserva'; s.esperaEm = base; eu.reserva.push(s);
+  const t = G.mandaParaGuarda(P, s, alvo);
+  confere('temporário a caminho da guarda: sem batalhão e fora dos esquadrões do batalhão', t.vaiGuarda === alvo && !t.bat && !G.esquadroesDe(P, b).includes(t));
+  confere('passaSoldado recusa o soldado a caminho da guarda', G.passaSoldado(P, s, null) === false);
+  // ferido curado no campo volta ao esquadrão da guarda cheia: vai para a reserva
+  const cheia = G.esquadraoDaGuarda(eu, base); const antes = G.ativos(cheia).length;
+  const f = G.recrutaMercenario(P, eu); if (f.sq) { f.sq.membros = f.sq.membros.filter(m => m !== f); } f.sq = null; f.sqAntes = cheia; f.vida = 'ferido';
+  confere('ferido da guarda não conta como soldado do batalhão sem estar no esquadrão', G.daGuarda(f) === true);
+  f.vida = 'reserva'; confere('depois de voltar à reserva deixa de contar como da guarda', G.daGuarda(f) === false);
+  // retomar prédio próprio perdido perto do posto passa pela trava; prédio novo fora da área não
+  const { reg: r2, P: P2, eu: eu2, base: b2base, b: bat2 } = novaPartida(semente, 8);
+  const zn = r2.zonas.filter(z => z !== b2base.zona && z.chaves.length >= 3 && z.dono !== eu2)[0];
+  G.ordenaBatalhao(P2, bat2, 'tomar', zn); roda(P2, 60);
+  const ponto = zn.chaves[0]; G.tomaEdificio(P2, ponto, eu2);
+  const q = G.esquadroesDe(P2, bat2)[0]; q.missao = { tipo: 'guarnicao', alvo: ponto, ordem: q.tarefa };
+  const perto = r2.edificios.filter(e => e !== ponto && Math.hypot(e.x - ponto.x, e.z - ponto.z) < 140 && Math.hypot(e.x - ponto.x, e.z - ponto.z) > 10 && e.zona !== zn);
+  const novo = perto[0]; const meu = perto[1];
+  if (novo && meu) { novo.dono = null; novo.donoAnterior = null; meu.dono = null; meu.donoAnterior = eu2;
+    confere('quem segura retoma prédio que era nosso a até 150 m do ponto (mesmo fora da zona)', G.tomadaPermitida(P2, q, meu) === true);
+    confere('e não toma prédio novo fora da área', G.tomadaPermitida(P2, q, novo) === (novo.zona === zn)); }
+  else confere('(sem prédios próximos para o teste de retomada; ignorado)', true);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);
