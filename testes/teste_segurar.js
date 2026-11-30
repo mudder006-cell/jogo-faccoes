@@ -150,10 +150,10 @@ console.log('== Assalto toma, guarnição segura (ordem "tomar")');
   const tomaN = n => { for (const e of zn.chaves.slice(0, n)) G.tomaEdificio(P, e, eu); };
   const rodaLider = () => { b.proximo = 0; roda(P, 6); };
   tomaN(1); rodaLider();
-  confere('1 ponto tomado: ninguém segura ainda (a cada 2 pontos 1 guarnição)', sqs.every(q => q.papel !== 'segura'));
+  confere('1 ponto tomado: 1 esquadrão já segura (guarnição desde o 1º ponto)', G.esquadroesDe(P, b).filter(q => q.papel === 'segura' && q.missao.tipo === 'guarnicao').length === 1);
   tomaN(2); rodaLider();
   let seg = G.esquadroesDe(P, b).filter(q => q.papel === 'segura');
-  confere('2 pontos tomados: 1 esquadrão segura', seg.length === 1, seg.length);
+  confere('2 pontos tomados com 3 esquadrões: no máximo metade segura (1)', seg.length === 1, seg.length);
   confere('quem segura tem missão de guarnição num ponto tomado', seg.length && seg[0].missao.tipo === 'guarnicao' && seg[0].missao.alvo.dono === eu);
   // zona toda tomada: cada esquadrão num ponto importante, a ordem continua "tomar"
   tomaN(zn.chaves.length); rodaLider(); rodaLider();

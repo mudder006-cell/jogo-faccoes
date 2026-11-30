@@ -9,8 +9,8 @@
    - Recarregar sem largar o posto, nesta ordem: (1) o veículo de carga do batalhão
      leva a munição ao posto; (2) troca com outro esquadrão livre do mesmo mandato;
      (3) deixa no posto os 2 soldados com mais munição e o resto vai à base.
-   - Assalto toma, guarnição segura: a cada 2 pontos importantes tomados o líder deixa
-     1 esquadrão segurando (até metade dos esquadrões). Quem segura fica em guarnição
+   - Assalto toma, guarnição segura: cada ponto importante tomado ganha 1 esquadrão
+     segurando (até metade dos esquadrões). Quem segura fica em guarnição
      no ponto, com coleira de 150 m para cobrir os pontos perto. Zona tomada: cada
      esquadrão fica num ponto importante (a ordem continua "tomar").
    - Prestar contas: avisos de por que largou o posto e o papel de cada esquadrão.
@@ -31,7 +31,7 @@ const MANDATO = {
   maxCobertura: 12 * HORA,   // quem cobre um posto solta depois de 12 h de jogo
   soldadosNoPosto: 2, minimoMunicaoPosto: .3,   // deixa no posto os 2 com mais munição (pelo menos 30% da carga)
   maxGuarda: 12 * HORA,      // a dupla do posto vira esquadrão comum se o resto não volta em 12 h de jogo
-  pontosPorGuarnicao: 2, esperaReforco: 2 * HORA,   // a cada 2 pontos 1 guarnição; esquadrão sozinho espera reforço até 2 h e depois avança (eram 6 h: as rivais, quase sempre com 1 ou 2 esquadrões, travavam)
+  esperaReforco: 2 * HORA,   // 1 guarnição por ponto tomado (até metade dos esquadrões); esquadrão sozinho espera reforço até 2 h e depois avança (eram 6 h: as rivais, quase sempre com 1 ou 2 esquadrões, travavam)
   avisaACada: 60,
   noPosto: 70,               // "está no posto" = centro a menos de 70 m do posto
   juntaDupla: 60,            // o esquadrão junta a dupla quando chega a menos de 60 m dela
@@ -299,10 +299,10 @@ function distribuiPapeis(P, b, t) {
   const completa = o.tipo === "tomar" && tomados.length > 0 && o.alvo.chaves.every(e => e.dono === fac || !podeTomar(P, fac, e));
   let nSeg;
   if (completa) nSeg = sqs.length;   // zona tomada: cada esquadrão num ponto importante
-  else if (sqs.length === 1) {   // sozinho: segura o ponto mais importante e espera reforço (até 6 h)
+  else if (sqs.length === 1) {   // sozinho: segura o ponto mais importante e espera reforço (até 2 h)
     if (!tomados.length) { o.esperaDesde = null; o.semReforco = false; nSeg = 0; }
     else { if (o.esperaDesde == null) o.esperaDesde = P.tempo; if (P.tempo - o.esperaDesde > MANDATO.esperaReforco) o.semReforco = true; nSeg = o.semReforco ? 0 : 1; }
-  } else { o.esperaDesde = null; o.semReforco = false; nSeg = Math.min(Math.floor(tomados.length / MANDATO.pontosPorGuarnicao), Math.floor(sqs.length / 2)); }
+  } else { o.esperaDesde = null; o.semReforco = false; nSeg = Math.min(tomados.length, Math.floor(sqs.length / 2)); }   // Renan 30/11: guarnição desde o 1º ponto, até metade dos esquadrões
   const ordem = sqs.slice().sort((x, y) => (notaDeSegurar(y) - notaDeAssaltar(y)) - (notaDeSegurar(x) - notaDeAssaltar(x)));
   const seguram = ordem.slice(0, nSeg), assalto = ordem.slice(nSeg);
   const usado = new Map();
