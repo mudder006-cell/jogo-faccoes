@@ -67,6 +67,7 @@ function vaiAtacarEsquadrao(P, sq, o, motivo) {
 /* ---------- decisão de cada esquadrão do jogador ---------- */
 function pensaMissao(P, sq) {
   if (!ativos(sq).length || sq.combate) return;
+  if (sq.vaiGuarda) { andaParaGuarda(P, sq); return; }
   if (sq.guardaBase) { guardaDaBase(P, sq); return; }   // 19.5: guarda fixa da base
   if (logistica(P, sq)) return;   // pedidos de troca: vai à base antes de tudo
   if (sq.fixo) soltaMandato(sq);   // 19.5: ordem manual encerra o revezamento
@@ -237,7 +238,7 @@ function pedeAjuda(P, sq) {
   avisa(P, "ajuda", { sq });
   const [x, z] = centroDoEsquadrao(sq);
   for (const o of P.esquadroes) {
-    if (o === sq || o.faccao !== sq.faccao || o.combate || forca(o) < MINIMO_PARA_LUTAR || o.fixo) continue;
+    if (o === sq || o.faccao !== sq.faccao || o.combate || forca(o) < MINIMO_PARA_LUTAR || o.fixo || o.guardaBase || o.vaiGuarda) continue;
     const apoia = o.missao && o.missao.tipo === "apoiar" && o.missao.alvo === sq;
     const livre = !o.missao || o.missao.tipo === "expandir" || (o.missao.tipo === "defender" && zonaDe(P.reg, x, z) === o.missao.alvo);
     if (!apoia && !(livre && Math.hypot(centroDoEsquadrao(o)[0] - x, centroDoEsquadrao(o)[1] - z) < RAIO_SOCORRO * 1.5)) continue;

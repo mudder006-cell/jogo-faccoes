@@ -2462,7 +2462,7 @@ function tratamentos(P) {
     if (s.vida !== "tratando" || P.tempo < s.fimTrat) continue;
     s.vida = "ok"; s.moral = s.atr.coragem + 20;
     anota(P, s, "Voltou do tratamento (" + s.ondeTrata + ")");
-    const fac = s.faccao, volta = s.sqAntes && ativos(s.sqAntes).length && !fac.jogador ? s.sqAntes : null;
+    const fac = s.faccao, volta = s.sqAntes && ativos(s.sqAntes).length && !fac.jogador && !(s.sqAntes.guardaBase && ativos(s.sqAntes).length >= guardaPedida(fac, s.sqAntes.guardaBase)) ? s.sqAntes : null;   // 19.5: a guarda não passa do número
     if (volta) { entraNoEsquadrao(volta, s); const [x, z] = centroDoEsquadrao(volta); s.x = x; s.z = z; }
     else { fac.reserva.push(s); const e = fac.base || P.reg.edificios.find(b => b.tipo === "hospital" && b.dono === fac); if (e) { s.x = e.x; s.z = e.z; } s.vida = "reserva"; s.esperaEm = fac.base; }
     avisa(P, "tratado", { s });
@@ -3565,7 +3565,11 @@ function grupoDeChegada(P, fac, e, nome) {
 }
 function chega(P, fac, s, e, nomeGrupo) {
   const vaga = baseSemGuarda(P, fac);   // 19.5: recruta novo completa primeiro a guarda das bases
-  if (vaga) { s.bat = fac.batalhaoPadrao || null; const g = poeNaGuarda(P, s, vaga); return g; }
+  if (vaga) {   // o recruta chega ao prédio e anda até a base da guarda
+    if (e && e.dono !== fac) tomaEdificio(P, e, fac);
+    s.bat = fac.batalhaoPadrao || null; if (e) { s.x = e.x; s.z = e.z; }
+    return mandaParaGuarda(P, s, vaga);
+  }
   const sq = grupoDeChegada(P, fac, e, nomeGrupo);
   entraNoEsquadrao(sq, s); s.bat = sq.bat || null;
   if (!sq.lider || sq.lider.vida !== "ok") escolheLider(P, sq);
@@ -4054,6 +4058,7 @@ function vaiAtacarEsquadrao(P, sq, o, motivo) {
 /* ---------- decisão de cada esquadrão do jogador ---------- */
 function pensaMissao(P, sq) {
   if (!ativos(sq).length || sq.combate) return;
+  if (sq.vaiGuarda) { andaParaGuarda(P, sq); return; }
   if (sq.guardaBase) { guardaDaBase(P, sq); return; }   // 19.5: guarda fixa da base
   if (logistica(P, sq)) return;   // pedidos de troca: vai à base antes de tudo
   if (sq.fixo) soltaMandato(sq);   // 19.5: ordem manual encerra o revezamento
@@ -4224,7 +4229,7 @@ function pedeAjuda(P, sq) {
   avisa(P, "ajuda", { sq });
   const [x, z] = centroDoEsquadrao(sq);
   for (const o of P.esquadroes) {
-    if (o === sq || o.faccao !== sq.faccao || o.combate || forca(o) < MINIMO_PARA_LUTAR || o.fixo) continue;
+    if (o === sq || o.faccao !== sq.faccao || o.combate || forca(o) < MINIMO_PARA_LUTAR || o.fixo || o.guardaBase || o.vaiGuarda) continue;
     const apoia = o.missao && o.missao.tipo === "apoiar" && o.missao.alvo === sq;
     const livre = !o.missao || o.missao.tipo === "expandir" || (o.missao.tipo === "defender" && zonaDe(P.reg, x, z) === o.missao.alvo);
     if (!apoia && !(livre && Math.hypot(centroDoEsquadrao(o)[0] - x, centroDoEsquadrao(o)[1] - z) < RAIO_SOCORRO * 1.5)) continue;
@@ -4774,7 +4779,7 @@ const ORDENS_BATALHAO = {
 };
 const batalhoesDe = (P, fac) => (P.batalhoes || []).filter(b => b.faccao === fac && !b.dissolvido);
 const esquadroesDe = (P, b) => P.esquadroes.filter(q => q.bat === b && ativos(q).length);
-const soldadosDe = (P, b) => P.soldados.filter(s => s.bat === b && s !== b.lider && ["ok", "ferido", "reserva", "tratando", "fila", "motorista"].includes(s.vida));
+const soldadosDe = (P, b) => P.soldados.filter(s => s.bat === b && s !== b.lider && !daGuarda(s) && ["ok", "ferido", "reserva", "tratando", "fila", "motorista"].includes(s.vida));
 function limiteBatalhoes(P, fac) { let n = 0; for (const e of P.reg.edificios) if (e.dono === fac) n++; return 1 + Math.floor(n / BATALHAO.prediosPorBatalhao); }
 /* de onde o soldado tira armas e munição: do batalhão dele (ou do depósito da facção) */
 const estoqueDe = s => (s.bat && !s.bat.dissolvido ? s.bat : s.faccao);
@@ -4893,7 +4898,7 @@ function recrutaPara(P, b) {
   if (zonas.length && !podeRecrutar(P, fac, "voluntario", zonas[0].zona)) s = recrutaVoluntario(P, fac, zonas[0].zona);
   if (!s && !podeRecrutar(P, fac, "mercenario")) s = recrutaMercenario(P, fac);
   fac.batalhaoPadrao = antes;
-  if (s) { s.bat = b; if (s.sq && !s.sq.guardaBase) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
+  if (s) { s.bat = b; if (s.sq && !s.sq.guardaBase && !s.sq.vaiGuarda) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
   else if (!b.semRecruta) { b.semRecruta = true; avisa(P, "semrecruta", { b }); }
 }
 function porPrioridade(P, fac) { return batalhoesDe(P, fac).sort((x, y) => x.prioridade - y.prioridade); }
@@ -6386,14 +6391,19 @@ function tetoDeGuarnicao(b, n) {
    QG com 4 soldados e cada base avançada com 3, parados no prédio (um esquadrão com `guardaBase`, sem batalhão, sem missão).
    Saem da reserva e dos recrutas novos (que completam a guarda antes dos esquadrões), nunca dos esquadrões. Salário normal.
    Se a base é perdida, os sobreviventes viram reserva. (Números provisórios.) */
-const GUARDA_BASE = { qg: 4, avancada: 3 };
+const GUARDA_BASE = { qg: 4, avancada: 3, ocupaSe: 40, reemite: 30 };
 const guardaPedida = (fac, base) => base === fac.base ? GUARDA_BASE.qg : GUARDA_BASE.avancada;
 const esquadraoDaGuarda = (fac, base) => (fac.guardas || []).find(q => q.guardaBase === base) || null;
 const soldadosDaGuarda = (fac, base) => { const g = esquadraoDaGuarda(fac, base); return g ? ativos(g).length : 0; };
-const faltaGuarda = (fac, base) => guardaPedida(fac, base) - soldadosDaGuarda(fac, base);
-function baseSemGuarda(P, fac) { if (!organizada(fac)) return null; for (const b of basesDe(P, fac)) if (faltaGuarda(fac, b) > 0) return b; return null; }
+/* soldados já a caminho da base para a guarda (cada um num esquadrão temporário `vaiGuarda`) */
+const aCaminhoDaGuarda = (P, fac, base) => P.esquadroes.reduce((n, q) => n + (q.faccao === fac && q.vaiGuarda === base ? ativos(q).length : 0), 0);
+const faltaGuarda = (P, fac, base) => guardaPedida(fac, base) - soldadosDaGuarda(fac, base) - aCaminhoDaGuarda(P, fac, base);
+function baseSemGuarda(P, fac) { if (!organizada(fac)) return null; for (const b of basesDe(P, fac)) if (faltaGuarda(P, fac, b) > 0) return b; return null; }
+/* a guarda não conta no total de soldados do batalhão (o batalhão recruta a reposição) */
+const daGuarda = s => { const q = s.sq || s.sqAntes; return !!(q && (q.guardaBase || q.vaiGuarda)); };
 function poeNaGuarda(P, s, base) {
   const fac = s.faccao; fac.guardas = fac.guardas || [];
+  if (soldadosDaGuarda(fac, base) >= guardaPedida(fac, base)) { devolveAReserva(P, fac, [s]); return null; }   // a guarda nunca passa do número
   let g = esquadraoDaGuarda(fac, base);
   if (!g) { g = novoEsquadrao(P, fac, base, null, { nome: "Guarda " + (base === fac.base ? "do QG" : "de " + base.zona.nome) }); g.guardaBase = base; fac.guardas.push(g); }
   moveSoldado(P, s, g);
@@ -6401,29 +6411,61 @@ function poeNaGuarda(P, s, base) {
   posicionaNoLugar(P, g);
   return g;
 }
-/* a cada 5 s por facção: devolve à reserva a guarda de base perdida e completa as outras com a reserva */
+/* o soldado ANDA até a base (num esquadrão temporário que pode ser atacado no caminho); ao chegar entra na guarda */
+function mandaParaGuarda(P, s, base) {
+  const fac = s.faccao;
+  if (Math.hypot(s.x - base.x, s.z - base.z) < GUARDA_BASE.ocupaSe) return poeNaGuarda(P, s, base);
+  const t = moveSoldado(P, s, "novo"); t.nome = "A caminho da guarda"; t.vaiGuarda = base; t.manual = true;
+  t.estado = "parado"; t.x = s.x; t.z = s.z; ordenaPredio(P, t, base, "defesa");
+  return t;
+}
+/* decisão do esquadrão temporário que vai para a guarda (chamado em pensaMissao) */
+function andaParaGuarda(P, sq) {
+  const base = sq.vaiGuarda, fac = sq.faccao;
+  if (!ativos(sq).length) { sq.vaiGuarda = null; return; }
+  if (!basesDe(P, fac).includes(base) || soldadosDaGuarda(fac, base) >= guardaPedida(fac, base)) {   // a base caiu ou já está completa: volta à reserva
+    sq.vaiGuarda = null; devolveAReserva(P, fac, ativos(sq)); return;
+  }
+  if (sq.combate) return;
+  const [x, z] = centroDoEsquadrao(sq);
+  if (Math.hypot(base.x - x, base.z - z) < GUARDA_BASE.ocupaSe || (sq.estado === "guarnição" && sq.guarda === base)) { sq.vaiGuarda = null; for (const s of ativos(sq).slice()) poeNaGuarda(P, s, base); return; }
+  if (sq.estado !== "andando") ordenaPredio(P, sq, base, "defesa");
+}
+function devolveAReserva(P, fac, l) {
+  const bases = basesDe(P, fac);
+  for (const s of l.slice()) {
+    const sq = s.sq; if (sq) sq.membros = sq.membros.filter(m => m !== s);
+    s.sqAntes = sq; s.sq = null; s.dentro = null;
+    s.vida = "reserva"; s.esperaEm = fac.base || bases[0] || null; if (s.esperaEm) { s.x = s.esperaEm.x; s.z = s.esperaEm.z; } fac.reserva.push(s);
+  }
+}
+/* a cada 5 s por facção: devolve à reserva a guarda de base perdida e completa as outras com a reserva (o soldado mais perto, do mesmo batalhão da base ou sem batalhão, anda até lá) */
 function completaGuardas(P, fac) {
   const bases = basesDe(P, fac);
   for (const g of fac.guardas || []) {
     if (!g.guardaBase || bases.includes(g.guardaBase)) continue;
-    for (const s of ativos(g).slice()) {
-      g.membros = g.membros.filter(m => m !== s); s.sqAntes = g; s.sq = null; s.dentro = null;
-      s.vida = "reserva"; s.esperaEm = fac.base || bases[0] || null; if (s.esperaEm) { s.x = s.esperaEm.x; s.z = s.esperaEm.z; } fac.reserva.push(s);
-    }
+    devolveAReserva(P, fac, ativos(g));
     g.guardaBase = null; avisa(P, "guardaperdida", { fac, g });
   }
   fac.guardas = (fac.guardas || []).filter(g => g.guardaBase);
   for (const base of bases) {
-    let falta = faltaGuarda(fac, base); if (falta <= 0) continue;
-    const cands = (fac.reserva || []).filter(s => !s.pedido && s.vida === "reserva").sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z));
-    for (const s of cands) { if (falta-- <= 0) break; poeNaGuarda(P, s, base); }
+    let falta = faltaGuarda(P, fac, base); if (falta <= 0) continue;
+    const donos = batalhoesDe(P, fac).filter(b => b.base === base);
+    const cands = (fac.reserva || []).filter(s => !s.pedido && s.vida === "reserva" && (!donos.length || !s.bat || donos.includes(s.bat)))
+      .sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z));
+    for (const s of cands) { if (falta-- <= 0) break; mandaParaGuarda(P, s, base); }   // a guarda tem prioridade sobre os esquadrões (corre antes do pensaBatalhao)
   }
 }
-/* decisão da guarda: fica no prédio da base (a luta é automática; não sai para perseguir) */
+/* decisão da guarda: fica no prédio da base (a luta é automática; não sai para perseguir).
+   Se outro esquadrão amigo já guarnece o prédio, a guarda divide o prédio com ele (não desloca ninguém) e não reemite a ordem a cada ciclo. */
 function guardaDaBase(P, sq) {
   if (!ativos(sq).length || sq.combate || !sq.guardaBase) return;
   const base = sq.guardaBase;
-  if (!(sq.estado === "guarnição" && sq.guarda === base)) { sq.rota = null; sq.alvo = null; ordenaPredio(P, sq, base, "defesa"); }
+  if (sq.estado === "guarnição" && sq.guarda === base) return;
+  if (P.tempo - (sq.ultimaOrdemGuarda || -1e9) < GUARDA_BASE.reemite) return;
+  sq.ultimaOrdemGuarda = P.tempo; sq.rota = null; sq.alvo = null;
+  const [x, z] = centroDoEsquadrao(sq);
+  if (Math.hypot(base.x - x, base.z - z) < GUARDA_BASE.ocupaSe) ocupa(P, sq, base); else ordenaPredio(P, sq, base, "defesa");
 }
 
 "use strict";

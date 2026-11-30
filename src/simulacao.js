@@ -308,7 +308,7 @@ function tratamentos(P) {
     if (s.vida !== "tratando" || P.tempo < s.fimTrat) continue;
     s.vida = "ok"; s.moral = s.atr.coragem + 20;
     anota(P, s, "Voltou do tratamento (" + s.ondeTrata + ")");
-    const fac = s.faccao, volta = s.sqAntes && ativos(s.sqAntes).length && !fac.jogador ? s.sqAntes : null;
+    const fac = s.faccao, volta = s.sqAntes && ativos(s.sqAntes).length && !fac.jogador && !(s.sqAntes.guardaBase && ativos(s.sqAntes).length >= guardaPedida(fac, s.sqAntes.guardaBase)) ? s.sqAntes : null;   // 19.5: a guarda não passa do número
     if (volta) { entraNoEsquadrao(volta, s); const [x, z] = centroDoEsquadrao(volta); s.x = x; s.z = z; }
     else { fac.reserva.push(s); const e = fac.base || P.reg.edificios.find(b => b.tipo === "hospital" && b.dono === fac); if (e) { s.x = e.x; s.z = e.z; } s.vida = "reserva"; s.esperaEm = fac.base; }
     avisa(P, "tratado", { s });

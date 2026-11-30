@@ -28,7 +28,7 @@ const ORDENS_BATALHAO = {
 };
 const batalhoesDe = (P, fac) => (P.batalhoes || []).filter(b => b.faccao === fac && !b.dissolvido);
 const esquadroesDe = (P, b) => P.esquadroes.filter(q => q.bat === b && ativos(q).length);
-const soldadosDe = (P, b) => P.soldados.filter(s => s.bat === b && s !== b.lider && ["ok", "ferido", "reserva", "tratando", "fila", "motorista"].includes(s.vida));
+const soldadosDe = (P, b) => P.soldados.filter(s => s.bat === b && s !== b.lider && !daGuarda(s) && ["ok", "ferido", "reserva", "tratando", "fila", "motorista"].includes(s.vida));
 function limiteBatalhoes(P, fac) { let n = 0; for (const e of P.reg.edificios) if (e.dono === fac) n++; return 1 + Math.floor(n / BATALHAO.prediosPorBatalhao); }
 /* de onde o soldado tira armas e munição: do batalhão dele (ou do depósito da facção) */
 const estoqueDe = s => (s.bat && !s.bat.dissolvido ? s.bat : s.faccao);
@@ -147,7 +147,7 @@ function recrutaPara(P, b) {
   if (zonas.length && !podeRecrutar(P, fac, "voluntario", zonas[0].zona)) s = recrutaVoluntario(P, fac, zonas[0].zona);
   if (!s && !podeRecrutar(P, fac, "mercenario")) s = recrutaMercenario(P, fac);
   fac.batalhaoPadrao = antes;
-  if (s) { s.bat = b; if (s.sq && !s.sq.guardaBase) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
+  if (s) { s.bat = b; if (s.sq && !s.sq.guardaBase && !s.sq.vaiGuarda) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
   else if (!b.semRecruta) { b.semRecruta = true; avisa(P, "semrecruta", { b }); }
 }
 function porPrioridade(P, fac) { return batalhoesDe(P, fac).sort((x, y) => x.prioridade - y.prioridade); }

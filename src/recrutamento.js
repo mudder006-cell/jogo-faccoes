@@ -65,7 +65,11 @@ function grupoDeChegada(P, fac, e, nome) {
 }
 function chega(P, fac, s, e, nomeGrupo) {
   const vaga = baseSemGuarda(P, fac);   // 19.5: recruta novo completa primeiro a guarda das bases
-  if (vaga) { s.bat = fac.batalhaoPadrao || null; const g = poeNaGuarda(P, s, vaga); return g; }
+  if (vaga) {   // o recruta chega ao prédio e anda até a base da guarda
+    if (e && e.dono !== fac) tomaEdificio(P, e, fac);
+    s.bat = fac.batalhaoPadrao || null; if (e) { s.x = e.x; s.z = e.z; }
+    return mandaParaGuarda(P, s, vaga);
+  }
   const sq = grupoDeChegada(P, fac, e, nomeGrupo);
   entraNoEsquadrao(sq, s); s.bat = sq.bat || null;
   if (!sq.lider || sq.lider.vida !== "ok") escolheLider(P, sq);

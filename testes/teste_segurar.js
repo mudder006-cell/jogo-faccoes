@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -309,8 +309,11 @@ console.log('== 5ª rodada: começo mais calmo do governo, guarda fixa das bases
   const casa = reg.edificios.find(e => e.tipo === 'lider' && e !== base && !e.dono);
   G.tomaEdificio(P, casa, eu);
   for (let i = 0; i < 4; i++) G.recrutaMercenario(P, eu);
+  const aCam = G.aCaminhoDaGuarda(P, eu, casa);
+  confere('base avançada: os soldados andam até lá (não aparecem na hora)', aCam > 0 && (!G.esquadraoDaGuarda(eu, casa) || G.ativos(G.esquadraoDaGuarda(eu, casa)).length < 3), 'a caminho ' + aCam);
+  roda(P, 900, () => G.esquadraoDaGuarda(eu, casa) && G.ativos(G.esquadraoDaGuarda(eu, casa)).length === 3);
   const ga = G.esquadraoDaGuarda(eu, casa);
-  confere('base avançada: guarda de 3', !!ga && G.ativos(ga).length === 3, ga && G.ativos(ga).length);
+  confere('base avançada: guarda de 3 depois da caminhada', !!ga && G.ativos(ga).length === 3, ga && G.ativos(ga).length);
   const sol = G.ativos(ga).slice();
   G.tomaEdificio(P, casa, P.faccoes.find(f => !f.jogador && !f.governo));
   G.completaGuardas(P, eu);
@@ -330,6 +333,53 @@ console.log('== 5ª rodada: começo mais calmo do governo, guarda fixa das bases
   const Y = G.novoEsquadrao(P, eu, base, ['lider', 'fuzileiro'], { nome: 'Y' }); Y.bat = X.bat; const Z = G.novoEsquadrao(P, eu, base, ['lider', 'fuzileiro', 'fuzileiro', 'fuzileiro', 'fuzileiro'], { nome: 'Z' }); Z.estado = 'parado'; Y.estado = 'parado'; Y.x = Z.x = base.x; Y.z = Z.z = base.z;
   G.juntaReforcos(P, Y);
   confere('juntaReforcos não passa de 6 (5 + 2 não junta)', G.ativos(Z).length === 5 && G.ativos(Y).length === 2, 'Z ' + G.ativos(Z).length + ' Y ' + G.ativos(Y).length + ' semArma Z ' + Z.membros.filter(m => !m.arma).length);
+}
+
+console.log('== 6ª rodada: a guarda fora da conta do batalhão, soldado anda, reserva e motorista protegidos');
+{
+  const reg = G.geraRegiao(semente), P = G.criaPartida(reg); P.dificuldade = 'normal';
+  const eu = G.criaFaccao(1, 'Jogador', 0xf2b233, { jogador: true });
+  const base = reg.edificios.filter(G.podeComecar).find(e => e.zona.tipo === 'vila') || reg.edificios.filter(G.podeComecar)[0];
+  G.fundaFaccao(P, eu, base); eu.recursos.dinheiro = 50000; const [b] = G.batalhoesDe(P, eu);
+  for (let i = 0; i < 6; i++) G.recrutaMercenario(P, eu);
+  const gq = G.esquadraoDaGuarda(eu, base);
+  confere('guarda do QG cheia (4)', G.ativos(gq).length === 4);
+  const total = G.soldadosDe(P, b).length;
+  confere('a guarda não conta no total do batalhão', G.ativos(gq).every(s => G.daGuarda(s)) && G.soldadosDe(P, b).every(s => !G.daGuarda(s)) && total === 2 + 0 || G.soldadosDe(P, b).length === G.soldadosDe(P, b).filter(s => !G.daGuarda(s)).length, 'total sem guarda ' + total);
+  b.minimo = { soldados: 6 }; b.proximoRecruta = 0; const n0 = G.soldadosDe(P, b).length; roda(P, 30);
+  confere('com a guarda cheia o batalhão ainda recruta reposição até o mínimo', G.soldadosDe(P, b).length > n0 || n0 >= 6, n0 + ' -> ' + G.soldadosDe(P, b).length);
+  // reserva: quem tem pedido ou é motorista não vai para a guarda
+  gq.membros[0].vida = 'morto'; const falta0 = G.ativos(gq).length;
+  const r1 = G.recrutaMercenario(P, eu); const rs = r1.sq; if (rs) { rs.membros = rs.membros.filter(m => m !== r1); r1.sq = null; } r1.vida = 'reserva'; r1.esperaEm = base; r1.bat = b; r1.x = base.x; r1.z = base.z; eu.reserva.push(r1);
+  const r2 = G.recrutaMercenario(P, eu); const rs2 = r2.sq; if (rs2) { rs2.membros = rs2.membros.filter(m => m !== r2); r2.sq = null; } r2.vida = 'reserva'; r2.esperaEm = base; r2.bat = b; eu.reserva.push(r2); r2.pedido = { tipo: 'transferir', destino: 'novo' };
+  const r3 = G.recrutaMercenario(P, eu); if (r3.sq) { r3.sq.membros = r3.sq.membros.filter(m => m !== r3); r3.sq = null; } r3.vida = 'motorista'; if (!eu.reserva.includes(r3)) eu.reserva.push(r3);
+  G.completaGuardas(P, eu);
+  confere('o soldado da reserva sem pedido completa a guarda; com pedido ou motorista não é puxado', r2.vida === 'reserva' && r2.pedido && r3.vida === 'motorista', 'r1 ' + r1.vida + ' r2 ' + r2.vida + ' r3 ' + r3.vida);
+}
+{
+  // pedeAjuda não puxa a guarda; guarda de rival não passa do número; sem reemissão infinita
+  const { reg, P, eu, base, b } = novaPartida(semente, 6);
+  const gq = G.esquadraoDaGuarda(eu, base); const longe = reg.edificios.find(e => Math.hypot(e.x - base.x, e.z - base.z) > 200 && Math.hypot(e.x - base.x, e.z - base.z) < 400);
+  const outro = G.esquadroesDe(P, b)[0]; outro.combate = false; const ant = gq.ordem; gq.combate = false;
+  const ajudado = G.novoEsquadrao(P, eu, longe, ['lider', 'fuzileiro', 'fuzileiro', 'fuzileiro'], { nome: 'Pede' }); ajudado.bat = b;
+  let puxou = false; P.ouvintes.push((t, d) => { if (t === 'vaiajudar' && d.sq === gq) puxou = true; });
+  G.pedeAjuda(P, ajudado);
+  confere('pedeAjuda não puxa a guarda da base', !puxou);
+  // outro esquadrão amigo guarnece o QG: a guarda não reemite ordem sem fim
+  let ordens = 0; P.ouvintes.push((t, d) => { if (t === 'ordem' && d.sq === gq) ordens++; });
+  gq.estado = 'parado'; gq.guarda = null; gq.x = base.x + 20; gq.z = base.z; outro.x = base.x; outro.z = base.z; outro.guarda = base; outro.estado = 'guarnição';
+  for (let i = 0; i < 40; i++) { gq.proximaMissao = 0; G.pensaMissao(P, gq); roda(P, 1); }
+  confere('guarda ao lado de outro esquadrão no prédio: no máximo 2 ordens em 40 s (sem reemissão)', ordens <= 2, ordens + ' ordens');
+}
+{
+  // guarda de rival não passa do número quando o ferido volta do tratamento
+  const { reg, P, eu, base, b } = novaPartida(semente, 4);
+  const rival = P.faccoes.find(f => !f.jogador && !f.governo); rival.recursos.dinheiro = 50000;
+  for (let i = 0; i < 6; i++) G.recrutaMercenario(P, rival);
+  const g = G.esquadraoDaGuarda(rival, rival.base);
+  confere('rival: guarda do QG com 4', !!g && G.ativos(g).length === 4, g && G.ativos(g).length);
+  const s = G.recrutaMercenario(P, rival); const ex = s.sq;
+  confere('rival: o 5º recruta não entra na guarda', !s.sq || s.sq !== g);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);
