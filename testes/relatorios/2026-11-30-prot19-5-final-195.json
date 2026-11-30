@@ -1,0 +1,2782 @@
+{
+ "quando": "2026-11-30T17:18:48.045Z",
+ "src": "/home/user/jogo-faccoes/src",
+ "horas": 72,
+ "rivais": 3,
+ "pers": null,
+ "governo": "normal",
+ "fimGoverno": null,
+ "partidas": [
+  {
+   "semente": "B2",
+   "dif": "normal",
+   "erro": null,
+   "ms": 13775,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 31,
+     "soldados": 10,
+     "dinheiro": 920,
+     "caixaMin": 0,
+     "comida": 430,
+     "horasNeg": 0,
+     "receitaPaises": 9176,
+     "obrasProntas": 7,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 97,
+     "soldados": 6,
+     "dinheiro": 1451,
+     "caixaMin": 62,
+     "comida": 434,
+     "horasNeg": 0,
+     "receitaPaises": 8931,
+     "obrasProntas": 7,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 88,
+     "soldados": 6,
+     "dinheiro": 365,
+     "caixaMin": 38,
+     "comida": 1770,
+     "horasNeg": 0,
+     "receitaPaises": 10038,
+     "obrasProntas": 19,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 76,
+    "trocou": 76,
+    "ordem": 240,
+    "comprou": 86,
+    "edificio": 1714,
+    "chegou": 140,
+    "mandato": 31,
+    "incidente": 10,
+    "hora": 72,
+    "pedido": 22,
+    "obra": 37,
+    "proposta": 1,
+    "evento": 30,
+    "juntou": 13,
+    "zona": 37,
+    "adesao": 23,
+    "pedidocumprido": 7,
+    "desvio": 86,
+    "fabricou": 128,
+    "diplomacia": 6,
+    "semdinheiroauto": 24,
+    "obrapronta": 33,
+    "convenceu": 70,
+    "fortificado": 18,
+    "socorro": 16,
+    "propostavenceu": 1,
+    "ordemcumprida": 7,
+    "estoqueperdido": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "semsuprimento": 3,
+    "governoalvo": 3,
+    "coalizao": 3,
+    "combate": 113,
+    "plano": 120,
+    "baixa": 87,
+    "fimcombate": 95,
+    "refazer": 19,
+    "ajuda": 26,
+    "eliminado": 14,
+    "tratadocampo": 7,
+    "contraataque": 29,
+    "rendicao": 7,
+    "abandonou": 6,
+    "kitacabou": 2,
+    "recrutou": 29,
+    "tratado": 44,
+    "doacao": 5,
+    "vaibase": 14,
+    "dano": 3,
+    "distribuiu": 172,
+    "armou": 13,
+    "transferido": 9,
+    "reforcado": 4,
+    "pedeajuda": 1,
+    "semrecruta": 4,
+    "novoesquadrao": 3,
+    "pedidoperdido": 6,
+    "pedidocomando": 2,
+    "novobatalhao": 2,
+    "consertado": 1,
+    "podeliderar": 1
+   },
+   "primeiraGuerraH": 27,
+   "governo": {
+    "predios0": 1541,
+    "predios": 1046,
+    "sold0": 168,
+    "sold": 88
+   },
+   "exMax": 28,
+   "propJogador": 1,
+   "obrasRivais": {
+    "fortificado": 18,
+    "consertado": 1
+   },
+   "alvoMud": 3,
+   "coalFormou": 2,
+   "coalDesfez": 1,
+   "engenheirosRivais": 4,
+   "fortificadosRivais": 12,
+   "modoGoverno": "normal",
+   "paresGuerra": 1,
+   "pazes": 0,
+   "cessarFogo": 1,
+   "cessarParaPaz": 1,
+   "cessarParaGuerra": 0,
+   "fronteiraH": null,
+   "serie": {
+    "6": {
+     "rivais": [
+      6,
+      1,
+      20
+     ],
+     "semDono": 372,
+     "gov": 1486,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      8,
+      3,
+      28
+     ],
+     "semDono": 478,
+     "gov": 1368,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      11,
+      23,
+      105
+     ],
+     "semDono": 555,
+     "gov": 1192,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      31,
+      54,
+      73
+     ],
+     "semDono": 538,
+     "gov": 1190,
+     "ex": [
+      0,
+      22,
+      25
+     ]
+    },
+    "72": {
+     "rivais": [
+      31,
+      97,
+      88
+     ],
+     "semDono": 624,
+     "gov": 1046,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {
+    "oportunista": 1,
+    "comerciante": 1
+   },
+   "quedas": [],
+   "exFinal": 0,
+   "alertas": [
+    "Rival 0 (defensiva) sem veículos",
+    "Rival 1 (oportunista) sem veículos",
+    "Rival 2 (comerciante) sem veículos"
+   ]
+  },
+  {
+   "semente": "K7",
+   "dif": "normal",
+   "erro": null,
+   "ms": 11026,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "oportunista",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": -948,
+     "caixaMin": -948,
+     "comida": 143,
+     "horasNeg": 0,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 48,
+     "soldados": 8,
+     "dinheiro": 556,
+     "caixaMin": 100,
+     "comida": 430,
+     "horasNeg": 0,
+     "receitaPaises": 10197,
+     "obrasProntas": 11,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 69,
+     "soldados": 6,
+     "dinheiro": 400,
+     "caixaMin": 57,
+     "comida": 77,
+     "horasNeg": 0,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 25,
+    "trocou": 25,
+    "ordem": 156,
+    "comprou": 75,
+    "edificio": 1815,
+    "desvio": 37,
+    "mandato": 20,
+    "chegou": 113,
+    "hora": 72,
+    "pedido": 17,
+    "zona": 14,
+    "adesao": 11,
+    "ordemcumprida": 5,
+    "fabricou": 33,
+    "evento": 26,
+    "socorro": 6,
+    "combate": 39,
+    "plano": 39,
+    "baixa": 35,
+    "ajuda": 13,
+    "fimcombate": 31,
+    "refazer": 5,
+    "eliminado": 5,
+    "estoqueperdido": 2,
+    "liderfugiu": 1,
+    "batalhaomudou": 1,
+    "semdinheiroauto": 10,
+    "obra": 12,
+    "pedidocumprido": 4,
+    "eliminada": 2,
+    "incidente": 12,
+    "convenceu": 42,
+    "fortificado": 9,
+    "juntou": 2,
+    "falta": 94,
+    "obrapronta": 11,
+    "abandonou": 1,
+    "recrutou": 3,
+    "armou": 3,
+    "tratado": 21,
+    "transferido": 8,
+    "reforcado": 6,
+    "vaibase": 6,
+    "doacao": 2,
+    "novoesquadrao": 1,
+    "distribuiu": 77,
+    "dano": 1,
+    "zumbi": 1,
+    "desercao": 2,
+    "pedidoperdido": 8,
+    "zumbifim": 1,
+    "derrota": 1,
+    "semsuprimento": 1,
+    "tratadocampo": 1
+   },
+   "primeiraGuerraH": null,
+   "governo": {
+    "predios0": 1874,
+    "predios": 1331,
+    "sold0": 174,
+    "sold": 118
+   },
+   "exMax": 0,
+   "obrasRivais": {
+    "fortificado": 9
+   },
+   "engenheirosRivais": 2,
+   "fortificadosRivais": 9,
+   "modoGoverno": "normal",
+   "paresGuerra": 0,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": null,
+   "serie": {
+    "6": {
+     "rivais": [
+      0,
+      8,
+      19
+     ],
+     "semDono": 507,
+     "gov": 1797,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      0,
+      9,
+      29
+     ],
+     "semDono": 647,
+     "gov": 1646,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      0,
+      13,
+      48
+     ],
+     "semDono": 731,
+     "gov": 1539,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      0,
+      23,
+      55
+     ],
+     "semDono": 890,
+     "gov": 1363,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      0,
+      48,
+      69
+     ],
+     "semDono": 884,
+     "gov": 1331,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {},
+   "quedas": [
+    {
+     "nome": "Rival 0",
+     "hora": 5.5,
+     "motivo": "conquista"
+    }
+   ],
+   "exFinal": 0,
+   "alertas": [
+    "nenhuma guerra entre rivais em 72 h",
+    "Rival 0 (oportunista) terminou com caixa negativo",
+    "Rival 0 (oportunista) sem veículos",
+    "Rival 1 (defensiva) sem veículos",
+    "Rival 2 (defensiva) sem veículos"
+   ]
+  },
+  {
+   "semente": "Q4",
+   "dif": "normal",
+   "erro": null,
+   "ms": 15862,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 393,
+     "soldados": 34,
+     "dinheiro": 808,
+     "caixaMin": 0,
+     "comida": 438,
+     "horasNeg": 0,
+     "receitaPaises": 9870,
+     "obrasProntas": 9,
+     "batalhoes": 7,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 308,
+     "soldados": 14,
+     "dinheiro": 3630,
+     "caixaMin": 25,
+     "comida": 1854,
+     "horasNeg": 0,
+     "receitaPaises": 9884,
+     "obrasProntas": 17,
+     "batalhoes": 1,
+     "veiculos": 1,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 105,
+     "soldados": 8,
+     "dinheiro": 3311,
+     "caixaMin": 134,
+     "comida": 4127,
+     "horasNeg": 0,
+     "receitaPaises": 10002,
+     "obrasProntas": 19,
+     "batalhoes": 1,
+     "veiculos": 1,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 37,
+    "trocou": 37,
+    "ordem": 258,
+    "comprou": 124,
+    "incidente": 10,
+    "hora": 72,
+    "desvio": 84,
+    "edificio": 2227,
+    "chegou": 140,
+    "pedido": 34,
+    "mandato": 26,
+    "obra": 52,
+    "evento": 33,
+    "juntou": 26,
+    "zona": 33,
+    "adesao": 24,
+    "ordemcumprida": 8,
+    "pedidocumprido": 21,
+    "fabricou": 210,
+    "convenceu": 139,
+    "obrapronta": 45,
+    "distribuiu": 475,
+    "fortificado": 62,
+    "refazer": 60,
+    "semdinheiroauto": 31,
+    "governoalvo": 2,
+    "recrutou": 45,
+    "pedidocomando": 6,
+    "armou": 16,
+    "vaibase": 19,
+    "combate": 124,
+    "plano": 102,
+    "abandonou": 14,
+    "novobatalhao": 6,
+    "lidermandou": 1,
+    "contraataque": 19,
+    "baixa": 83,
+    "semrecruta": 21,
+    "fimcombate": 105,
+    "coalizao": 1,
+    "tratadocampo": 8,
+    "proposta": 3,
+    "ajuda": 19,
+    "dano": 2,
+    "eliminado": 14,
+    "semsuprimento": 10,
+    "socorro": 15,
+    "doacao": 11,
+    "diplomacia": 9,
+    "kitacabou": 3,
+    "recarregar": 1,
+    "propostavenceu": 2,
+    "tratado": 28,
+    "promovido": 10,
+    "transferido": 2,
+    "reforcado": 4,
+    "obraperdida": 2,
+    "rendicao": 1,
+    "defendido": 1,
+    "falta": 32,
+    "zumbi": 1,
+    "desercao": 5,
+    "batalhaomudou": 1,
+    "semsuprimentosestoque": 1,
+    "pedidoperdido": 5,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "ataqueconjunto": 5,
+    "veiculoatribuido": 2,
+    "motorista": 2,
+    "entregou": 1,
+    "podeliderar": 1
+   },
+   "primeiraGuerraH": 24,
+   "governo": {
+    "predios0": 1497,
+    "predios": 518,
+    "sold0": 126,
+    "sold": 10
+   },
+   "exMax": 26,
+   "obrasRivais": {
+    "fortificado": 62
+   },
+   "alvoMud": 2,
+   "coalFormou": 1,
+   "propJogador": 3,
+   "engenheirosRivais": 6,
+   "fortificadosRivais": 56,
+   "modoGoverno": "normal",
+   "paresGuerra": 2,
+   "pazes": 0,
+   "cessarFogo": 2,
+   "cessarParaPaz": 2,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 71,
+   "serie": {
+    "6": {
+     "rivais": [
+      14,
+      32,
+      5
+     ],
+     "semDono": 379,
+     "gov": 1431,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      76,
+      34,
+      22
+     ],
+     "semDono": 421,
+     "gov": 1308,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      85,
+      40,
+      53
+     ],
+     "semDono": 488,
+     "gov": 1195,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      157,
+      62,
+      57
+     ],
+     "semDono": 551,
+     "gov": 1034,
+     "ex": [
+      21,
+      13,
+      22
+     ]
+    },
+    "72": {
+     "rivais": [
+      393,
+      308,
+      105
+     ],
+     "semDono": 538,
+     "gov": 518,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {
+    "oportunista": 2,
+    "comerciante": 2
+   },
+   "quedas": [],
+   "exFinal": 0,
+   "alertas": [
+    "Rival 0 (oportunista) sem veículos"
+   ]
+  },
+  {
+   "semente": "A1",
+   "dif": "normal",
+   "erro": null,
+   "ms": 10238,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "defensiva",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": -811,
+     "caixaMin": -811,
+     "comida": 70,
+     "horasNeg": 18,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 49,
+     "soldados": 7,
+     "dinheiro": 391,
+     "caixaMin": 15,
+     "comida": 191,
+     "horasNeg": 0,
+     "receitaPaises": 1103,
+     "obrasProntas": 1,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "oportunista",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": 28,
+     "caixaMin": 20,
+     "comida": 192,
+     "horasNeg": 0,
+     "receitaPaises": 881,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 18,
+    "trocou": 18,
+    "ordem": 134,
+    "comprou": 70,
+    "edificio": 1498,
+    "desvio": 48,
+    "mandato": 12,
+    "hora": 72,
+    "chegou": 106,
+    "pedido": 16,
+    "combate": 71,
+    "plano": 80,
+    "baixa": 57,
+    "fimcombate": 58,
+    "ajuda": 26,
+    "rendicao": 5,
+    "recrutou": 5,
+    "refazer": 14,
+    "eliminado": 9,
+    "evento": 30,
+    "juntou": 4,
+    "semdinheiroauto": 16,
+    "zona": 18,
+    "adesao": 9,
+    "socorro": 4,
+    "pedidocumprido": 5,
+    "incidente": 6,
+    "fabricou": 36,
+    "tratadocampo": 4,
+    "fortificado": 10,
+    "abandonou": 5,
+    "convenceu": 16,
+    "tratado": 18,
+    "vaibase": 5,
+    "falta": 95,
+    "transferido": 9,
+    "diplomacia": 2,
+    "reforcado": 5,
+    "semrecruta": 1,
+    "ordemcumprida": 2,
+    "novoesquadrao": 2,
+    "comprouComida": 2,
+    "contraataque": 3,
+    "semsuprimentosestoque": 1,
+    "armou": 2,
+    "kitacabou": 1,
+    "estoqueperdido": 3,
+    "liderfugiu": 1,
+    "batalhaomudou": 1,
+    "desercao": 5,
+    "doacao": 2,
+    "eliminada": 3,
+    "proposta": 1,
+    "zumbi": 1,
+    "pedidoperdido": 11,
+    "zumbifim": 1,
+    "derrota": 1,
+    "obra": 1,
+    "obrapronta": 1
+   },
+   "primeiraGuerraH": null,
+   "governo": {
+    "predios0": 1624,
+    "predios": 1032,
+    "sold0": 194,
+    "sold": 104
+   },
+   "exMax": 2,
+   "obrasRivais": {
+    "fortificado": 10
+   },
+   "propJogador": 1,
+   "engenheirosRivais": 1,
+   "fortificadosRivais": 2,
+   "modoGoverno": "normal",
+   "paresGuerra": 0,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": null,
+   "serie": {
+    "6": {
+     "rivais": [
+      18,
+      1,
+      33
+     ],
+     "semDono": 358,
+     "gov": 1601,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      17,
+      13,
+      33
+     ],
+     "semDono": 440,
+     "gov": 1508,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      14,
+      44,
+      31
+     ],
+     "semDono": 516,
+     "gov": 1406,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      0,
+      46,
+      0
+     ],
+     "semDono": 841,
+     "gov": 1124,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      0,
+      49,
+      0
+     ],
+     "semDono": 931,
+     "gov": 1032,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {},
+   "quedas": [
+    {
+     "nome": "Rival 0",
+     "hora": 26.7,
+     "motivo": "conquista"
+    },
+    {
+     "nome": "Rival 2",
+     "hora": 39.7,
+     "motivo": "conquista"
+    }
+   ],
+   "exFinal": 0,
+   "alertas": [
+    "nenhuma guerra entre rivais em 72 h",
+    "Rival 0 (defensiva) terminou com caixa negativo",
+    "Rival 0 (defensiva) sem veículos",
+    "Rival 1 (oportunista) sem veículos",
+    "Rival 2 (oportunista) sem veículos"
+   ]
+  },
+  {
+   "semente": "C3",
+   "dif": "normal",
+   "erro": null,
+   "ms": 16555,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 132,
+     "soldados": 13,
+     "dinheiro": 539,
+     "caixaMin": 41,
+     "comida": 80,
+     "horasNeg": 0,
+     "receitaPaises": 687,
+     "obrasProntas": 0,
+     "batalhoes": 3,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 64,
+     "soldados": 13,
+     "dinheiro": 3717,
+     "caixaMin": 86,
+     "comida": 409,
+     "horasNeg": 0,
+     "receitaPaises": 10053,
+     "obrasProntas": 7,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 307,
+     "soldados": 15,
+     "dinheiro": 1220,
+     "caixaMin": 15,
+     "comida": 439,
+     "horasNeg": 0,
+     "receitaPaises": 8168,
+     "obrasProntas": 6,
+     "batalhoes": 5,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 34,
+    "trocou": 34,
+    "ordem": 439,
+    "comprou": 79,
+    "chegou": 249,
+    "hora": 72,
+    "edificio": 2500,
+    "mandato": 34,
+    "desvio": 77,
+    "pedido": 25,
+    "evento": 34,
+    "semdinheiroauto": 30,
+    "pedidocumprido": 15,
+    "zona": 24,
+    "incidente": 10,
+    "convenceu": 80,
+    "ataqueconjunto": 8,
+    "juntou": 24,
+    "refazer": 107,
+    "adesao": 27,
+    "ordemcumprida": 7,
+    "fabricou": 180,
+    "obra": 15,
+    "fortificado": 19,
+    "obrapronta": 13,
+    "pedeajuda": 3,
+    "diplomacia": 2,
+    "combate": 96,
+    "plano": 128,
+    "dano": 6,
+    "baixa": 76,
+    "recrutou": 43,
+    "tratadocampo": 5,
+    "rendicao": 3,
+    "fimcombate": 84,
+    "eliminado": 11,
+    "vaibase": 17,
+    "tratado": 37,
+    "doacao": 9,
+    "armou": 9,
+    "pedidocomando": 7,
+    "novobatalhao": 6,
+    "ajuda": 35,
+    "semrecruta": 10,
+    "semsuprimento": 3,
+    "distribuiu": 154,
+    "coalizao": 3,
+    "novoesquadrao": 1,
+    "proposta": 1,
+    "governoalvo": 3,
+    "contraataque": 18,
+    "transferido": 12,
+    "socorro": 14,
+    "falta": 32,
+    "zumbi": 1,
+    "vaiajudar": 9,
+    "propostavenceu": 1,
+    "desercao": 4,
+    "defendido": 2,
+    "pedidoperdido": 7,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "lidermandou": 2,
+    "reacao": 5,
+    "reforcado": 2,
+    "promovido": 2
+   },
+   "primeiraGuerraH": null,
+   "governo": {
+    "predios0": 1901,
+    "predios": 1254,
+    "sold0": 150,
+    "sold": 41
+   },
+   "exMax": 0,
+   "obrasRivais": {
+    "fortificado": 19
+   },
+   "coalFormou": 2,
+   "propJogador": 1,
+   "alvoMud": 3,
+   "coalDesfez": 1,
+   "engenheirosRivais": 3,
+   "fortificadosRivais": 21,
+   "modoGoverno": "normal",
+   "paresGuerra": 0,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 22,
+   "serie": {
+    "6": {
+     "rivais": [
+      7,
+      3,
+      16
+     ],
+     "semDono": 456,
+     "gov": 1818,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      44,
+      16,
+      32
+     ],
+     "semDono": 555,
+     "gov": 1653,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      49,
+      17,
+      76
+     ],
+     "semDono": 674,
+     "gov": 1484,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      58,
+      34,
+      114
+     ],
+     "semDono": 658,
+     "gov": 1436,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      132,
+      64,
+      307
+     ],
+     "semDono": 544,
+     "gov": 1254,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {},
+   "quedas": [],
+   "exFinal": 0,
+   "alertas": [
+    "nenhuma guerra entre rivais em 72 h",
+    "Rival 0 (agressiva) sem veículos",
+    "Rival 1 (defensiva) sem veículos",
+    "Rival 2 (oportunista) sem veículos"
+   ]
+  },
+  {
+   "semente": "D4",
+   "dif": "normal",
+   "erro": null,
+   "ms": 12049,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "agressiva",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": -470,
+     "caixaMin": -470,
+     "comida": 115,
+     "horasNeg": 0,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "agressiva",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": 325,
+     "caixaMin": 8,
+     "comida": 182,
+     "horasNeg": 0,
+     "receitaPaises": 714,
+     "obrasProntas": 1,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 1
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "oportunista",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": -1871,
+     "caixaMin": -1871,
+     "comida": 72,
+     "horasNeg": 23,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 1
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 17,
+    "trocou": 15,
+    "ordem": 165,
+    "comprou": 61,
+    "edificio": 2153,
+    "hora": 72,
+    "chegou": 90,
+    "pedido": 14,
+    "incidente": 9,
+    "desvio": 74,
+    "evento": 25,
+    "juntou": 9,
+    "mandato": 8,
+    "fortificado": 3,
+    "semdinheiroauto": 18,
+    "combate": 77,
+    "plano": 92,
+    "baixa": 75,
+    "ajuda": 17,
+    "fimcombate": 62,
+    "abandonou": 1,
+    "rendicao": 4,
+    "vaibase": 5,
+    "estoqueperdido": 3,
+    "eliminada": 4,
+    "zona": 12,
+    "pedidocumprido": 3,
+    "convenceu": 6,
+    "fabricou": 44,
+    "ordemcumprida": 2,
+    "adesao": 5,
+    "refazer": 7,
+    "falta": 117,
+    "coalizao": 2,
+    "governoalvo": 1,
+    "diplomacia": 2,
+    "contraataque": 32,
+    "socorro": 9,
+    "zumbi": 2,
+    "doacao": 2,
+    "recrutou": 18,
+    "eliminado": 13,
+    "tratadocampo": 3,
+    "desercao": 6,
+    "armou": 7,
+    "obra": 1,
+    "tratado": 36,
+    "pedeajuda": 3,
+    "pedidocomando": 1,
+    "novobatalhao": 1,
+    "semrecruta": 8,
+    "obrapronta": 1,
+    "transferido": 6,
+    "zumbifim": 2,
+    "proposta": 1,
+    "podeliderar": 3,
+    "novoesquadrao": 2,
+    "pedidoperdido": 8,
+    "promovido": 1,
+    "derrota": 1,
+    "dano": 4,
+    "ataqueconjunto": 1,
+    "kitacabou": 2
+   },
+   "primeiraGuerraH": 20,
+   "governo": {
+    "predios0": 2132,
+    "predios": 1584,
+    "sold0": 162,
+    "sold": 61
+   },
+   "exMax": 28,
+   "obrasRivais": {
+    "fortificado": 3
+   },
+   "coalFormou": 1,
+   "alvoMud": 1,
+   "propJogador": 1,
+   "coalDesfez": 1,
+   "engenheirosRivais": 0,
+   "fortificadosRivais": 0,
+   "modoGoverno": "normal",
+   "paresGuerra": 1,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": null,
+   "serie": {
+    "6": {
+     "rivais": [
+      0,
+      7,
+      1
+     ],
+     "semDono": 473,
+     "gov": 2059,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      0,
+      40,
+      1
+     ],
+     "semDono": 612,
+     "gov": 1887,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      0,
+      147,
+      1
+     ],
+     "semDono": 713,
+     "gov": 1679,
+     "ex": [
+      0,
+      7,
+      4
+     ]
+    },
+    "48": {
+     "rivais": [
+      0,
+      74,
+      0
+     ],
+     "semDono": 763,
+     "gov": 1703,
+     "ex": [
+      0,
+      17,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      0,
+      0,
+      0
+     ],
+     "semDono": 957,
+     "gov": 1584,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {
+    "agressiva": 1,
+    "oportunista": 1
+   },
+   "quedas": [
+    {
+     "nome": "Rival 0",
+     "hora": 3.6,
+     "motivo": "conquista"
+    },
+    {
+     "nome": "Rival 2",
+     "hora": 36,
+     "motivo": "zumbi"
+    },
+    {
+     "nome": "Rival 1",
+     "hora": 68.5,
+     "motivo": "conquista"
+    }
+   ],
+   "exFinal": 0,
+   "alertas": [
+    "Rival 0 (agressiva) terminou com caixa negativo",
+    "Rival 0 (agressiva) sem veículos",
+    "Rival 1 (agressiva) sem veículos",
+    "Rival 2 (oportunista) terminou com caixa negativo",
+    "Rival 2 (oportunista) sem veículos"
+   ]
+  },
+  {
+   "semente": "E5",
+   "dif": "normal",
+   "erro": null,
+   "ms": 14650,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 46,
+     "soldados": 5,
+     "dinheiro": 355,
+     "caixaMin": -112,
+     "comida": 196,
+     "horasNeg": 21,
+     "receitaPaises": 3891,
+     "obrasProntas": 0,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 2
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 68,
+     "soldados": 22,
+     "dinheiro": 1801,
+     "caixaMin": 208,
+     "comida": 558,
+     "horasNeg": 0,
+     "receitaPaises": 9270,
+     "obrasProntas": 8,
+     "batalhoes": 2,
+     "veiculos": 1,
+     "guerras": 2
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 87,
+     "soldados": 11,
+     "dinheiro": 486,
+     "caixaMin": 28,
+     "comida": 522,
+     "horasNeg": 0,
+     "receitaPaises": 9371,
+     "obrasProntas": 17,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 2
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 48,
+    "trocou": 46,
+    "ordem": 282,
+    "comprou": 80,
+    "edificio": 1761,
+    "hora": 72,
+    "chegou": 155,
+    "mandato": 20,
+    "combate": 108,
+    "plano": 136,
+    "baixa": 95,
+    "tratadocampo": 5,
+    "fimcombate": 89,
+    "fabricou": 155,
+    "incidente": 6,
+    "desvio": 124,
+    "obra": 27,
+    "pedido": 22,
+    "evento": 32,
+    "juntou": 16,
+    "socorro": 7,
+    "zona": 15,
+    "kitacabou": 1,
+    "eliminado": 13,
+    "ajuda": 21,
+    "recrutou": 39,
+    "refazer": 42,
+    "tratado": 48,
+    "pedidocumprido": 6,
+    "semdinheiroauto": 16,
+    "pedeajuda": 6,
+    "ordemcumprida": 4,
+    "adesao": 12,
+    "podeliderar": 2,
+    "obrapronta": 25,
+    "abandonou": 6,
+    "falta": 56,
+    "convenceu": 81,
+    "novoesquadrao": 1,
+    "fortificado": 26,
+    "reforcado": 2,
+    "transferido": 18,
+    "armou": 14,
+    "desercao": 5,
+    "semrecruta": 11,
+    "vaibase": 20,
+    "distribuiu": 203,
+    "doacao": 7,
+    "governoalvo": 2,
+    "pedidocomando": 3,
+    "novobatalhao": 3,
+    "contraataque": 22,
+    "zumbi": 1,
+    "ataqueconjunto": 5,
+    "diplomacia": 4,
+    "rendicao": 5,
+    "reacao": 8,
+    "dano": 6,
+    "semtroca": 1,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "pedidoperdido": 9,
+    "promovido": 1,
+    "veiculoatribuido": 1,
+    "motorista": 1,
+    "entregou": 2,
+    "batalhaomudou": 1,
+    "coalizao": 1,
+    "consertado": 2,
+    "semsuprimento": 4
+   },
+   "primeiraGuerraH": 57,
+   "governo": {
+    "predios0": 1441,
+    "predios": 1105,
+    "sold0": 140,
+    "sold": 40
+   },
+   "exMax": 20,
+   "obrasRivais": {
+    "fortificado": 26,
+    "consertado": 2
+   },
+   "alvoMud": 2,
+   "coalFormou": 1,
+   "engenheirosRivais": 4,
+   "fortificadosRivais": 30,
+   "modoGoverno": "normal",
+   "paresGuerra": 3,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 32,
+   "serie": {
+    "6": {
+     "rivais": [
+      3,
+      1,
+      16
+     ],
+     "semDono": 386,
+     "gov": 1378,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      4,
+      13,
+      37
+     ],
+     "semDono": 464,
+     "gov": 1266,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      5,
+      46,
+      52
+     ],
+     "semDono": 577,
+     "gov": 1104,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      42,
+      50,
+      71
+     ],
+     "semDono": 476,
+     "gov": 1143,
+     "ex": [
+      7,
+      0,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      46,
+      68,
+      87
+     ],
+     "semDono": 479,
+     "gov": 1105,
+     "ex": [
+      20,
+      4,
+      16
+     ]
+    }
+   },
+   "paresPorPers": {
+    "agressiva": 4,
+    "comerciante": 2
+   },
+   "quedas": [],
+   "exFinal": 20,
+   "alertas": [
+    "Rival 0 (agressiva) sem veículos",
+    "Rival 2 (comerciante) sem veículos"
+   ]
+  },
+  {
+   "semente": "F6",
+   "dif": "normal",
+   "erro": null,
+   "ms": 10548,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 46,
+     "soldados": 6,
+     "dinheiro": 1094,
+     "caixaMin": 110,
+     "comida": 405,
+     "horasNeg": 0,
+     "receitaPaises": 9093,
+     "obrasProntas": 9,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 38,
+     "soldados": 8,
+     "dinheiro": 7,
+     "caixaMin": -153,
+     "comida": 44,
+     "horasNeg": 24,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 1
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 23,
+     "soldados": 2,
+     "dinheiro": -517,
+     "caixaMin": -517,
+     "comida": 29,
+     "horasNeg": 58,
+     "receitaPaises": 120,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 1
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 17,
+    "trocou": 17,
+    "ordem": 158,
+    "comprou": 68,
+    "chegou": 113,
+    "hora": 72,
+    "pedido": 21,
+    "edificio": 1154,
+    "mandato": 11,
+    "pedidocumprido": 1,
+    "incidente": 13,
+    "evento": 36,
+    "juntou": 4,
+    "semdinheiroauto": 18,
+    "desvio": 37,
+    "combate": 72,
+    "plano": 76,
+    "baixa": 52,
+    "zona": 12,
+    "eliminado": 10,
+    "tratadocampo": 6,
+    "fimcombate": 59,
+    "convenceu": 27,
+    "adesao": 8,
+    "ordemcumprida": 2,
+    "refazer": 11,
+    "tratado": 21,
+    "fortificado": 5,
+    "fabricou": 27,
+    "pedeajuda": 1,
+    "contraataque": 5,
+    "socorro": 10,
+    "rendicao": 6,
+    "recrutou": 12,
+    "ajuda": 18,
+    "semrecruta": 4,
+    "falta": 112,
+    "abandonou": 6,
+    "obra": 10,
+    "desercao": 13,
+    "armou": 6,
+    "podeliderar": 1,
+    "kitacabou": 3,
+    "reforcado": 5,
+    "transferido": 10,
+    "obrapronta": 9,
+    "doacao": 2,
+    "diplomacia": 3,
+    "novoesquadrao": 1,
+    "vaibase": 2,
+    "comprouComida": 4,
+    "zumbi": 1,
+    "pedidoperdido": 12,
+    "distribuiu": 20,
+    "promovido": 3,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1
+   },
+   "primeiraGuerraH": 24,
+   "governo": {
+    "predios0": 1376,
+    "predios": 697,
+    "sold0": 188,
+    "sold": 104
+   },
+   "exMax": 51,
+   "obrasRivais": {
+    "fortificado": 5
+   },
+   "engenheirosRivais": 5,
+   "fortificadosRivais": 5,
+   "modoGoverno": "normal",
+   "paresGuerra": 1,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 7,
+   "serie": {
+    "6": {
+     "rivais": [
+      3,
+      8,
+      2
+     ],
+     "semDono": 380,
+     "gov": 1315,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      16,
+      33,
+      10
+     ],
+     "semDono": 456,
+     "gov": 1193,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      52,
+      30,
+      14
+     ],
+     "semDono": 585,
+     "gov": 1027,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      40,
+      32,
+      27
+     ],
+     "semDono": 743,
+     "gov": 866,
+     "ex": [
+      0,
+      24,
+      24
+     ]
+    },
+    "72": {
+     "rivais": [
+      46,
+      38,
+      23
+     ],
+     "semDono": 905,
+     "gov": 697,
+     "ex": [
+      0,
+      49,
+      51
+     ]
+    }
+   },
+   "paresPorPers": {
+    "agressiva": 2
+   },
+   "quedas": [],
+   "exFinal": 51,
+   "alertas": [
+    "Rival 0 (defensiva) sem veículos",
+    "Rival 1 (agressiva) sem veículos",
+    "Rival 2 (agressiva) terminou com caixa negativo",
+    "Rival 2 (agressiva) sem veículos"
+   ]
+  },
+  {
+   "semente": "G7",
+   "dif": "normal",
+   "erro": null,
+   "ms": 11579,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 96,
+     "soldados": 9,
+     "dinheiro": 4870,
+     "caixaMin": 77,
+     "comida": 2071,
+     "horasNeg": 0,
+     "receitaPaises": 9336,
+     "obrasProntas": 8,
+     "batalhoes": 1,
+     "veiculos": 1,
+     "guerras": 1
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 67,
+     "soldados": 10,
+     "dinheiro": 1718,
+     "caixaMin": 8,
+     "comida": 176,
+     "horasNeg": 0,
+     "receitaPaises": 4490,
+     "obrasProntas": 0,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 2
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 7,
+     "soldados": 9,
+     "dinheiro": 422,
+     "caixaMin": 80,
+     "comida": 235,
+     "horasNeg": 0,
+     "receitaPaises": 4269,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 1
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 24,
+    "trocou": 22,
+    "ordem": 191,
+    "comprou": 79,
+    "edificio": 1231,
+    "desvio": 74,
+    "chegou": 140,
+    "hora": 72,
+    "pedido": 24,
+    "mandato": 16,
+    "evento": 29,
+    "refazer": 15,
+    "semdinheiroauto": 27,
+    "combate": 40,
+    "plano": 52,
+    "baixa": 47,
+    "recrutou": 24,
+    "abandonou": 1,
+    "fimcombate": 31,
+    "vaibase": 9,
+    "pedidocumprido": 7,
+    "zona": 23,
+    "ajuda": 8,
+    "semrecruta": 8,
+    "juntou": 15,
+    "adesao": 14,
+    "tratado": 9,
+    "fabricou": 93,
+    "incidente": 13,
+    "convenceu": 58,
+    "ordemcumprida": 3,
+    "obra": 9,
+    "obrapronta": 8,
+    "rendicao": 1,
+    "fortificado": 10,
+    "diplomacia": 5,
+    "distribuiu": 126,
+    "transferido": 6,
+    "doacao": 4,
+    "armou": 2,
+    "socorro": 2,
+    "ataqueconjunto": 1,
+    "falta": 32,
+    "zumbi": 1,
+    "desercao": 4,
+    "semguerra": 1,
+    "semtroca": 1,
+    "pedidocomando": 1,
+    "novobatalhao": 1,
+    "eliminado": 5,
+    "governoalvo": 3,
+    "contraataque": 20,
+    "pedidoperdido": 9,
+    "coalizao": 2,
+    "zumbifim": 1,
+    "pedeajuda": 2,
+    "eliminada": 1,
+    "derrota": 1,
+    "tratadocampo": 1,
+    "veiculoatribuido": 1,
+    "motorista": 1,
+    "podeliderar": 1,
+    "reforcado": 1,
+    "semsuprimento": 2,
+    "entregou": 2,
+    "dano": 2,
+    "batalhaomudou": 1
+   },
+   "primeiraGuerraH": 20,
+   "governo": {
+    "predios0": 1157,
+    "predios": 704,
+    "sold0": 136,
+    "sold": 38
+   },
+   "exMax": 27,
+   "obrasRivais": {
+    "fortificado": 10
+   },
+   "alvoMud": 3,
+   "coalFormou": 1,
+   "coalDesfez": 1,
+   "engenheirosRivais": 3,
+   "fortificadosRivais": 10,
+   "modoGoverno": "normal",
+   "paresGuerra": 3,
+   "pazes": 0,
+   "cessarFogo": 1,
+   "cessarParaPaz": 1,
+   "cessarParaGuerra": 0,
+   "fronteiraH": null,
+   "serie": {
+    "6": {
+     "rivais": [
+      35,
+      2,
+      1
+     ],
+     "semDono": 249,
+     "gov": 1106,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      38,
+      42,
+      2
+     ],
+     "semDono": 298,
+     "gov": 1013,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      46,
+      44,
+      3
+     ],
+     "semDono": 370,
+     "gov": 930,
+     "ex": [
+      4,
+      0,
+      4
+     ]
+    },
+    "48": {
+     "rivais": [
+      64,
+      85,
+      5
+     ],
+     "semDono": 510,
+     "gov": 729,
+     "ex": [
+      11,
+      0,
+      9
+     ]
+    },
+    "72": {
+     "rivais": [
+      96,
+      67,
+      7
+     ],
+     "semDono": 520,
+     "gov": 704,
+     "ex": [
+      27,
+      21,
+      6
+     ]
+    }
+   },
+   "paresPorPers": {
+    "oportunista": 2,
+    "defensiva": 2,
+    "agressiva": 2
+   },
+   "quedas": [],
+   "exFinal": 27,
+   "alertas": [
+    "domínio: maior rival tem 13.7x os prédios da menor",
+    "Rival 1 (agressiva) sem veículos",
+    "Rival 2 (defensiva) sem veículos"
+   ]
+  },
+  {
+   "semente": "H8",
+   "dif": "normal",
+   "erro": null,
+   "ms": 11779,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 82,
+     "soldados": 8,
+     "dinheiro": 2269,
+     "caixaMin": 147,
+     "comida": 1395,
+     "horasNeg": 0,
+     "receitaPaises": 8654,
+     "obrasProntas": 17,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 73,
+     "soldados": 11,
+     "dinheiro": 721,
+     "caixaMin": 71,
+     "comida": 1138,
+     "horasNeg": 0,
+     "receitaPaises": 7893,
+     "obrasProntas": 14,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 53,
+     "soldados": 4,
+     "dinheiro": 2555,
+     "caixaMin": -419,
+     "comida": 669,
+     "horasNeg": 9,
+     "receitaPaises": 8520,
+     "obrasProntas": 6,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 42,
+    "trocou": 40,
+    "ordem": 186,
+    "comprou": 86,
+    "chegou": 130,
+    "edificio": 1712,
+    "obra": 42,
+    "hora": 72,
+    "mandato": 20,
+    "pedido": 22,
+    "evento": 40,
+    "juntou": 2,
+    "semdinheiroauto": 21,
+    "zona": 20,
+    "desvio": 97,
+    "obrapronta": 37,
+    "pedidocumprido": 9,
+    "adesao": 16,
+    "proposta": 4,
+    "ordemcumprida": 6,
+    "falta": 31,
+    "fabricou": 91,
+    "incidente": 9,
+    "diplomacia": 2,
+    "combate": 125,
+    "plano": 74,
+    "baixa": 55,
+    "fimcombate": 110,
+    "convenceu": 123,
+    "desercao": 5,
+    "recrutou": 6,
+    "vaibase": 12,
+    "propostavenceu": 4,
+    "fortificado": 12,
+    "contraataque": 21,
+    "distribuiu": 293,
+    "socorro": 7,
+    "tratadocampo": 6,
+    "pedeajuda": 1,
+    "semsuprimento": 2,
+    "ajuda": 19,
+    "eliminado": 10,
+    "refazer": 10,
+    "doacao": 6,
+    "tratado": 15,
+    "armou": 4,
+    "transferido": 10,
+    "ataqueconjunto": 1,
+    "rendicao": 2,
+    "abandonou": 6,
+    "vaiajudar": 1,
+    "dano": 6,
+    "governoalvo": 4,
+    "zumbi": 1,
+    "pedidoperdido": 9,
+    "semrecruta": 1,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "kitacabou": 2,
+    "semtroca": 1,
+    "consertado": 1,
+    "reforcado": 1
+   },
+   "primeiraGuerraH": null,
+   "governo": {
+    "predios0": 1479,
+    "predios": 1153,
+    "sold0": 158,
+    "sold": 64
+   },
+   "exMax": 0,
+   "propJogador": 4,
+   "obrasRivais": {
+    "fortificado": 12,
+    "consertado": 1
+   },
+   "alvoMud": 4,
+   "engenheirosRivais": 3,
+   "fortificadosRivais": 9,
+   "modoGoverno": "normal",
+   "paresGuerra": 0,
+   "pazes": 0,
+   "cessarFogo": 0,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 16,
+   "serie": {
+    "6": {
+     "rivais": [
+      14,
+      2,
+      2
+     ],
+     "semDono": 385,
+     "gov": 1414,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      40,
+      3,
+      2
+     ],
+     "semDono": 478,
+     "gov": 1294,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      53,
+      34,
+      24
+     ],
+     "semDono": 522,
+     "gov": 1184,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      68,
+      76,
+      46
+     ],
+     "semDono": 568,
+     "gov": 1059,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      82,
+      73,
+      53
+     ],
+     "semDono": 457,
+     "gov": 1153,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {},
+   "quedas": [],
+   "exFinal": 0,
+   "alertas": [
+    "nenhuma guerra entre rivais em 72 h",
+    "Rival 0 (comerciante) sem veículos",
+    "Rival 1 (comerciante) sem veículos",
+    "Rival 2 (oportunista) sem veículos"
+   ]
+  },
+  {
+   "semente": "J9",
+   "dif": "normal",
+   "erro": null,
+   "ms": 14451,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "oportunista",
+     "eliminada": false,
+     "predios": 65,
+     "soldados": 14,
+     "dinheiro": 259,
+     "caixaMin": 38,
+     "comida": 344,
+     "horasNeg": 0,
+     "receitaPaises": 8997,
+     "obrasProntas": 7,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 88,
+     "soldados": 7,
+     "dinheiro": 1363,
+     "caixaMin": 5,
+     "comida": 217,
+     "horasNeg": 0,
+     "receitaPaises": 7068,
+     "obrasProntas": 3,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "comerciante",
+     "eliminada": true,
+     "predios": 0,
+     "soldados": 0,
+     "dinheiro": -992,
+     "caixaMin": -992,
+     "comida": 100,
+     "horasNeg": 0,
+     "receitaPaises": 150,
+     "obrasProntas": 0,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 375,
+    "trocou": 374,
+    "ordem": 278,
+    "socorro": 13,
+    "comprou": 106,
+    "desvio": 73,
+    "edificio": 1799,
+    "chegou": 149,
+    "hora": 72,
+    "mandato": 14,
+    "estoqueperdido": 2,
+    "eliminada": 2,
+    "pedido": 17,
+    "evento": 33,
+    "zona": 13,
+    "pedidocumprido": 7,
+    "adesao": 9,
+    "incidente": 5,
+    "falta": 92,
+    "ordemcumprida": 2,
+    "fabricou": 110,
+    "convenceu": 13,
+    "fortificado": 35,
+    "combate": 137,
+    "plano": 129,
+    "baixa": 100,
+    "ajuda": 37,
+    "eliminado": 15,
+    "fimcombate": 116,
+    "juntou": 19,
+    "obra": 10,
+    "tratado": 43,
+    "novoesquadrao": 1,
+    "obrapronta": 10,
+    "transferido": 9,
+    "recrutou": 38,
+    "refazer": 51,
+    "semdinheiroauto": 38,
+    "doacao": 6,
+    "pedidocomando": 2,
+    "novobatalhao": 2,
+    "semrecruta": 10,
+    "tratadocampo": 12,
+    "vaibase": 8,
+    "armou": 13,
+    "liderfugiu": 1,
+    "batalhaomudou": 1,
+    "kitacabou": 4,
+    "abandonou": 6,
+    "rendicao": 1,
+    "podeliderar": 5,
+    "governoalvo": 4,
+    "vaiajudar": 8,
+    "contraataque": 18,
+    "coalizao": 2,
+    "pedeajuda": 1,
+    "reforcado": 6,
+    "diplomacia": 3,
+    "desercao": 5,
+    "zumbi": 1,
+    "pedidoperdido": 7,
+    "proposta": 1,
+    "promovido": 1,
+    "zumbifim": 1,
+    "derrota": 1,
+    "semsuprimento": 3
+   },
+   "primeiraGuerraH": 35,
+   "governo": {
+    "predios0": 1685,
+    "predios": 1187,
+    "sold0": 194,
+    "sold": 90
+   },
+   "exMax": 42,
+   "obrasRivais": {
+    "fortificado": 35
+   },
+   "alvoMud": 4,
+   "coalFormou": 1,
+   "coalDesfez": 1,
+   "propJogador": 1,
+   "engenheirosRivais": 4,
+   "fortificadosRivais": 33,
+   "modoGoverno": "normal",
+   "paresGuerra": 1,
+   "pazes": 0,
+   "cessarFogo": 1,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 20,
+   "serie": {
+    "6": {
+     "rivais": [
+      37,
+      13,
+      0
+     ],
+     "semDono": 426,
+     "gov": 1629,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      39,
+      43,
+      0
+     ],
+     "semDono": 530,
+     "gov": 1493,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      48,
+      67,
+      0
+     ],
+     "semDono": 731,
+     "gov": 1259,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      81,
+      76,
+      0
+     ],
+     "semDono": 814,
+     "gov": 1134,
+     "ex": [
+      15,
+      16,
+      0
+     ]
+    },
+    "72": {
+     "rivais": [
+      65,
+      88,
+      0
+     ],
+     "semDono": 766,
+     "gov": 1187,
+     "ex": [
+      40,
+      42,
+      0
+     ]
+    }
+   },
+   "paresPorPers": {
+    "oportunista": 1,
+    "agressiva": 1
+   },
+   "quedas": [
+    {
+     "nome": "Rival 2",
+     "hora": 1.3,
+     "motivo": "conquista"
+    }
+   ],
+   "exFinal": 42,
+   "alertas": [
+    "Rival 0 (oportunista) sem veículos",
+    "Rival 1 (agressiva) sem veículos",
+    "Rival 2 (comerciante) terminou com caixa negativo",
+    "Rival 2 (comerciante) sem veículos"
+   ]
+  },
+  {
+   "semente": "L1",
+   "dif": "normal",
+   "erro": null,
+   "ms": 14791,
+   "rivais": [
+    {
+     "nome": "Rival 0",
+     "pers": "defensiva",
+     "eliminada": false,
+     "predios": 48,
+     "soldados": 10,
+     "dinheiro": 678,
+     "caixaMin": 8,
+     "comida": 165,
+     "horasNeg": 0,
+     "receitaPaises": 2054,
+     "obrasProntas": 1,
+     "batalhoes": 2,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 1",
+     "pers": "comerciante",
+     "eliminada": false,
+     "predios": 53,
+     "soldados": 11,
+     "dinheiro": 417,
+     "caixaMin": 13,
+     "comida": 427,
+     "horasNeg": 0,
+     "receitaPaises": 8310,
+     "obrasProntas": 15,
+     "batalhoes": 1,
+     "veiculos": 0,
+     "guerras": 0
+    },
+    {
+     "nome": "Rival 2",
+     "pers": "agressiva",
+     "eliminada": false,
+     "predios": 150,
+     "soldados": 16,
+     "dinheiro": 1685,
+     "caixaMin": 9,
+     "comida": 171,
+     "horasNeg": 0,
+     "receitaPaises": 2678,
+     "obrasProntas": 2,
+     "batalhoes": 3,
+     "veiculos": 0,
+     "guerras": 0
+    }
+   ],
+   "eventos": {
+    "pedidotroca": 139,
+    "trocou": 138,
+    "ordem": 395,
+    "comprou": 109,
+    "edificio": 2028,
+    "chegou": 253,
+    "mandato": 31,
+    "obra": 23,
+    "hora": 72,
+    "desvio": 95,
+    "pedido": 28,
+    "zona": 32,
+    "adesao": 41,
+    "ordemcumprida": 7,
+    "pedidocumprido": 16,
+    "evento": 32,
+    "juntou": 16,
+    "obrapronta": 18,
+    "fabricou": 100,
+    "incidente": 13,
+    "fortificado": 15,
+    "refazer": 57,
+    "convenceu": 47,
+    "semdinheiroauto": 47,
+    "combate": 109,
+    "plano": 109,
+    "baixa": 99,
+    "recrutou": 44,
+    "armou": 13,
+    "semrecruta": 13,
+    "fimcombate": 86,
+    "vaibase": 17,
+    "ajuda": 21,
+    "abandonou": 6,
+    "tratado": 39,
+    "transferido": 10,
+    "proposta": 2,
+    "doacao": 10,
+    "governoalvo": 1,
+    "pedidocomando": 3,
+    "novobatalhao": 3,
+    "obraperdida": 3,
+    "socorro": 12,
+    "contraataque": 36,
+    "coalizao": 1,
+    "tratadocampo": 11,
+    "dano": 4,
+    "semsuprimento": 2,
+    "eliminado": 12,
+    "propostavenceu": 2,
+    "diplomacia": 7,
+    "reforcado": 6,
+    "pedeajuda": 5,
+    "distribuiu": 62,
+    "podeliderar": 4,
+    "falta": 26,
+    "zumbi": 1,
+    "semtroca": 1,
+    "desercao": 2,
+    "pedidoperdido": 3,
+    "kitacabou": 2,
+    "zumbifim": 1,
+    "eliminada": 1,
+    "derrota": 1,
+    "ataqueconjunto": 1,
+    "vaiajudar": 1,
+    "promovido": 1,
+    "rendicao": 1
+   },
+   "primeiraGuerraH": 33,
+   "governo": {
+    "predios0": 1502,
+    "predios": 1166,
+    "sold0": 156,
+    "sold": 36
+   },
+   "exMax": 41,
+   "obrasRivais": {
+    "fortificado": 15
+   },
+   "propJogador": 2,
+   "alvoMud": 1,
+   "coalFormou": 1,
+   "engenheirosRivais": 5,
+   "fortificadosRivais": 13,
+   "modoGoverno": "normal",
+   "paresGuerra": 2,
+   "pazes": 0,
+   "cessarFogo": 2,
+   "cessarParaPaz": 0,
+   "cessarParaGuerra": 0,
+   "fronteiraH": 29,
+   "serie": {
+    "6": {
+     "rivais": [
+      34,
+      27,
+      2
+     ],
+     "semDono": 370,
+     "gov": 1436,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "12": {
+     "rivais": [
+      36,
+      34,
+      10
+     ],
+     "semDono": 470,
+     "gov": 1319,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "24": {
+     "rivais": [
+      50,
+      36,
+      67
+     ],
+     "semDono": 615,
+     "gov": 1101,
+     "ex": [
+      0,
+      0,
+      0
+     ]
+    },
+    "48": {
+     "rivais": [
+      60,
+      48,
+      174
+     ],
+     "semDono": 468,
+     "gov": 1119,
+     "ex": [
+      17,
+      19,
+      17
+     ]
+    },
+    "72": {
+     "rivais": [
+      48,
+      53,
+      150
+     ],
+     "semDono": 453,
+     "gov": 1166,
+     "ex": [
+      26,
+      20,
+      29
+     ]
+    }
+   },
+   "paresPorPers": {
+    "defensiva": 1,
+    "agressiva": 2,
+    "comerciante": 1
+   },
+   "quedas": [],
+   "exFinal": 29,
+   "alertas": [
+    "Rival 0 (defensiva) sem veículos",
+    "Rival 1 (comerciante) sem veículos",
+    "Rival 2 (agressiva) sem veículos"
+   ]
+  }
+ ]
+}
