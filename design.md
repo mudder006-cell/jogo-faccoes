@@ -216,6 +216,9 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
   - Metas: proteger com ataques ≥ 85% do tempo no setor; menos de 25% dos pontos tomados perdidos vazios; prédios tomados fora da zona em "proteger" perto de 0.
   - Guarnição desde o 1º ponto (Renan, 30/11/2026, depois do teste: 36% dos pontos tomados ainda eram perdidos vazios): cada ponto importante tomado ganha guarda, até metade dos esquadrões; acima disso, quem segura cobre os pontos vizinhos (150 m).
   - Quanto segura depende do jeito da facção (Renan, 30/11/2026, depois do teste de 12 mapas: 34% menos combate e 1ª guerra de 20 h para 27 h): agressiva até 1/3 dos esquadrões, oportunista e comerciante até 1/2, defensiva até 2/3. Para o jogador, a postura do batalhão escolhe o mesmo (agressivo 1/3, equilibrado 1/2, cauteloso 2/3).
+- **Depois de jogar o 19.5 (Renan, 30/11/2026):**
+  - Governo forte demais no começo (ataca muito e trava o avanço): **começo mais calmo** — nas primeiras 6 h o governo só se defende (não sai para retomar); das 6 h às 24 h, 1 contra-ataque por vez, a cada 4 a 6 h; depois, como antes. Vale para todas as facções.
+  - O governo retomava os pontos enquanto o exército avançava: **guarnição fixa nas bases** — soldados que ficam parados no prédio e não saem com o exército: QG com 4 e cada base avançada com 3, automático, para jogador e rivais. Saem da reserva e dos recrutas, não dos esquadrões de assalto. Recruta novo completa primeiro a guarda das bases, depois os esquadrões.
 
 ## Em aberto
 - Valores dos bônus do controle total.
