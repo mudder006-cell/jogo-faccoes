@@ -11,6 +11,8 @@
    (Números provisórios.)
    ============================================================ */
 const OFENSIVA = { aCada: [3, 6], minimo: 4 };            // horas do jogo; soldados mínimos no esquadrão
+// 19.5 (Renan): começo mais calmo do governo: antes de 6 h não retoma (a primeira só aos 10 h, como já era); de 6 h a 24 h: 1 por vez, a cada 4 a 6 h; depois de 24 h como antes
+const CONTRA_INICIO = { tregua: 6, ate: 24, aCada: [4, 6], maxAoMesmoTempo: 1 };
 const CONTRA = { aCada: [2, 4], maxAoMesmoTempo: 2, raio: 700, minimoGuarnicao: 4,
   aCadaAlvo: [.5, 1.5], maxAlvo: 5, raioAlvo: 1400, minimoAlvo: 3, porVez: 2 };   // 19.3: contra a facção grande (provisório)
 const EVENTO = { aCada: [3, 6] };
@@ -23,7 +25,7 @@ function ofensivaRival(P) {
   const rivais = P.faccoes.filter(f => !f.jogador && !f.governo && f.base && !f.eliminada);
   if (!rivais.length) return;
   const fac = P.r.de(rivais);
-  const prontos = P.esquadroes.filter(q => q.faccao === fac && !q.combate && q.estado !== "andando" && ativos(q).length >= OFENSIVA.minimo && !semArma(q));
+  const prontos = P.esquadroes.filter(q => q.faccao === fac && !q.combate && q.estado !== "andando" && ativos(q).length >= OFENSIVA.minimo && !semArma(q) && !q.guardaBase);
   if (!prontos.length) return;
   const sq = prontos.reduce((a, b) => (ativos(b).length > ativos(a).length ? b : a));
   const [x, z] = centroDoEsquadrao(sq);
@@ -45,9 +47,11 @@ function ofensivaRival(P) {
 function contraAtaqueGoverno(P) {
   const gov = P.governo; if (!gov) return;
   for (const q of P.esquadroes) if (q.faccao === gov && q.contra && !q.combate && q.estado !== "andando") q.contra = false;   // 19.3: quem terminou o contra-ataque pode sair de novo
-  const alvos = P.faccoes.filter(f => f.alvoDoGoverno && !f.eliminada);
+  if (P.tempo < CONTRA_INICIO.tregua * HORA) return;
+  const inicio = P.tempo < CONTRA_INICIO.ate * HORA;   // 6 h a 24 h: sem as regras de alvo do 19.3
+  const alvos = inicio ? [] : P.faccoes.filter(f => f.alvoDoGoverno && !f.eliminada);
   const emCurso = P.esquadroes.filter(q => q.faccao === gov && q.contra && ativos(q).length && (q.estado === "andando" || q.combate)).length;
-  if (emCurso >= (alvos.length ? CONTRA.maxAlvo : CONTRA.maxAoMesmoTempo)) return;
+  if (emCurso >= (alvos.length ? CONTRA.maxAlvo : inicio ? CONTRA_INICIO.maxAoMesmoTempo : CONTRA.maxAoMesmoTempo)) return;
   let perdidos = P.reg.edificios.filter(e => e.doGovernoNoInicio && !e.soltoPeloGoverno && e.dono && e.dono !== gov && TIPOS_CHAVE.includes(e.tipo));
   let raio = CONTRA.raio, minimo = CONTRA.minimoGuarnicao;
   if (alvos.length) { perdidos = perdidos.concat(P.reg.edificios.filter(e => alvos.includes(e.dono) && !perdidos.includes(e) && TIPOS_CHAVE.includes(e.tipo))); raio = CONTRA.raioAlvo; minimo = CONTRA.minimoAlvo; }
@@ -123,6 +127,6 @@ function eventoAleatorio(P) {
 
 /* chamado a cada segundo de simulação */
 function acaoNoMapa(P) {
-  if (P.tempo >= P.proximoContra) { P.proximoContra = P.tempo + horasEntre(P, P.faccoes.some(f => f.alvoDoGoverno && !f.eliminada) ? CONTRA.aCadaAlvo : CONTRA.aCada); contraAtaqueGoverno(P); }
+  if (P.tempo >= P.proximoContra) { P.proximoContra = P.tempo + horasEntre(P, P.tempo < CONTRA_INICIO.ate * HORA ? CONTRA_INICIO.aCada : P.faccoes.some(f => f.alvoDoGoverno && !f.eliminada) ? CONTRA.aCadaAlvo : CONTRA.aCada); contraAtaqueGoverno(P); }
   if (P.tempo >= P.proximoEvento) { P.proximoEvento = P.tempo + horasEntre(P, EVENTO.aCada); eventoAleatorio(P); }
 }

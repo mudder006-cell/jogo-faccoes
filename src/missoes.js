@@ -67,6 +67,7 @@ function vaiAtacarEsquadrao(P, sq, o, motivo) {
 /* ---------- decisão de cada esquadrão do jogador ---------- */
 function pensaMissao(P, sq) {
   if (!ativos(sq).length || sq.combate) return;
+  if (sq.guardaBase) { guardaDaBase(P, sq); return; }   // 19.5: guarda fixa da base
   if (logistica(P, sq)) return;   // pedidos de troca: vai à base antes de tudo
   if (sq.fixo) soltaMandato(sq);   // 19.5: ordem manual encerra o revezamento
   if (sq.guardaDoPosto && guardaDoPosto(P, sq)) return;   // 19.5: dupla deixada no posto enquanto o esquadrão recarrega
@@ -137,7 +138,7 @@ function completaNaBase(P, sq, base) {
   }
   // restos pequenos se juntam com outro esquadrão que está no QG
   if (ativos(sq).length < MINIMO_PARA_LUTAR && !sq.manual) {
-    const outro = P.esquadroes.find(o => o !== sq && o.faccao === fac && o.bat === sq.bat && !o.combate && ativos(o).length && ativos(o).length < 8 && pertoDeBase(P, fac, o) === base);
+    const outro = P.esquadroes.find(o => o !== sq && o.faccao === fac && o.bat === sq.bat && !o.combate && ativos(o).length && !o.guardaBase && ativos(o).length + ativos(sq).length <= BATALHAO.tamanhoEsquadrao && pertoDeBase(P, fac, o) === base);
     if (outro) { const l = ativos(sq); for (const s of l) moveSoldado(P, s, outro); avisa(P, "juntou", { sq: outro, de: sq, n: l.length }); }
   }
 }

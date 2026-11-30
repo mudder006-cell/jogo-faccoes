@@ -110,7 +110,7 @@ function painelLogistica(p, f, b) {
     p.appendChild(cria("div", "rotulo-peq", "Bases avançadas (cada uma tem seu estoque)"));
     for (const e of avs) {
       const l = cria("div", "base-l"); l.appendChild(ico("warehouse")); l.appendChild(cria("b", null, nomeBase(partida, e)));
-      l.appendChild(cria("span", null, textoCarga(estoqueDaBase(e))));
+      l.appendChild(cria("span", null, "Guarda: " + soldadosDaGuarda(f, e) + " de " + guardaPedida(f, e) + " · " + textoCarga(estoqueDaBase(e))));
       l.appendChild(botao("my_location", null, "mini", () => vaiPara(e.x, e.z, 200), "Ir até a base"));
       p.appendChild(l);
     }

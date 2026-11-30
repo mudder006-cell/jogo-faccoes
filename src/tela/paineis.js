@@ -151,7 +151,7 @@ function mostraEsquadroes() {
   if (!f) { p.classList.add("oculto"); assinaturaEsq = ""; return; }
   const bats = batalhoesDe(partida, f);
   const ass = bats.map(b => b.id + textoOrdem(b) + (selBat === b) + b.postura + esquadroesDe(partida, b).map(q => q.id + estadoDoEsquadrao(q)[1] + q.membros.map(s => s.vida[0] + (s.arma ? 1 : 0) + (s.pedido ? "p" : "") + (s.arma && s.municao < cargaDe(s) * .35 ? "m" : "")).join("") + q.combate + (q.lider ? q.lider.id : "")).join(",")).join("|")
-    + f.reserva.length + partida.esquadroes.filter(q => q.faccao === f && !q.bat && ativos(q).length).length;
+    + f.reserva.length + partida.esquadroes.filter(q => q.faccao === f && !q.bat && !q.guardaBase && ativos(q).length).length + (f.guardas || []).reduce((n, g) => n + ativos(g).length, 0);
   if (ass === assinaturaEsq && !p.classList.contains("oculto")) return;
   assinaturaEsq = ass; limpa(p); p.classList.remove("oculto");
   for (const b of bats) {
@@ -332,6 +332,7 @@ function painelPredio(p, e) {
   if (e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
   linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
   if (FABRICACAO.pontos[e.tipo]) linha(corpo, "precision_manufacturing", "Fabrica armas", FABRICACAO.pontos[e.tipo] + " ponto(s)/h" + (e.tipo === "fabrica" ? ", inclusive pesadas" : ""));
+  if (partida && e.dono && organizada(e.dono) && basesDe(partida, e.dono).includes(e)) linha(corpo, "shield", "Guarda fixa", "Guarda: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; completa sozinha com a reserva e os recrutas)");   // 19.5
   if (e.tipo === "lider") linha(corpo, "diversity_3", "Clã", "manda " + RECRUTA.cla.qtd + " homens armados por dia a quem tem a casa");
   if (e.tipo === "lider") linha(corpo, "home_pin", "Base avançada", "quem tem a casa troca função, arma e esquadrão aqui, com o arsenal do QG");
   if (e.tipo === "posto") linha(corpo, "local_shipping", "Contrabando", "cada posto seu diminui o risco das cargas");

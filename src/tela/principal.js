@@ -309,6 +309,7 @@ function ouveA(P) {
       else if (m === "dupla") aviso(n + " saiu para recarregar e deixou " + d.n + " soldados no posto (" + d.g.nome + ")", "swap_horiz", "info");
       else if (m === "segura") aviso(n + " ficou segurando " + TIPOS[d.e.tipo].n.toLowerCase() + " em " + d.e.zona.nome + " (guarnição)", "shield", "info", [d.e.x, d.e.z]);
     }
+    else if (tipo === "guardaperdida" && meu(d.fac)) aviso("Uma base foi perdida: os soldados da guarda voltaram para a reserva", "shield", "perigo");
     else if (tipo === "entregaposto" && meu(d.sq.faccao)) aviso("O veículo levou munição a " + d.sq.nome + " no posto", "local_shipping", "bom");
     else if (tipo === "reuniu" && meu(d.sq.faccao)) aviso(d.sq.nome + " voltou ao posto e juntou a dupla de volta", "groups", "bom");
     else if (tipo === "ataqueconjunto" && meu(d.b.faccao)) aviso(d.b.nome + ": o líder juntou os esquadrões contra " + nm(d.e) + " em " + d.e.zona.nome, "swords", "seu", onde(d.e));

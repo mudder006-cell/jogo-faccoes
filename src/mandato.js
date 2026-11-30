@@ -10,10 +10,12 @@
      leva a munição ao posto; (2) troca com outro esquadrão livre do mesmo mandato;
      (3) deixa no posto os 2 soldados com mais munição e o resto vai à base.
    - Assalto toma, guarnição segura: cada ponto importante tomado ganha 1 esquadrão
-     segurando (até metade dos esquadrões). Quem segura fica em guarnição
+     segurando, até um teto pelo jeito da facção (TETO_GUARNICAO: personalidade da rival ou
+     postura do batalhão; agressivo com 2 esquadrões não deixa guarnição). Quem segura fica em guarnição
      no ponto, com coleira de 150 m para cobrir os pontos perto. Zona tomada: cada
      esquadrão fica num ponto importante (a ordem continua "tomar").
    - Prestar contas: avisos de por que largou o posto e o papel de cada esquadrão.
+   - Guarnição fixa nas bases: QG com 4 soldados, base avançada com 3 (ver GUARDA_BASE no fim).
    (Números provisórios.)
    ============================================================ */
 const MANDATO = {
@@ -352,4 +354,48 @@ function tetoDeGuarnicao(b, n) {
   const f = b.faccao, fr = TETO_GUARNICAO[f.jogador ? (b.postura || "equilibrado") : (f.personalidade || "oportunista")] || 1 / 2;
   // 19.5: mínimo 1 só para quem não é agressivo (a agressiva/postura agressiva com 2 esquadrões assalta com os dois)
   return n >= 2 ? Math.max(fr < 1 / 2 ? 0 : 1, Math.floor(n * fr + 1e-9)) : 0;
+}
+
+/* ---------- guarnição fixa nas bases (19.5; jogador e rivais, não o governo) ----------
+   QG com 4 soldados e cada base avançada com 3, parados no prédio (um esquadrão com `guardaBase`, sem batalhão, sem missão).
+   Saem da reserva e dos recrutas novos (que completam a guarda antes dos esquadrões), nunca dos esquadrões. Salário normal.
+   Se a base é perdida, os sobreviventes viram reserva. (Números provisórios.) */
+const GUARDA_BASE = { qg: 4, avancada: 3 };
+const guardaPedida = (fac, base) => base === fac.base ? GUARDA_BASE.qg : GUARDA_BASE.avancada;
+const esquadraoDaGuarda = (fac, base) => (fac.guardas || []).find(q => q.guardaBase === base) || null;
+const soldadosDaGuarda = (fac, base) => { const g = esquadraoDaGuarda(fac, base); return g ? ativos(g).length : 0; };
+const faltaGuarda = (fac, base) => guardaPedida(fac, base) - soldadosDaGuarda(fac, base);
+function baseSemGuarda(P, fac) { if (!organizada(fac)) return null; for (const b of basesDe(P, fac)) if (faltaGuarda(fac, b) > 0) return b; return null; }
+function poeNaGuarda(P, s, base) {
+  const fac = s.faccao; fac.guardas = fac.guardas || [];
+  let g = esquadraoDaGuarda(fac, base);
+  if (!g) { g = novoEsquadrao(P, fac, base, null, { nome: "Guarda " + (base === fac.base ? "do QG" : "de " + base.zona.nome) }); g.guardaBase = base; fac.guardas.push(g); }
+  moveSoldado(P, s, g);
+  g.guarda = base; g.estado = "guarnição"; g.x = base.x; g.z = base.z; for (const m of ativos(g)) m.dentro = base;
+  posicionaNoLugar(P, g);
+  return g;
+}
+/* a cada 5 s por facção: devolve à reserva a guarda de base perdida e completa as outras com a reserva */
+function completaGuardas(P, fac) {
+  const bases = basesDe(P, fac);
+  for (const g of fac.guardas || []) {
+    if (!g.guardaBase || bases.includes(g.guardaBase)) continue;
+    for (const s of ativos(g).slice()) {
+      g.membros = g.membros.filter(m => m !== s); s.sqAntes = g; s.sq = null; s.dentro = null;
+      s.vida = "reserva"; s.esperaEm = fac.base || bases[0] || null; if (s.esperaEm) { s.x = s.esperaEm.x; s.z = s.esperaEm.z; } fac.reserva.push(s);
+    }
+    g.guardaBase = null; avisa(P, "guardaperdida", { fac, g });
+  }
+  fac.guardas = (fac.guardas || []).filter(g => g.guardaBase);
+  for (const base of bases) {
+    let falta = faltaGuarda(fac, base); if (falta <= 0) continue;
+    const cands = (fac.reserva || []).filter(s => !s.pedido && s.vida === "reserva").sort((a, c) => Math.hypot(a.x - base.x, a.z - base.z) - Math.hypot(c.x - base.x, c.z - base.z));
+    for (const s of cands) { if (falta-- <= 0) break; poeNaGuarda(P, s, base); }
+  }
+}
+/* decisão da guarda: fica no prédio da base (a luta é automática; não sai para perseguir) */
+function guardaDaBase(P, sq) {
+  if (!ativos(sq).length || sq.combate || !sq.guardaBase) return;
+  const base = sq.guardaBase;
+  if (!(sq.estado === "guarnição" && sq.guarda === base)) { sq.rota = null; sq.alvo = null; ordenaPredio(P, sq, base, "defesa"); }
 }

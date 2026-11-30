@@ -280,7 +280,7 @@ function pensaRival(P, fac) {
 /* reforços pequenos da IA se juntam com outro esquadrão parado perto */
 function juntaReforcos(P, sq) {
   const [x, z] = centroDoEsquadrao(sq);
-  const outro = P.esquadroes.find(o => o !== sq && o.faccao === sq.faccao && !o.combate && o.estado !== "andando" && ativos(o).length && !semArma(o) && Math.hypot(centroDoEsquadrao(o)[0] - x, centroDoEsquadrao(o)[1] - z) < DISTANCIA_PARA_TROCAR);
+  const outro = P.esquadroes.find(o => o !== sq && o.faccao === sq.faccao && !o.guardaBase && !o.combate && o.estado !== "andando" && ativos(o).length && !semArma(o) && ativos(o).length + ativos(sq).length <= BATALHAO.tamanhoEsquadrao && Math.hypot(centroDoEsquadrao(o)[0] - x, centroDoEsquadrao(o)[1] - z) < DISTANCIA_PARA_TROCAR);
   if (outro) for (const s of ativos(sq)) moveSoldado(P, s, outro);
 }
 

@@ -126,7 +126,7 @@ function aplicaNaBase(P, sq, base) {
         continue;
       }
       if (!p.destino.membros || !ativos(p.destino).length && p.destino.membros.every(m => m.vida === "morto")) { s.pedido = null; continue; }
-      if (pertoDeBase(P, fac, p.destino) === base && !p.destino.combate) { s.pedido = null; moveSoldado(P, s, p.destino); avisa(P, "transferido", { s, sq: p.destino }); continue; }
+      if (pertoDeBase(P, fac, p.destino) === base && !p.destino.combate && ativos(p.destino).length < lugaresDoEsquadrao(p.destino)) { s.pedido = null; moveSoldado(P, s, p.destino); avisa(P, "transferido", { s, sq: p.destino }); continue; }
       // fica esperando na base
       sq.membros = sq.membros.filter(m => m !== s); s.sqAntes = sq; s.sq = null;
       s.vida = "reserva"; s.esperaEm = base; s.x = base.x; s.z = base.z; fac.reserva.push(s);
@@ -148,6 +148,7 @@ function aplicaNaBase(P, sq, base) {
   // buscar quem espera aqui
   for (const s of (fac.reserva || []).slice()) {
     if (!s.pedido || s.pedido.destino !== sq || ondeEspera(s) !== base) continue;
+    if (ativos(sq).length >= lugaresDoEsquadrao(sq)) continue;   // 19.5: esquadrão cheio: continua esperando
     s.pedido = null; moveSoldado(P, s, sq);
     anota(P, s, "Entrou em " + sq.nome + " na " + nomeBase(P, base));
     avisa(P, "transferido", { s, sq });

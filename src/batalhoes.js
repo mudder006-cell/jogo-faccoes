@@ -73,7 +73,7 @@ function passaItem(de, para, k, n) {   // de/para: facção (depósito) ou batal
   de.arsenal[k] -= q; para.arsenal[k] = (para.arsenal[k] || 0) + q; return true;
 }
 function passaSoldado(P, s, b) {   // muda de batalhão (ou para "sem batalhão" com b = null)
-  if (s.bat === b || s.cargo) return false;
+  if (s.bat === b || s.cargo || (s.sq && s.sq.guardaBase)) return false;
   if (s.vida === "reserva" || !s.sq) { s.bat = b; s.pedido = null; return true; }
   s.pedido = { tipo: "transferir", destino: "bat", bat: b };   // vai com o esquadrão até uma base e muda lá
   return true;
@@ -92,8 +92,9 @@ function ordenaBatalhao(P, b, tipo, alvo) {
   if (ja) { tiraOrdem(P, b, ja); return null; }
   if (tipo === "avancar" && !hostis(P, b.faccao, alvo)) return "precisa estar em guerra com " + alvo.nome;
   // a mesma zona ou facção só fica com uma ordem: trocar tomar ↔ proteger, frente ↔ avançar
-  b.ordens = b.ordens.filter(o => o.alvo !== alvo);
-  if (b.ordens.length >= MAX_ORDENS) return "no máximo " + MAX_ORDENS + " ordens por batalhão";
+  const resto = b.ordens.filter(o => o.alvo !== alvo);
+  if (resto.length >= MAX_ORDENS) return "no máximo " + MAX_ORDENS + " ordens por batalhão";   // 19.5: recusada, b.ordens fica como estava
+  b.ordens = resto;
   b.ordens.push({ tipo, alvo, desde: P.tempo, id: (b.nOrdem = (b.nOrdem || 0) + 1) });
   solta();
   b.proximo = 0;
@@ -146,7 +147,7 @@ function recrutaPara(P, b) {
   if (zonas.length && !podeRecrutar(P, fac, "voluntario", zonas[0].zona)) s = recrutaVoluntario(P, fac, zonas[0].zona);
   if (!s && !podeRecrutar(P, fac, "mercenario")) s = recrutaMercenario(P, fac);
   fac.batalhaoPadrao = antes;
-  if (s) { s.bat = b; if (s.sq) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
+  if (s) { s.bat = b; if (s.sq && !s.sq.guardaBase) s.sq.bat = b; b.proximoRecruta = P.tempo + REPOSICAO.recrutaACada * HORA / 60; b.semRecruta = false; }
   else if (!b.semRecruta) { b.semRecruta = true; avisa(P, "semrecruta", { b }); }
 }
 function porPrioridade(P, fac) { return batalhoesDe(P, fac).sort((x, y) => x.prioridade - y.prioridade); }
@@ -159,7 +160,7 @@ function batalhoesDoSegundo(P) {
   // reposição em ordem de prioridade: o primeiro pega antes do depósito e do caixa
   if (!P.proximaReposicao || P.tempo >= P.proximaReposicao) {
     P.proximaReposicao = P.tempo + BATALHAO.pensa;
-    for (const f of P.faccoes) if (organizada(f) && !f.eliminada) { const reservado = {}; for (const b of porPrioridade(P, f)) repoeBatalhao(P, b, reservado); }
+    for (const f of P.faccoes) if (organizada(f) && !f.eliminada) { completaGuardas(P, f); const reservado = {}; for (const b of porPrioridade(P, f)) repoeBatalhao(P, b, reservado); }
   }
   for (const b of (P.batalhoes || [])) {
     if (b.dissolvido || b.faccao.eliminada || !organizada(b.faccao)) continue;
