@@ -219,6 +219,7 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 - **Depois de jogar o 19.5 (Renan, 30/11/2026):**
   - Governo forte demais no começo (ataca muito e trava o avanço): **começo mais calmo** — nas primeiras 6 h o governo só se defende (não sai para retomar); das 6 h às 24 h, 1 contra-ataque por vez, a cada 4 a 6 h; depois, como antes. Vale para todas as facções.
   - O governo retomava os pontos enquanto o exército avançava: **guarnição fixa nas bases** — soldados que ficam parados no prédio e não saem com o exército: QG com 4 e cada base avançada com 3, automático, para jogador e rivais. Saem da reserva e dos recrutas, não dos esquadrões de assalto. Recruta novo completa primeiro a guarda das bases, depois os esquadrões.
+  - Ajustes da guarda (Renan, 30/11/2026): a guarda **não conta** no total de soldados do batalhão (o batalhão recruta reposição e os esquadrões de assalto ficam completos); soldado que completa a guarda **anda até a base** (o da reserva mais perto, do mesmo batalhão ou sem batalhão; pode ser atacado no caminho), sem aparecer na base; as rondas do governo continuam reagindo nas primeiras 6 h (só o contra-ataque para).
 
 ## Em aberto
 - Valores dos bônus do controle total.
