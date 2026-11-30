@@ -18,3 +18,5 @@
 | 2026-11-30 | Jogo · Código | protótipo 19.5 mandatos e guarnição | agente geral · Sonnet | ok | 4 rodadas; push bloqueado (GitHub 403) |
 | 2026-11-30 | Jogo · Testes e balanço | testar 19.5 (6 e 12 sementes) | testador-ia-jogo · Sonnet | ok | — |
 | 2026-11-30 | Jogo · Código | revisão independente do 19.5 (2x) | agente geral · Sonnet | ok | 6 + 5 ajustes pedidos |
+| 2026-11-30 | Jogo · Código | 19.5 governo calmo e guarda nas bases | agente geral · Sonnet | ok | 4 rodadas extras pela revisão |
+| 2026-11-30 | Jogo · Código | revisão independente do 19.5 (3x) | agente geral · Sonnet | ok | — |

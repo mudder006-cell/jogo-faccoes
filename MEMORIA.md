@@ -21,7 +21,8 @@ Todas as decisões e números estão em `design.md` (atualizado em 24/11/2026, p
 - [x] Protótipos 19.2 e 19.3 juntados ao main em 24/11/2026 (OK do Renan).
 - [x] Renan decidiu em 24/11/2026: rival zumbi desmorona (opção A, vale para o jogador) e paz recente protegida 24 h também contra a coalizão. A fazer no 19.4.
 - [x] Protótipo 19.4 jogado pelo Renan e juntado ao main em 24/11/2026.
-- [ ] 19.5 (Renan, 24/11/2026): mandatos e "assalto toma, guarnição segura" (ver design.md). Primeiro o diagnóstico de % do tempo cumprindo a ordem.
+- [ ] 19.5 (mandatos, coleira, revezamento, guarnição por personalidade/postura, começo mais calmo do governo, guarda fixa nas bases) no ramo `prototipo-19-5`: feito, testado e revisado (8 rodadas até 30/11/2026); aguarda o Renan jogar e autorizar juntar ao main. Aberto: pontos tomados perdidos vazios ~35–40% (meta 25%); caixa das rivais pior com a guarda (ideia: guarda como milícia com meio salário).
+- [ ] GitHub recusando push (403) desde 26/11/2026: commits do 19.5 só no ambiente; Renan precisa reconectar em claude.ai/connect-github.
 - [ ] Ideias para o futuro (Renan): centros de distribuição de munição; mapa bem maior; veteranos por personalidade.
 - [ ] Proposta para decidir: `propostas/2026-11-24-ia-mais-esperta-e-blindados.md` (cérebro comum, fortificar o que importa, esquadrões por missão, veículos armados).
 - [ ] Pequeno: venda automática de comida aos países não avisa o jogador; botão "Vender 100" sem retorno quando o limite da hora acabou.
