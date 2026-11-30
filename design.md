@@ -214,6 +214,7 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
   - Recarregar sem largar o posto, nesta ordem: (1) o veículo de carga do batalhão leva munição ao posto; (2) troca com outro esquadrão livre do mesmo mandato; (3) deixa no posto os 2 soldados com mais munição e o resto vai à base.
   - Assalto toma, guarnição segura: em "Tomar" e "Avançar", a cada 2 pontos importantes tomados o líder deixa 1 esquadrão segurando, até metade dos esquadrões. Segura quem tem AR ou engenheiro, ou está mais ferido; assalta quem tem AT ou granadeiro e está inteiro. Com 1 esquadrão só, ele segura o ponto mais importante e espera reforço para avançar. Zona tomada: cada esquadrão fica num ponto importante (a ordem continua sendo do jogador; não vira "proteger" diluído). Rivais com as mesmas regras e mantêm uma ordem por pelo menos 2 h.
   - Metas: proteger com ataques ≥ 85% do tempo no setor; menos de 25% dos pontos tomados perdidos vazios; prédios tomados fora da zona em "proteger" perto de 0.
+  - Guarnição desde o 1º ponto (Renan, 30/11/2026, depois do teste: 36% dos pontos tomados ainda eram perdidos vazios): cada ponto importante tomado ganha guarda, até metade dos esquadrões; acima disso, quem segura cobre os pontos vizinhos (150 m). Substitui "a cada 2 pontos".
 
 ## Em aberto
 - Valores dos bônus do controle total.
