@@ -169,6 +169,7 @@ function filtroMissao(sq, e) {
   return true;
 }
 function missaoExpandir(P, sq) {
+  if (esperaMilicia(P, sq)) return;   // 19.5: acabou de tomar um ponto: espera a milícia chegar (até MILICIA.esperaMax) e segue
   const fac = sq.faccao, [x, z] = centroDoEsquadrao(sq);
   const meus = P.reg.edificios.filter(e => e.dono === fac);
   const livre = sq.missao && sq.missao.zona;   // tomar uma zona: vale mesmo longe da sua área

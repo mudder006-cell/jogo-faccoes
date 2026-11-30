@@ -110,7 +110,7 @@ function painelLogistica(p, f, b) {
     p.appendChild(cria("div", "rotulo-peq", "Bases avançadas (cada uma tem seu estoque)"));
     for (const e of avs) {
       const l = cria("div", "base-l"); l.appendChild(ico("warehouse")); l.appendChild(cria("b", null, nomeBase(partida, e)));
-      l.appendChild(cria("span", null, "Guarda: " + soldadosDaGuarda(f, e) + " de " + guardaPedida(f, e) + " · " + textoCarga(estoqueDaBase(e))));
+      l.appendChild(cria("span", null, "Milícia: " + soldadosDaGuarda(f, e) + " de " + guardaPedida(f, e) + " · " + textoCarga(estoqueDaBase(e))));
       l.appendChild(botao("my_location", null, "mini", () => vaiPara(e.x, e.z, 200), "Ir até a base"));
       p.appendChild(l);
     }
@@ -160,6 +160,7 @@ function janelaGestao(p) {
     esq.appendChild(it);
   }
   const lim = limiteBatalhoes(partida, f);
+  esq.appendChild(cria("div", "nota", "Milícia: " + totalMilicia(partida, f) + " de " + pedidoDeMilicia(partida, f) + " (guarda as bases e os pontos tomados; $ " + (totalMilicia(partida, f) * 2.5).toFixed(1).replace(".", ",") + "/h)"));
   esq.appendChild(cria("div", "nota", bats.length + " de " + lim + " batalhões (abre mais um a cada " + BATALHAO.prediosPorBatalhao + " prédios)"));
   // sem batalhão
   const semBat = partida.soldados.filter(s => s.faccao === f && !s.bat && !s.cargo && (s.vida === "ok" || s.vida === "reserva"));

@@ -310,6 +310,7 @@ function tratamentos(P) {
     anota(P, s, "Voltou do tratamento (" + s.ondeTrata + ")");
     const fac = s.faccao, volta = s.sqAntes && ativos(s.sqAntes).length && !fac.jogador && !(s.sqAntes.guardaBase && ativos(s.sqAntes).length >= guardaPedida(fac, s.sqAntes.guardaBase)) ? s.sqAntes : null;   // 19.5: a guarda não passa do número
     if (volta) { entraNoEsquadrao(volta, s); const [x, z] = centroDoEsquadrao(volta); s.x = x; s.z = z; }
+    else if (s.milicia && fac.base) { mandaParaGuarda(P, s, fac.base, true); }   // 19.5: a milícia não vai para a reserva
     else { fac.reserva.push(s); const e = fac.base || P.reg.edificios.find(b => b.tipo === "hospital" && b.dono === fac); if (e) { s.x = e.x; s.z = e.z; } s.vida = "reserva"; s.esperaEm = fac.base; }
     avisa(P, "tratado", { s });
   }

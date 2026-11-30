@@ -332,7 +332,7 @@ function painelPredio(p, e) {
   if (e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
   linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
   if (FABRICACAO.pontos[e.tipo]) linha(corpo, "precision_manufacturing", "Fabrica armas", FABRICACAO.pontos[e.tipo] + " ponto(s)/h" + (e.tipo === "fabrica" ? ", inclusive pesadas" : ""));
-  if (partida && e.dono && organizada(e.dono) && basesDe(partida, e.dono).includes(e)) linha(corpo, "shield", "Guarda fixa", "Guarda: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; completa sozinha com a reserva e os recrutas)");   // 19.5
+  if (partida && e.dono && organizada(e.dono) && postosDeMilicia(partida, e.dono).includes(e)) linha(corpo, "shield", "Milícia", "Milícia: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; o bairro recruta sozinho, $ 2,50/h cada)");   // 19.5
   if (e.tipo === "lider") linha(corpo, "diversity_3", "Clã", "manda " + RECRUTA.cla.qtd + " homens armados por dia a quem tem a casa");
   if (e.tipo === "lider") linha(corpo, "home_pin", "Base avançada", "quem tem a casa troca função, arma e esquadrão aqui, com o arsenal do QG");
   if (e.tipo === "posto") linha(corpo, "local_shipping", "Contrabando", "cada posto seu diminui o risco das cargas");

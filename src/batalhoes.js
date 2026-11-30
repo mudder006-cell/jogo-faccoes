@@ -55,7 +55,7 @@ function viraLiderDeBatalhao(P, s, b, base) {
   anota(P, s, "Assumiu o comando do " + b.nome);
 }
 /* candidatos a comandar um batalhão novo */
-function candidatosACmd(P, fac) { return P.soldados.filter(s => s.faccao === fac && (s.vida === "ok" || s.vida === "reserva") && !s.cargo && podeLiderar(s)); }
+function candidatosACmd(P, fac) { return P.soldados.filter(s => s.faccao === fac && !s.milicia && (s.vida === "ok" || s.vida === "reserva") && !s.cargo && podeLiderar(s)); }
 function pedeComando(P, s) {
   const fac = s.faccao;
   if (batalhoesDe(P, fac).length >= limiteBatalhoes(P, fac)) return "limite de batalhões (cresça o território para abrir mais)";

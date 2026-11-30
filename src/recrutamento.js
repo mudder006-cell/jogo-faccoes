@@ -16,7 +16,8 @@ const RECRUTA = {
   voluntario:  { n: "Voluntário", icone: "volunteer_activism", influencia: 18, base: [20, 45] },
   mercenario:  { n: "Mercenário", icone: "paid", dinheiro: 450, base: [45, 70], salario: 12, arma: "fuzil" },
   cla:         { n: "Homens do clã", icone: "diversity_3", influencia: 60, qtd: 3, base: [30, 55], arma: "fuzil", espera: 24 * HORA },
-  prisioneiro: { n: "Prisioneiro", icone: "lock_open", influencia: 30 }
+  prisioneiro: { n: "Prisioneiro", icone: "lock_open", influencia: 30 },
+  milicia:     { n: "Milícia", icone: "shield", dinheiro: 250, base: [15, 40], salario: 2.5, arma: "fuzil" }   // 19.5: milícia do bairro (metade do salário, só fuzil I, mais fraca)
 };
 const VOLUNTARIOS_POR_MORADOR = .012;   // por hora, em cada zona onde você tem casas
 const MAX_VOLUNTARIOS_ZONA = 3;
@@ -64,12 +65,6 @@ function grupoDeChegada(P, fac, e, nome) {
   return sq;
 }
 function chega(P, fac, s, e, nomeGrupo) {
-  const vaga = baseSemGuarda(P, fac);   // 19.5: recruta novo completa primeiro a guarda das bases
-  if (vaga) {   // o recruta chega ao prédio e anda até a base da guarda
-    if (e && e.dono !== fac) tomaEdificio(P, e, fac);
-    s.bat = fac.batalhaoPadrao || null; if (e) { s.x = e.x; s.z = e.z; }
-    return mandaParaGuarda(P, s, vaga);
-  }
   const sq = grupoDeChegada(P, fac, e, nomeGrupo);
   entraNoEsquadrao(sq, s); s.bat = sq.bat || null;
   if (!sq.lider || sq.lider.vida !== "ok") escolheLider(P, sq);

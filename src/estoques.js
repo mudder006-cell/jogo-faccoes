@@ -40,6 +40,7 @@ function tiraMunicao(l, t, q) { let tirou = 0; for (const e of l) { if (!e.munic
 
 /* numa base: pega a melhor arma da função, o melhor kit e enche a munição (do estoque daquela base) */
 function equipaNaBase(P, s, base) {
+  if (s.milicia) { if (s.arma && s.municao < cargaDe(s)) { const l0 = estoquesNaBase(P, s.faccao, s.bat, base || baseDoSoldado(P, s)); if (l0.length) s.municao += tiraMunicao(l0, MUNICAO_DA[s.arma], Math.floor(cargaDe(s) - s.municao)); } return false; }   // 19.5: a milícia só repõe munição (nada de arma melhor)
   const l = organizada(s.faccao) ? estoquesNaBase(P, s.faccao, s.bat, base || baseDoSoldado(P, s)) : [s.faccao];
   if (!l.length) return false;
   const dep = l[0], f = FUNCOES[s.funcao]; let mudou = false;
