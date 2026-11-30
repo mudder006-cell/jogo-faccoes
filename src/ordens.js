@@ -101,8 +101,9 @@ function varredura(P) {
   for (const sq of P.esquadroes) {
     if (sq.combate || sq.estado !== "andando" || !ativos(sq).length) continue;
     const o = sq.ordem; if (o.tipo !== "avancar" && o.tipo !== "zona") continue;
+    if (sq.vaiGuarda) continue;   // 19.5: quem anda até a base para a guarda só anda: não toma prédio no caminho
     const [x, z] = centroDoEsquadrao(sq);
-    const coleira = cacaComColeira(P, sq);   // 19.5: na perseguição não toma prédio fora da área da ordem nem desvia para pontos
+    const coleira = semTomarFora(P, sq);   // 19.5: na perseguição não toma prédio fora da área da ordem nem desvia para pontos
     P.reg.oc.edificiosPerto(x, z, RAIO_VARREDURA, e => {
       if (!podeTomar(P, sq.faccao, e) || TIPOS_CHAVE.includes(e.tipo) || defensores(P, e, sq.faccao).length) return;
       if (coleira && foraDaArea(P, sq, e.x, e.z)) return;

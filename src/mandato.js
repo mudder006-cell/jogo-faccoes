@@ -77,6 +77,8 @@ function foraDaArea(P, sq, x, z) {
   return !pertoDaArea(P, sq, t, x, z, 0);
 }
 /* perseguindo (ou socorrendo): esquadrão com ordem do batalhão indo a um ponto em "ataque" (ordem de avançar sem prédio alvo) */
+/* não toma prédio fora da área da ordem: perseguindo, ou com ordem de proteger ou segurar frente (também ao ir retomar um posto) */
+const semTomarFora = (P, sq) => { if (cacaComColeira(P, sq)) return true; const t = tarefaDoEsquadrao(P, sq); return !!t && (t.o.tipo === "proteger" || t.o.tipo === "frente"); };
 const cacaComColeira = (P, sq) => (!!sq.caca || (sq.ordem && sq.ordem.tipo === "avancar" && !sq.ordem.alvo && !!sq.ordem.destino)) && !!tarefaDoEsquadrao(P, sq);
 /* aviso para o jogador de que o batalhão largou o posto ou o mandato (no máximo 1 por minuto por esquadrão e motivo) */
 function prestaContas(P, sq, motivo, extra) {

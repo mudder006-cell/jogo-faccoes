@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -380,6 +380,24 @@ console.log('== 6ª rodada: a guarda fora da conta do batalhão, soldado anda, r
   confere('rival: guarda do QG com 4', !!g && G.ativos(g).length === 4, g && G.ativos(g).length);
   const s = G.recrutaMercenario(P, rival); const ex = s.sq;
   confere('rival: o 5º recruta não entra na guarda', !s.sq || s.sq !== g);
+}
+
+console.log('== 7ª rodada: quem tem ordem de proteger não toma prédio fora da zona; o temporário a caminho da guarda não toma prédio');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 6);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona); roda(P, 120);
+  const sq = G.esquadroesDe(P, b)[0]; poeNoPosto(P, eu, base, sq, 120);
+  const candidatos = reg.edificios.filter(e => !e.dono && e.zona !== base.zona && !G.TIPOS_CHAVE.includes(e.tipo) && G.podeTomar(P, eu, e));
+  const passa = (q, e) => { q.estado = 'andando'; q.guarda = null; q.combate = false; q.x = e.x + 3; q.z = e.z; q.rota = [[e.x + 3, e.z], [e.x + 3, e.z + 50]]; q.passo = 1; q.alvo = null; q.sub = null; q.ordem = { tipo: 'avancar', alvo: base, destino: [base.x, base.z], visitados: new Set() }; for (const s of q.membros) { s.x = q.x; s.z = q.z; } G.varredura(P); };
+  const e1 = candidatos[0], e2 = candidatos[1], e3 = candidatos[2];
+  // controle: esquadrão sem ordem de batalhão (livre) toma o prédio por onde passa
+  const livre = G.novoEsquadrao(P, eu, null, ['lider', 'fuzileiro'], { nome: 'Livre', x: e1.x, z: e1.z }); passa(livre, e1);
+  confere('controle: esquadrão livre toma o prédio por onde passa', e1.dono === eu);
+  confere('esquadrão com ordem de proteger, indo retomar um posto, tem a restrição', G.semTomarFora(P, sq));
+  passa(sq, e2);
+  confere('esquadrão com ordem de proteger não toma o prédio fora da zona no caminho', e2.dono !== eu);
+  const t = G.novoEsquadrao(P, eu, null, ['lider', 'fuzileiro'], { nome: 'Temp', x: e3.x, z: e3.z }); t.vaiGuarda = base; passa(t, e3);
+  confere('o temporário a caminho da guarda não toma prédio no caminho', e3.dono !== eu);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

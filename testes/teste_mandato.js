@@ -54,7 +54,10 @@ function rodada(semente, cenario) {
       const ok = pedidas.includes(d.e.zona) || adv.includes(d.antes);
       tomadaFora[grupo][ok ? 0 : 1]++;
     }
-    caps.push({ e: d.e, fac: d.fac, grupo, chave: G.TIPOS_CHAVE.includes(d.e.tipo), t0: P.tempo, vazio: 0, tot: 0, ultimoVazio: false, fechado: false, perdido: false, perdidoVazio: false, perdidoPara: null, zonaPedida: pedidas.includes(d.e.zona), naZonaProt: d.e.zona === zonaPedida, quemTomou: null });
+    // 19.5 (rodada 7): quem tomou? o esquadrão do jogador mais perto do prédio (a menos de 80 m)
+    let quem = 'nenhum', md = 80;
+    for (const q of P.esquadroes) if (q.faccao === d.fac && G.ativos(q).length) { const [qx, qz] = G.centroDoEsquadrao(q), dd = Math.hypot(qx - d.e.x, qz - d.e.z); if (dd < md) { md = dd; quem = q.vaiGuarda ? 'temporario a caminho da guarda' : q.guardaBase ? 'guarda da base' : q.bat && q.tarefa != null ? 'esquadrao com mandato [' + (q.missao ? q.missao.tipo : 'sem missao') + ', ordem ' + (q.ordem ? q.ordem.tipo + (q.ordem.alvo ? '/predio' : '') : '-') + (q.caca ? ', caca' : '') + (q.combate ? ', em combate' : '') + ']' : q.recrutas ? 'recruta (grupo de chegada sem batalhao)' : q.bat ? 'esquadrao do batalhao sem tarefa' : 'outro sem batalhao'; } }
+    caps.push({ quem, e: d.e, fac: d.fac, grupo, chave: G.TIPOS_CHAVE.includes(d.e.tipo), t0: P.tempo, vazio: 0, tot: 0, ultimoVazio: false, fechado: false, perdido: false, perdidoVazio: false, perdidoPara: null, zonaPedida: pedidas.includes(d.e.zona), naZonaProt: d.e.zona === zonaPedida, quemTomou: null });
   });
   const noSetor = (x, z, t) => {
     const o = t.o, zn = o.alvo;
@@ -123,7 +126,7 @@ function rodada(semente, cenario) {
     }
   }
   for (const [k, a] of estado) if (!a.dentro && !a.chegada) seg.push({ grupo: a.grupo, tipo: a.tipo, motivo: a.motivo, dur: P.tempo - a.ini, voltou: false });
-  return { eventos, trocas, semente, cenario, tempo, seg, caps: caps.map(c => ({ grupo: c.grupo, chave: c.chave, tipo: c.e.tipo, tot: c.tot, vazio: c.vazio, perdido: c.perdido, perdidoVazio: c.perdidoVazio, para: c.perdidoPara, tPerda: c.tPerda, zonaPedida: c.zonaPedida, naZona: c.naZonaProt })), tomadaFora, esq: G.esquadroesDe(P, b).length, raidFalha, raids: raids.filter(r => r.medido).map(r => ({ perdeu: r.perdeu, invasoresVivos: r.invasoresVivos, defensorPerto: r.defensorPerto, esqVivos: r.esqVivos })), zonaPedida: zonaPedida.nome, donoFinal: zonaPedida.dono && zonaPedida.dono.nome };
+  return { eventos, trocas, semente, cenario, tempo, seg, caps: caps.map(c => ({ quem: c.quem, grupo: c.grupo, chave: c.chave, tipo: c.e.tipo, tot: c.tot, vazio: c.vazio, perdido: c.perdido, perdidoVazio: c.perdidoVazio, para: c.perdidoPara, tPerda: c.tPerda, zonaPedida: c.zonaPedida, naZona: c.naZonaProt })), tomadaFora, esq: G.esquadroesDe(P, b).length, raidFalha, raids: raids.filter(r => r.medido).map(r => ({ perdeu: r.perdeu, invasoresVivos: r.invasoresVivos, defensorPerto: r.defensorPerto, esqVivos: r.esqVivos })), zonaPedida: zonaPedida.nome, donoFinal: zonaPedida.dono && zonaPedida.dono.nome };
 }
 
 const todas = [];
@@ -155,6 +158,8 @@ for (const g of ['jogador|proteger', 'jogador|proteger+incursao', 'jogador|tomar
   const sum = L => ({ tomados: L.length, 'na zona da ordem': L.filter(c => c.naZona).length, perdidos: L.filter(c => c.perdido).length, '%perdidos': pct(L.filter(c => c.perdido).length, L.length), 'perdidos que estavam vazios': L.filter(c => c.perdido && c.perdidoVazio).length, '% do tempo vazio': pct(L.reduce((a, c) => a + c.vazio, 0), L.reduce((a, c) => a + c.tot, 0)), 'vaz>0 & perdido': L.filter(c => c.vazio > 0 && c.perdido).length, 'tempo p/ perder (h de jogo, media)': media(L.filter(c => c.perdido).map(c => c.tPerda / G.HORA)) });
   capsRes[g] = { todos: sum(l), chave: sum(f) }; console.log('-- ' + g); console.table(capsRes[g]);
 }
+const foraPorQuem = {}; for (const r of todas) if (r.cenario.startsWith('proteger')) for (const c of r.caps) if (c.grupo === 'jogador' && !c.naZona) foraPorQuem[r.cenario + ' | ' + c.quem] = (foraPorQuem[r.cenario + ' | ' + c.quem] || 0) + 1;
+console.log('prédios tomados fora da zona em "proteger", por quem tomou:', JSON.stringify(foraPorQuem));
 console.log('incursões (200 s = 3,3 h de jogo depois): ' + JSON.stringify(todas.filter(r => r.raids && r.raids.length).map(r => ({ semente: r.semente, n: r.raids.length, perdeu: r.raids.filter(x => x.perdeu).length, invasoresVivosMedia: media(r.raids.map(x => x.invasoresVivos)), defensoresPerto150m: media(r.raids.map(x => x.defensorPerto)), esqVivos: media(r.raids.map(x => x.esqVivos)) }))));
 console.log('prédios tomados dentro/fora da zona pedida [dentro, fora] por rodada:');
 for (const r of todas) console.log(r.semente, r.cenario, 'zona pedida', r.zonaPedida, 'jogador', JSON.stringify(r.tomadaFora.jogador), 'rival', JSON.stringify(r.tomadaFora.rival));
