@@ -14,3 +14,7 @@
 | 2026-11-24 | Jogo · Código | protótipo 19.4 obras, zumbi, paz | agente geral · Sonnet | ok | 3 rodadas: caixa das rivais caiu e foi corrigido |
 | 2026-11-24 | Jogo · Testes e balanço | testar 19.4 e caixa das rivais | testador-ia-jogo · Sonnet | ok | — |
 | 2026-11-24 | Jogo · Código | revisão independente do 19.4 (3x) | agente geral · Sonnet | ok | achou brecha de revenda de comida; corrigida |
+| 2026-11-26 | Jogo · Testes e balanço | diagnóstico de fidelidade às ordens | testador-ia-jogo · Sonnet | ok | — |
+| 2026-11-30 | Jogo · Código | protótipo 19.5 mandatos e guarnição | agente geral · Sonnet | ok | 4 rodadas; push bloqueado (GitHub 403) |
+| 2026-11-30 | Jogo · Testes e balanço | testar 19.5 (6 e 12 sementes) | testador-ia-jogo · Sonnet | ok | — |
+| 2026-11-30 | Jogo · Código | revisão independente do 19.5 (2x) | agente geral · Sonnet | ok | 6 + 5 ajustes pedidos |

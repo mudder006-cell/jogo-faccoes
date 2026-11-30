@@ -350,5 +350,6 @@ const lugaresDoEsquadrao = sq => BATALHAO.tamanhoEsquadrao - (sq.guardaPosto ? a
 const TETO_GUARNICAO = { agressiva: 1 / 3, oportunista: 1 / 2, comerciante: 1 / 2, defensiva: 2 / 3, agressivo: 1 / 3, equilibrado: 1 / 2, cauteloso: 2 / 3 };
 function tetoDeGuarnicao(b, n) {
   const f = b.faccao, fr = TETO_GUARNICAO[f.jogador ? (b.postura || "equilibrado") : (f.personalidade || "oportunista")] || 1 / 2;
-  return n >= 2 ? Math.max(1, Math.floor(n * fr + 1e-9)) : 0;
+  // 19.5: mínimo 1 só para quem não é agressivo (a agressiva/postura agressiva com 2 esquadrões assalta com os dois)
+  return n >= 2 ? Math.max(fr < 1 / 2 ? 0 : 1, Math.floor(n * fr + 1e-9)) : 0;
 }

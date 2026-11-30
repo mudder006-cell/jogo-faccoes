@@ -253,7 +253,7 @@ console.log('== 4ª rodada: teto de guarnição por personalidade e postura; dup
   confere('rival oportunista e comerciante: 1/2 (6 esq = 3)', fr(rv('oportunista'), null, 6) === 3 && fr(rv('comerciante'), null, 6) === 3);
   confere('rival defensiva: 2/3 (6 esq = 4, 5 esq = 3)', fr(rv('defensiva'), null, 6) === 4 && fr(rv('defensiva'), null, 5) === 3);
   confere('jogador: agressivo 1/3, equilibrado 1/2, cauteloso 2/3 (6 esq)', fr(jg, 'agressivo', 6) === 2 && fr(jg, 'equilibrado', 6) === 3 && fr(jg, 'cauteloso', 6) === 4);
-  confere('mínimo 1 com 2 ou mais esquadrões; 0 com 1 (regra do sozinho)', fr(rv('agressiva'), null, 2) === 1 && fr(jg, 'agressivo', 3) === 1 && fr(jg, 'cauteloso', 1) === 0);
+  confere('mínimo 1 com 2 ou mais esquadrões (menos agressivo: 2 esq = 0, assaltam os dois); 0 com 1 (regra do sozinho)', fr(rv('agressiva'), null, 2) === 0 && fr(jg, 'agressivo', 3) === 1 && fr(rv('oportunista'), null, 2) === 1 && fr(rv('defensiva'), null, 2) === 1 && fr(jg, 'cauteloso', 1) === 0);
   // na prática: postura do batalhão muda quantos seguram (6 esquadrões ficticios não cabem; confere com a função usada pelo líder)
   const { reg, P, eu, base, b } = novaPartida(semente, 14);
   G.ordenaBatalhao(P, b, 'proteger', base.zona); roda(P, 120);
