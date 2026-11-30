@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, IA };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, IA, tetoDeGuarnicao, voltaAoPosto, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -187,10 +187,11 @@ console.log('== Papéis por pontos e esquadrão sozinho');
   b2.proximo = 0; roda(P2, 6);
   const so = G.esquadroesDe(P2, b2); const melhor = pts.slice().sort((x, y) => G.importanciaDe(y) - G.importanciaDe(x))[0];
   confere('sozinho: segura o ponto mais importante', so.length === 1 && so[0].papel === 'segura' && so[0].missao.alvo === melhor, so.length + ' esq');
-  P2.tempo += G.MANDATO.esperaReforco + 30; for (const e of pts) G.tomaEdificio(P2, e, eu2);   // salta 6 h de jogo
-  b2.proximo = 0; roda(P2, 6);
-  const ainda = G.esquadroesDe(P2, b2);
-  confere('sem reforço depois de 6 h de jogo: volta a assaltar', so[0].papel === 'assalta' || ainda.length > 1, so[0].papel + ' / ' + ainda.length + ' esq / espera ' + ordem.esperaDesde + ' semReforco ' + ordem.semReforco + ' t ' + P2.tempo.toFixed(0));
+  const matasExtras = () => { for (const q of G.esquadroesDe(P2, b2)) if (q !== so[0]) for (const s of q.membros) s.vida = 'morto'; };
+  matasExtras(); P2.tempo += 60; for (const e of pts) G.tomaEdificio(P2, e, eu2); b2.proximo = 0; roda(P2, 6);
+  confere('sozinho: com 1 min de espera (menos de 2 h) ainda segura', so[0].papel === 'segura' && !ordem.semReforco, so[0].papel);
+  matasExtras(); P2.tempo += G.MANDATO.esperaReforco; for (const e of pts) G.tomaEdificio(P2, e, eu2); b2.proximo = 0; roda(P2, 6);
+  confere('sozinho: passadas 2 h sem reforço, volta a assaltar', ordem.semReforco === true && so[0].papel === 'assalta', so[0].papel + ' / semReforco ' + ordem.semReforco);
 }
 
 // ------------------------------------------------------------------ correções da 2ª rodada
@@ -242,6 +243,35 @@ console.log('== 2ª rodada: ordem manual, vagas da dupla, veículo que entregou,
   confere('(7) as 4 ordens retidas ficam; a nova espera', b.ordens.length === 4 && antes.every(o => b.ordens.includes(o)));
   P.tempo += G.IA.minimoOrdem + 1; G.trocaOrdens(P, b, [{ tipo: 'tomar', alvo: zs[5] }]);
   confere('(7) passadas 2 h, a nova entra', b.ordens.some(o => o.tipo === 'tomar') && b.ordens.length === 1);
+}
+
+console.log('== 4ª rodada: teto de guarnição por personalidade e postura; dupla com esquadrão cheio');
+{
+  const fr = (f, b, n) => G.tetoDeGuarnicao({ faccao: f, postura: b }, n);
+  const rv = p => ({ jogador: false, personalidade: p }), jg = { jogador: true };
+  confere('rival agressiva: 1/3 (6 esq = 2)', fr(rv('agressiva'), null, 6) === 2 && fr(rv('agressiva'), null, 5) === 1);
+  confere('rival oportunista e comerciante: 1/2 (6 esq = 3)', fr(rv('oportunista'), null, 6) === 3 && fr(rv('comerciante'), null, 6) === 3);
+  confere('rival defensiva: 2/3 (6 esq = 4, 5 esq = 3)', fr(rv('defensiva'), null, 6) === 4 && fr(rv('defensiva'), null, 5) === 3);
+  confere('jogador: agressivo 1/3, equilibrado 1/2, cauteloso 2/3 (6 esq)', fr(jg, 'agressivo', 6) === 2 && fr(jg, 'equilibrado', 6) === 3 && fr(jg, 'cauteloso', 6) === 4);
+  confere('mínimo 1 com 2 ou mais esquadrões; 0 com 1 (regra do sozinho)', fr(rv('agressiva'), null, 2) === 1 && fr(jg, 'agressivo', 3) === 1 && fr(jg, 'cauteloso', 1) === 0);
+  // na prática: postura do batalhão muda quantos seguram (6 esquadrões ficticios não cabem; confere com a função usada pelo líder)
+  const { reg, P, eu, base, b } = novaPartida(semente, 14);
+  G.ordenaBatalhao(P, b, 'proteger', base.zona); roda(P, 120);
+  const sqs = G.esquadroesDe(P, b); const A = sqs[0]; for (const q of sqs) if (q !== A) for (const s of q.membros) s.vida = 'morto';
+  roda(P, 5); poeNoPosto(P, eu, base, A, 120);
+  G.ativos(A).forEach((s, i) => { s.municao = i < 2 ? G.cargaDe(s) : 5; });
+  A.proximaMissao = 0; G.pensaMissao(P, A); const g = A.guardaPosto;
+  confere('dupla formada para o teste de esquadrão cheio', !!g && G.ativos(g).length === 2);
+  // enche A de volta até 6 com soldados de fora, depois tenta juntar a dupla
+  for (let i = 0; i < 6 && G.ativos(A).length < 6; i++) { const s = G.recrutaMercenario(P, eu); if (s && s.vida !== 'morto') { s.bat = b; G.moveSoldado(P, s, A); } }
+  const nA = G.ativos(A).length, nG = G.ativos(g).length;
+  A.voltaPosto = { x: G.centroDoEsquadrao(g)[0], z: G.centroDoEsquadrao(g)[1], e: null, guarda: g, ate: P.tempo + 999 }; A.x = A.voltaPosto.x; A.z = A.voltaPosto.z; A.estado = 'parado'; A.guarda = null; A.combate = false; g.combate = false;
+  G.voltaAoPosto(P, A);
+  confere('juntar a dupla com esquadrão cheio: não passa de 6 (' + G.ativos(A).length + ')', G.ativos(A).length <= 6 && G.ativos(A).length + G.ativos(g).length === nA + nG);
+  confere('quem não coube fica como esquadrão comum (dupla solta)', !g.guardaDoPosto && !A.guardaPosto);
+  // ordem recusada não encerra o revezamento
+  A.rev = { tipo: 'troca', cobertura: A, desde: P.tempo }; const r = G.ordenaBatalhao(P, b, 'avancar', P.faccoes.find(f => !f.jogador && !f.governo));
+  confere('ordem recusada ("avançar" sem guerra") não mexe no revezamento', !!r && !!A.rev); A.rev = null;
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

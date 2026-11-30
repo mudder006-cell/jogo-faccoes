@@ -86,8 +86,8 @@ const MAX_ORDENS = 4;
 /* acrescenta uma ordem ao batalhão (a mesma ordem de novo tira); tipo null tira todas */
 function ordenaBatalhao(P, b, tipo, alvo) {
   b.ordens = b.ordens || [];
-  for (const q of P.esquadroes) if (q.bat === b) soltaMandato(q);   // 19.5: mudar as ordens encerra o revezamento
-  if (!tipo) { b.ordens = []; b.proximo = 0; avisa(P, "ordembatalhao", { b }); return null; }
+  const solta = () => { for (const q of P.esquadroes) if (q.bat === b) soltaMandato(q); };   // 19.5: mudar as ordens encerra o revezamento (só depois de aceitar a ordem)
+  if (!tipo) { solta(); b.ordens = []; b.proximo = 0; avisa(P, "ordembatalhao", { b }); return null; }
   const ja = b.ordens.find(o => o.tipo === tipo && o.alvo === alvo);
   if (ja) { tiraOrdem(P, b, ja); return null; }
   if (tipo === "avancar" && !hostis(P, b.faccao, alvo)) return "precisa estar em guerra com " + alvo.nome;
@@ -95,6 +95,7 @@ function ordenaBatalhao(P, b, tipo, alvo) {
   b.ordens = b.ordens.filter(o => o.alvo !== alvo);
   if (b.ordens.length >= MAX_ORDENS) return "no máximo " + MAX_ORDENS + " ordens por batalhão";
   b.ordens.push({ tipo, alvo, desde: P.tempo, id: (b.nOrdem = (b.nOrdem || 0) + 1) });
+  solta();
   b.proximo = 0;
   avisa(P, "ordembatalhao", { b });
   return null;
@@ -259,7 +260,7 @@ function sugere(P, s, pedido) {
     if (!motivo && s.sq && s.sq.lider === s) motivo = "ele é o sargento do esquadrão";
     if (!motivo && ["metralhador", "medico"].includes(s.funcao) && s.sq && ativos(s.sq).filter(o => o.funcao === s.funcao).length === 1) motivo = "o esquadrão ficaria sem " + FUNCOES[s.funcao].n.toLowerCase();
   } else if (pedido.destino && pedido.destino !== "novo" && pedido.destino.bat !== b) motivo = "esse esquadrão é de outro batalhão";
-  else if (pedido.destino && pedido.destino !== "novo" && ativos(pedido.destino).length >= BATALHAO.tamanhoEsquadrao + 1) motivo = "o esquadrão de destino está cheio";
+  else if (pedido.destino && pedido.destino !== "novo" && ativos(pedido.destino).length >= lugaresDoEsquadrao(pedido.destino)) motivo = "o esquadrão de destino está cheio";
   else if (pedido.destino === "novo") motivo = "quem forma esquadrões novos é o líder do batalhão";
   if (!motivo && P.r() > BATALHAO.sugestaoBase + lider.atr.lideranca / 250) motivo = "prefere manter como está por enquanto";
   if (motivo) { avisa(P, "sugestaorecusada", { s, b, motivo }); return { ok: false, motivo }; }

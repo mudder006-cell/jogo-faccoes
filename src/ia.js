@@ -163,6 +163,7 @@ function trocaOrdens(P, b, novas) {
   for (const o of b.ordens) if (!ficam.includes(o) && P.tempo - o.desde < IA.minimoOrdem && !(o.alvo && o.alvo.eliminada) && !(o.tipo === "avancar" && !hostis(P, b.faccao, o.alvo))) ficam.push(o);   // retidas pelas 2 h: antes das novas
   for (const n of novas) if (!ficam.some(o => o.tipo === n.tipo && o.alvo === n.alvo)) ficam.push({ tipo: n.tipo, alvo: n.alvo, desde: P.tempo, id: (b.nOrdem = (b.nOrdem || 0) + 1) });
   b.ordens = ficam.slice(0, MAX_ORDENS);
+  for (const q of P.esquadroes) if (q.bat === b && q.tarefa != null && !b.ordens.some(o => o.id === q.tarefa)) soltaMandato(q);   // 19.5: a tarefa acabou: encerra o revezamento
 }
 
 /* ---------- governo antigo: batalhões por região, rondas e reação rápida ---------- */

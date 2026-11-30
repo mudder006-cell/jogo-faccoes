@@ -177,7 +177,7 @@ function achaCobertura(P, sq, posto) {
 /* quem cobre o posto: vai e fica até o dono voltar (chamado em pensaMissao; devolve true se está cobrindo) */
 function cobrePosto(P, o) {
   const c = o.cobre, de = c.de;
-  if (!ativos(de).length || o.fixo || P.tempo - c.desde > MANDATO.maxCobertura || forca(o) < MINIMO_PARA_LUTAR || precisaRecarregar(o, P)) { o.cobre = null; return false; }
+  if (!ativos(de).length || o.fixo || o.tarefa !== c.tarefa || P.tempo - c.desde > MANDATO.maxCobertura || forca(o) < MINIMO_PARA_LUTAR || precisaRecarregar(o, P)) { o.cobre = null; return false; }
   if (!noPosto(P, o, c) && o.estado !== "andando") {
     const mm = o.missao; o.caca = null;
     if (c.e && c.e.dono === o.faccao) ordenaPredio(P, o, c.e, "defesa"); else ordenaPonto(P, o, c.x, c.z, "defesa");
@@ -236,7 +236,7 @@ function seguraPosto(P, sq, c) {
   if (P.tempo >= (sq.semTrocaAte || 0)) {
     const o = achaCobertura(P, sq, posto);
     if (o) {
-      o.cobre = { de: sq, x: posto.x, z: posto.z, e: posto.e, desde: P.tempo };
+      o.cobre = { de: sq, x: posto.x, z: posto.z, e: posto.e, desde: P.tempo, tarefa: sq.tarefa };
       sq.rev = { tipo: "troca", cobertura: o, desde: P.tempo };
       prestaContas(P, sq, "troca", { o, chave: "espera" });
       return paraNoPosto(P, sq);
@@ -270,7 +270,8 @@ function voltaAoPosto(P, sq) {
   if (P.tempo > v.ate) { fim(); if (g) { g.guardaDoPosto = null; sq.guardaPosto = null; } return false; }
   const [x, z] = centroDoEsquadrao(sq), d = Math.hypot(v.x - x, v.z - z);
   if (d < MANDATO.juntaDupla && !sq.combate && (!g || !g.combate)) {
-    if (g) { for (const s of ativos(g).slice()) moveSoldado(P, s, sq); g.guardaDoPosto = null; sq.guardaPosto = null; sq.maior = Math.max(sq.maior || 0, ativos(sq).length); avisa(P, "reuniu", { sq, g }); }
+    if (g) { for (const s of ativos(g).slice()) { if (ativos(sq).length >= BATALHAO.tamanhoEsquadrao) break; moveSoldado(P, s, sq); } g.guardaDoPosto = null;   // quem não cabe (esquadrão cheio) fica como esquadrão comum
+      sq.guardaPosto = null; sq.maior = Math.max(sq.maior || 0, ativos(sq).length); avisa(P, "reuniu", { sq, g }); }
     fim(); return false;
   }
   if (sq.estado === "andando") return true;
@@ -302,7 +303,7 @@ function distribuiPapeis(P, b, t) {
   else if (sqs.length === 1) {   // sozinho: segura o ponto mais importante e espera reforço (até 2 h)
     if (!tomados.length) { o.esperaDesde = null; o.semReforco = false; nSeg = 0; }
     else { if (o.esperaDesde == null) o.esperaDesde = P.tempo; if (P.tempo - o.esperaDesde > MANDATO.esperaReforco) o.semReforco = true; nSeg = o.semReforco ? 0 : 1; }
-  } else { o.esperaDesde = null; o.semReforco = false; nSeg = Math.min(tomados.length, Math.floor(sqs.length / 2)); }   // Renan 30/11: guarnição desde o 1º ponto, até metade dos esquadrões
+  } else { o.esperaDesde = null; o.semReforco = false; nSeg = Math.min(tomados.length, tetoDeGuarnicao(b, sqs.length)); }   // Renan 30/11: guarnição desde o 1º ponto, até o teto do jeito da facção
   const ordem = sqs.slice().sort((x, y) => (notaDeSegurar(y) - notaDeAssaltar(y)) - (notaDeSegurar(x) - notaDeAssaltar(x)));
   const seguram = ordem.slice(0, nSeg), assalto = ordem.slice(nSeg);
   const usado = new Map();
@@ -343,3 +344,11 @@ function soltaMandato(sq) {
 }
 /* lugares livres no esquadrão (6 menos a dupla que ficou no posto) */
 const lugaresDoEsquadrao = sq => BATALHAO.tamanhoEsquadrao - (sq.guardaPosto ? ativos(sq.guardaPosto).length : 0);
+
+/* quantos esquadrões podem segurar: fração do batalhão pelo jeito da facção (rival: personalidade; jogador: postura do batalhão),
+   arredondada para baixo, no mínimo 1 quando há 2 ou mais esquadrões */
+const TETO_GUARNICAO = { agressiva: 1 / 3, oportunista: 1 / 2, comerciante: 1 / 2, defensiva: 2 / 3, agressivo: 1 / 3, equilibrado: 1 / 2, cauteloso: 2 / 3 };
+function tetoDeGuarnicao(b, n) {
+  const f = b.faccao, fr = TETO_GUARNICAO[f.jogador ? (b.postura || "equilibrado") : (f.personalidade || "oportunista")] || 1 / 2;
+  return n >= 2 ? Math.max(1, Math.floor(n * fr + 1e-9)) : 0;
+}

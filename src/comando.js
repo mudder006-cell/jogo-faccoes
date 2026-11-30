@@ -136,7 +136,7 @@ function cumpreOrdem(P, b) {
   for (const sq of sqs) { const t = porId.get(sq.tarefa); if (t && !sq.reatribuir) t.sqs.push(sq); else livres.push(sq); sq.reatribuir = false; }
   const forcaDe = t => t.sqs.reduce((n, q) => n + forca(q), 0);
   const necessidade = t => t.peso / (t.sqs.length + 1) + (t.setor.defesa ? Math.max(0, t.perigo - forcaDe(t)) : 0);
-  const poe = (sq, t) => { if (sq.tarefa !== t.o.id) { sq.tarefa = t.o.id; sq.desdeTarefa = P.tempo; } t.sqs.push(sq); };
+  const poe = (sq, t) => { if (sq.tarefa !== t.o.id) { if (sq.tarefa != null) soltaMandato(sq); sq.tarefa = t.o.id; sq.desdeTarefa = P.tempo; } t.sqs.push(sq); };
   // cada ordem sem ninguém pega o livre mais perto; depois os livres vão para quem mais precisa
   for (const t of tarefas.slice().sort((x, y) => y.peso - x.peso)) {
     if (t.sqs.length || !livres.length) continue;
