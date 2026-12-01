@@ -81,7 +81,7 @@ function aprende(P, s, attr, pontos, motivo) {
   const antesXp = s.xp; s.xp += pontos;
   if (Math.floor(s.atr[attr] / 10) > Math.floor(antes / 10)) anota(P, s, ATRIBUTOS[attr] + " subiu para " + Math.floor(s.atr[attr]) + (motivo ? " (" + motivo + ")" : ""));
   if (patente({ xp: antesXp }) !== patente(s)) { anota(P, s, "Promovido a " + patente(s)); avisa(P, "promovido", { s }); }
-  if (!s.avisouLider && podeLiderar(s) && !(s.sq && s.sq.lider === s)) { s.avisouLider = true; avisa(P, "podeliderar", { s }); }
+  if (!s.avisouLider && !s.milicia && podeLiderar(s) && !(s.sq && s.sq.lider === s)) { s.avisouLider = true; avisa(P, "podeliderar", { s }); }
 }
 function anota(P, s, texto) {
   s.diario.unshift(relogio(P) + " · " + texto);

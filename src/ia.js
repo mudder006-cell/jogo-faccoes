@@ -38,7 +38,8 @@ const pers = f => PERSONALIDADES[f.personalidade || "oportunista"];
 function sorteiaPersonalidade(P, fac) { fac.personalidade = P.r.de(Object.keys(PERSONALIDADES)); }
 
 /* ---------- soldados prontos de cada facção (a "força" de diplomacia.js é outra conta: prédios + soldados) ---------- */
-function soldadosProntos(P, f) { let n = 0; for (const s of P.soldados) if (s.faccao === f && s.vida === "ok" && s.arma) n++; return n; }
+/* 19.5: sem a milícia */
+function soldadosProntos(P, f) { let n = 0; for (const s of P.soldados) if (s.faccao === f && s.vida === "ok" && s.arma && !s.milicia) n++; return n; }
 
 /* ---------- o general de uma rival ---------- */
 function generalRival(P, fac) {

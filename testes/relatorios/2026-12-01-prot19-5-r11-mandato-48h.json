@@ -1,0 +1,1441 @@
+{
+ "sementes": [
+  "B2",
+  "K7",
+  "Q4",
+  "A1",
+  "D4",
+  "E5"
+ ],
+ "horas": 48,
+ "tabela": {
+  "jogador|proteger:proteger": {
+   "amostras": 5304,
+   "%dentro": 100,
+   "%fora": 0,
+   "fora:combate": 0,
+   "fora:na base": 0,
+   "fora:andando": 0,
+   "fora:parado outro": 0
+  },
+  "rival|tomar": {
+   "amostras": 11131,
+   "%dentro": 35.3,
+   "%fora": 64.7,
+   "fora:combate": 1,
+   "fora:na base": 32.9,
+   "fora:andando": 30.9,
+   "fora:parado outro": 0
+  },
+  "rival|proteger": {
+   "amostras": 9162,
+   "%dentro": 63.8,
+   "%fora": 36.2,
+   "fora:combate": 1,
+   "fora:na base": 22.6,
+   "fora:andando": 12.7,
+   "fora:parado outro": 0
+  },
+  "jogador|proteger+incursao:proteger": {
+   "amostras": 3346,
+   "%dentro": 92.6,
+   "%fora": 7.4,
+   "fora:combate": 3.2,
+   "fora:na base": 0,
+   "fora:andando": 3.7,
+   "fora:parado outro": 0.6
+  },
+  "jogador|tomar:tomar": {
+   "amostras": 4222,
+   "%dentro": 73.1,
+   "%fora": 26.9,
+   "fora:combate": 0,
+   "fora:na base": 20.9,
+   "fora:andando": 2.7,
+   "fora:parado outro": 3.3
+  },
+  "rival|frente": {
+   "amostras": 2338,
+   "%dentro": 57.8,
+   "%fora": 42.2,
+   "fora:combate": 0,
+   "fora:na base": 28.2,
+   "fora:andando": 13.9,
+   "fora:parado outro": 0.1
+  }
+ },
+ "motivos": {
+  "jogador|proteger": [],
+  "jogador|proteger+incursao": [
+   {
+    "motivo": "ataca esquadrão inimigo [reacao<missaoReacao]",
+    "n": 25,
+    "%saidas": 41,
+    "media fora (s; 60 s = 1 h)": 138,
+    "mediana (s)": 19.99999999998181
+   },
+   {
+    "motivo": "ataca esquadrão inimigo [rumo<pensaMissao]",
+    "n": 20,
+    "%saidas": 32.8,
+    "media fora (s; 60 s = 1 h)": 44.5,
+    "mediana (s)": 39.99999999996362
+   },
+   {
+    "motivo": "ataca esquadrão inimigo [socorro<missaoRonda]",
+    "n": 15,
+    "%saidas": 24.6,
+    "media fora (s; 60 s = 1 h)": 30.7,
+    "mediana (s)": 10.000000000002274
+   },
+   {
+    "motivo": "vai a ponto fora do setor [voltaAoPosto<pensaMissao]",
+    "n": 1,
+    "%saidas": 1.6,
+    "media fora (s; 60 s = 1 h)": 60.1,
+    "mediana (s)": 60.09999999994534
+   }
+  ],
+  "jogador|tomar": [
+   {
+    "motivo": "vai à base [pensaMissao]",
+    "n": 14,
+    "%saidas": 60.9,
+    "media fora (s; 60 s = 1 h)": 645.7,
+    "mediana (s)": 190.00000000004314
+   },
+   {
+    "motivo": "vai à base [logistica]",
+    "n": 6,
+    "%saidas": 26.1,
+    "media fora (s; 60 s = 1 h)": 471.7,
+    "mediana (s)": 750.0999999997201
+   },
+   {
+    "motivo": "sem ordem de movimento para fora (estado andando)",
+    "n": 3,
+    "%saidas": 13,
+    "media fora (s; 60 s = 1 h)": 30,
+    "mediana (s)": 29.999999999972715
+   }
+  ],
+  "rival": [
+   {
+    "motivo": "vai à base [logistica]",
+    "n": 13,
+    "%saidas": 23.6,
+    "media fora (s; 60 s = 1 h)": 454.6,
+    "mediana (s)": 239.99999999978172
+   },
+   {
+    "motivo": "vai à base [pensaMissao]",
+    "n": 12,
+    "%saidas": 21.8,
+    "media fora (s; 60 s = 1 h)": 683.3,
+    "mediana (s)": 579.9999999994725
+   },
+   {
+    "motivo": "sem ordem de movimento para fora (estado andando)",
+    "n": 7,
+    "%saidas": 12.7,
+    "media fora (s; 60 s = 1 h)": 334.3,
+    "mediana (s)": 59.99999999994543
+   },
+   {
+    "motivo": "ataca esquadrão inimigo [rumo<pensaMissao]",
+    "n": 6,
+    "%saidas": 10.9,
+    "media fora (s; 60 s = 1 h)": 570,
+    "mediana (s)": 150.0000000000341
+   },
+   {
+    "motivo": "sem ordem de movimento para fora (estado guarnição)",
+    "n": 5,
+    "%saidas": 9.1,
+    "media fora (s; 60 s = 1 h)": 1160,
+    "mediana (s)": 1489.9999999986449
+   },
+   {
+    "motivo": "ataca prédio fora do setor [missaoExpandir<pensaMissao]",
+    "n": 4,
+    "%saidas": 7.3,
+    "media fora (s; 60 s = 1 h)": 155,
+    "mediana (s)": 99.90000000002271
+   },
+   {
+    "motivo": "ataca esquadrão inimigo [socorro<missaoRonda]",
+    "n": 3,
+    "%saidas": 5.5,
+    "media fora (s; 60 s = 1 h)": 866.7,
+    "mediana (s)": 109.99999999989996
+   },
+   {
+    "motivo": "vai à base [missaoExpandir]",
+    "n": 3,
+    "%saidas": 5.5,
+    "media fora (s; 60 s = 1 h)": 30,
+    "mediana (s)": 20.000000000004547
+   },
+   {
+    "motivo": "vai a ponto fora do setor [missaoRonda<pensaMissao]",
+    "n": 2,
+    "%saidas": 3.6,
+    "media fora (s; 60 s = 1 h)": 1110,
+    "mediana (s)": 1629.9999999985175
+   }
+  ]
+ },
+ "capsRes": {
+  "jogador|proteger": {
+   "todos": {
+    "tomados": 0,
+    "na zona da ordem": 0,
+    "perdidos": 0,
+    "%perdidos": null,
+    "perdidos que estavam vazios": 0,
+    "% do tempo vazio": null,
+    "vaz>0 & perdido": 0,
+    "tempo p/ perder (h de jogo, media)": null
+   },
+   "chave": {
+    "tomados": 0,
+    "na zona da ordem": 0,
+    "perdidos": 0,
+    "%perdidos": null,
+    "perdidos que estavam vazios": 0,
+    "% do tempo vazio": null,
+    "vaz>0 & perdido": 0,
+    "tempo p/ perder (h de jogo, media)": null
+   }
+  },
+  "jogador|proteger+incursao": {
+   "todos": {
+    "tomados": 13,
+    "na zona da ordem": 13,
+    "perdidos": 10,
+    "%perdidos": 76.9,
+    "perdidos que estavam vazios": 3,
+    "% do tempo vazio": 13.2,
+    "vaz>0 & perdido": 5,
+    "tempo p/ perder (h de jogo, media)": 6.6
+   },
+   "chave": {
+    "tomados": 0,
+    "na zona da ordem": 0,
+    "perdidos": 0,
+    "%perdidos": null,
+    "perdidos que estavam vazios": 0,
+    "% do tempo vazio": null,
+    "vaz>0 & perdido": 0,
+    "tempo p/ perder (h de jogo, media)": null
+   }
+  },
+  "jogador|tomar": {
+   "todos": {
+    "tomados": 64,
+    "na zona da ordem": 52,
+    "perdidos": 32,
+    "%perdidos": 50,
+    "perdidos que estavam vazios": 16,
+    "% do tempo vazio": 57.3,
+    "vaz>0 & perdido": 16,
+    "tempo p/ perder (h de jogo, media)": 2
+   },
+   "chave": {
+    "tomados": 13,
+    "na zona da ordem": 13,
+    "perdidos": 6,
+    "%perdidos": 46.2,
+    "perdidos que estavam vazios": 4,
+    "% do tempo vazio": 58,
+    "vaz>0 & perdido": 4,
+    "tempo p/ perder (h de jogo, media)": 2.7
+   }
+  },
+  "rival": {
+   "todos": {
+    "tomados": 3193,
+    "na zona da ordem": 31,
+    "perdidos": 1511,
+    "%perdidos": 47.3,
+    "perdidos que estavam vazios": 1044,
+    "% do tempo vazio": 52.8,
+    "vaz>0 & perdido": 1283,
+    "tempo p/ perder (h de jogo, media)": 9.6
+   },
+   "chave": {
+    "tomados": 367,
+    "na zona da ordem": 1,
+    "perdidos": 161,
+    "%perdidos": 43.9,
+    "perdidos que estavam vazios": 103,
+    "% do tempo vazio": 47.6,
+    "vaz>0 & perdido": 144,
+    "tempo p/ perder (h de jogo, media)": 9.9
+   }
+  }
+ },
+ "ev": {
+  "jogador": {
+   "reacao": 107,
+   "socorro": 89,
+   "ajuda": 54,
+   "refazer": 33,
+   "vaiajudar": 24,
+   "recarregar": 2
+  },
+  "rival": {
+   "socorro": 120,
+   "refazer": 305,
+   "ajuda": 611,
+   "vaiajudar": 383,
+   "lidermandou": 2
+  }
+ },
+ "tr": {
+  "jogador": 0,
+  "rival": 223
+ },
+ "rodadas": [
+  {
+   "raids": [],
+   "semente": "B2",
+   "cenario": "proteger",
+   "ms": 8143,
+   "esq": 0,
+   "zona": "Ain al-Sabil",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     76,
+     60
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 6,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 5,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 4,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    }
+   ],
+   "semente": "B2",
+   "cenario": "proteger+incursao",
+   "ms": 9748,
+   "esq": 0,
+   "zona": "Ain al-Sabil",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     72,
+     170
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "B2",
+   "cenario": "tomar",
+   "ms": 7776,
+   "esq": 0,
+   "zona": "Hayy al-Qamar",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     20,
+     1
+    ],
+    "rival": [
+     85,
+     56
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "K7",
+   "cenario": "proteger",
+   "ms": 6937,
+   "esq": 4,
+   "zona": "Deir al-Qantara",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     57,
+     20
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 1,
+     "defensorPerto": 2,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 0,
+     "esqVivos": 1
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 1,
+     "esqVivos": 1
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    }
+   ],
+   "semente": "K7",
+   "cenario": "proteger+incursao",
+   "ms": 6667,
+   "esq": 0,
+   "zona": "Deir al-Qantara",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     59,
+     72
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "K7",
+   "cenario": "tomar",
+   "ms": 10548,
+   "esq": 6,
+   "zona": "Marj al-Sindiyan",
+   "donoFinal": "Jogador",
+   "tomadaFora": {
+    "jogador": [
+     2,
+     0
+    ],
+    "rival": [
+     54,
+     32
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "Q4",
+   "cenario": "proteger",
+   "ms": 8853,
+   "esq": 5,
+   "zona": "Marj al-Najm",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     157,
+     34
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 2,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 1,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 1,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 6,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    }
+   ],
+   "semente": "Q4",
+   "cenario": "proteger+incursao",
+   "ms": 9696,
+   "esq": 4,
+   "zona": "Marj al-Najm",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     137,
+     67
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "Q4",
+   "cenario": "tomar",
+   "ms": 8958,
+   "esq": 1,
+   "zona": "Hayy al-Tin",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     18,
+     11
+    ],
+    "rival": [
+     151,
+     37
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "A1",
+   "cenario": "proteger",
+   "ms": 8152,
+   "esq": 5,
+   "zona": "Bir al-Ghazal",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     66,
+     100
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 6,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 1,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 1,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 1,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 1,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    }
+   ],
+   "semente": "A1",
+   "cenario": "proteger+incursao",
+   "ms": 8537,
+   "esq": 0,
+   "zona": "Bir al-Ghazal",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     55,
+     140
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "A1",
+   "cenario": "tomar",
+   "ms": 9311,
+   "esq": 5,
+   "zona": "Jabal al-Hajar",
+   "donoFinal": "Jogador",
+   "tomadaFora": {
+    "jogador": [
+     6,
+     0
+    ],
+    "rival": [
+     117,
+     82
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "D4",
+   "cenario": "proteger",
+   "ms": 9654,
+   "esq": 4,
+   "zona": "Khirbet al-Ramla",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     119,
+     59
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 5,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 1,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 6,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 2,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 5,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 3,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 5
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 4,
+     "esqVivos": 4
+    }
+   ],
+   "semente": "D4",
+   "cenario": "proteger+incursao",
+   "ms": 8669,
+   "esq": 4,
+   "zona": "Khirbet al-Ramla",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     2,
+     191
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "D4",
+   "cenario": "tomar",
+   "ms": 8458,
+   "esq": 0,
+   "zona": "Wadi al-Ghurab",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     1,
+     0
+    ],
+    "rival": [
+     93,
+     67
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "E5",
+   "cenario": "proteger",
+   "ms": 6582,
+   "esq": 4,
+   "zona": "Khirbet al-Ward",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     63,
+     54
+    ]
+   }
+  },
+  {
+   "raids": [
+    {
+     "perdeu": false,
+     "invasoresVivos": 5,
+     "defensorPerto": 3,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 3
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 2
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 3,
+     "defensorPerto": 1,
+     "esqVivos": 2
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 6,
+     "defensorPerto": 1,
+     "esqVivos": 2
+    },
+    {
+     "perdeu": false,
+     "invasoresVivos": 4,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 4,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 2,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 0,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 5,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 6,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 1,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    },
+    {
+     "perdeu": true,
+     "invasoresVivos": 2,
+     "defensorPerto": 0,
+     "esqVivos": 0
+    }
+   ],
+   "semente": "E5",
+   "cenario": "proteger+incursao",
+   "ms": 8340,
+   "esq": 0,
+   "zona": "Khirbet al-Ward",
+   "donoFinal": null,
+   "tomadaFora": {
+    "jogador": [
+     0,
+     0
+    ],
+    "rival": [
+     77,
+     219
+    ]
+   }
+  },
+  {
+   "raids": [],
+   "semente": "E5",
+   "cenario": "tomar",
+   "ms": 8981,
+   "esq": 4,
+   "zona": "Wadi al-Tin",
+   "donoFinal": "Jogador",
+   "tomadaFora": {
+    "jogador": [
+     5,
+     0
+    ],
+    "rival": [
+     73,
+     58
+    ]
+   }
+  }
+ ]
+}

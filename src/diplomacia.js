@@ -204,7 +204,8 @@ function atualizaCoalizao(P, vivas, forca) {
 
 /* ---------- a cada hora ---------- */
 /* força = prédios + 8 por soldado pronto (a função do mesmo nome em ia.js, só de soldados, agora é soldadosProntos) */
-function forcaDaFaccao(P, f) { let n = 0; for (const e of P.reg.edificios) if (e.dono === f) n++; return n + P.soldados.filter(s => s.faccao === f && s.vida === "ok").length * 8; }
+/* 19.5: a milícia não entra na força (é guarda, não exército) */
+function forcaDaFaccao(P, f) { let n = 0; for (const e of P.reg.edificios) if (e.dono === f) n++; return n + P.soldados.filter(s => s.faccao === f && s.vida === "ok" && !s.milicia).length * 8; }
 function horaDaDiplomacia(P) {
   horaDaExaustao(P);
   const vivas = rivaisVivas(P); if (vivas.length < 2) { P.coalizao = null; return; }

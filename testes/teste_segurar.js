@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, candidatosACmd, MILICIA, GUARDA_BASE, postosDeMilicia, totalMilicia, pedidoDeMilicia, recrutaMilicia, esperaMilicia, salarioDe, contas, RECRUTA, soldadosDaGuarda, guardaPedida, mandaParaGuarda, passaSoldado, tomadaPermitida, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, recrutaMiliciaManual, podeRecrutarMilicia, pedeComando, pedeFuncao, pedeTransferencia, convencePrisioneiro, forcaDaFaccao, soldadosProntos, candidatosACmd, MILICIA, GUARDA_BASE, postosDeMilicia, totalMilicia, pedidoDeMilicia, recrutaMilicia, esperaMilicia, salarioDe, contas, RECRUTA, soldadosDaGuarda, guardaPedida, mandaParaGuarda, passaSoldado, tomadaPermitida, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -314,11 +314,12 @@ console.log('== 9ª rodada: milícia (recrutada à parte, $ 2,50/h, só fuzil I,
   const ponto = zn.chaves[0]; G.tomaEdificio(P, ponto, eu); sq.x = ponto.x; sq.z = ponto.z; sq.guarda = ponto; sq.estado = 'guarnição'; sq.combate = false; sq.rota = null; G.posicionaNoLugar(P, sq);
   b.proximo = 0; roda(P, 6);
   confere('nenhum esquadrão de assalto vira "guarnição" (papel de assalto em todos)', G.esquadroesDe(P, b).every(q => q.papel === 'assalta' && !(q.missao && q.missao.tipo === 'guarnicao')));
-  eu.recursos.dinheiro = -500;   // a milícia não vem
   const poe = () => { G.tomaEdificio(P, ponto, eu); sq.x = ponto.x; sq.z = ponto.z; sq.guarda = ponto; sq.estado = 'guarnição'; sq.combate = false; };
+  eu.recursos.dinheiro = 5000; eu.rendaHora = 100; for (const q of P.esquadroes) if (q.vaiGuarda) q.vaiGuarda = null;
   poe(); sq.esperaMil = null; const espera0 = G.esperaMilicia(P, sq);
   confere('logo depois de tomar o ponto, espera um pouco a milícia (carência)', espera0 === true);
-  for (const q of P.esquadroes) if (q.vaiGuarda) q.vaiGuarda = null;
+  for (const q of P.esquadroes) if (q.vaiGuarda) q.vaiGuarda = null; eu.recursos.dinheiro = -500;   // a milícia não vem
+  poe(); sq.esperaMil = null; confere('sem miliciano a caminho e sem poder recrutar: não espera nem a carência', G.esperaMilicia(P, sq) === false);
   P.tempo += G.MILICIA.graca + 5; poe(); const espera1 = G.esperaMilicia(P, sq);
   confere('se a milícia não vem, deixa de esperar e segue avançando', espera1 === false);
   // com a milícia no ponto não espera
@@ -329,6 +330,35 @@ console.log('== 9ª rodada: milícia (recrutada à parte, $ 2,50/h, só fuzil I,
   for (const q of G.esquadroesDe(P, b)) if (q !== sq) for (const s of q.membros) s.vida = 'morto';
   b.proximo = 0; roda(P, 6);
   const so = G.esquadroesDe(P, b); confere('esquadrão sozinho: papel de assalto, não espera reforço', so.length === 1 && so[0].papel === 'assalta');
+}
+
+console.log('== 10ª rodada: regra única de recrutar sozinha, botão do jogador, prisioneiro e comando');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 4);
+  eu.recursos.dinheiro = 5000; eu.rendaHora = undefined;
+  confere('primeira hora (renda indefinida): ninguém recruta sozinho', G.podeRecrutarMilicia(P, eu) === false);
+  eu.rendaHora = 5; confere('renda exatamente $ 5/h não basta (precisa ser maior)', G.podeRecrutarMilicia(P, eu) === false);
+  eu.rendaHora = 6; eu.recursos.dinheiro = 450; confere('caixa exatamente $ 450 não basta', G.podeRecrutarMilicia(P, eu) === false);
+  eu.recursos.dinheiro = 451; confere('caixa > $ 450 e renda > $ 5: recruta sozinho', G.podeRecrutarMilicia(P, eu) === true);
+  eu.rendaHora = 0; eu.recursos.dinheiro = 5000; const antes = G.totalMilicia(P, eu); eu.proximaMilicia = 0; G.completaGuardas(P, eu);
+  confere('jogador sem renda > $ 5/h não recruta sozinho', G.totalMilicia(P, eu) === antes);
+  const caixa0 = eu.recursos.dinheiro; const r = G.recrutaMiliciaManual(P, eu);
+  confere('mas recruta 1 à mão ($ 250)', r === null && G.totalMilicia(P, eu) === antes + 1 && eu.recursos.dinheiro === caixa0 - 250, String(r));
+  eu.recursos.dinheiro = 100; confere('botão recusa sem dinheiro', typeof G.recrutaMiliciaManual(P, eu) === 'string');
+  // limite exato de 24 (contado uma vez)
+  eu.recursos.dinheiro = 1e6; eu.rendaHora = 100;
+  for (let i = 0; i < 40; i++) { for (let k = 0; k < 40; k++) { const z = reg.zonas[k % reg.zonas.length]; for (const e of z.chaves) if (!e.dono) G.tomaEdificio(P, e, eu); } eu.proximaMilicia = 0; G.completaGuardas(P, eu); }
+  confere('limite de 24 contado uma vez só (total ' + G.totalMilicia(P, eu) + ')', G.totalMilicia(P, eu) === G.MILICIA.limite);
+  confere('no limite, nem sozinho nem à mão', G.podeRecrutarMilicia(P, eu) === false && typeof G.recrutaMiliciaManual(P, eu) === 'string');
+  // miliciano não comanda, não troca função nem transfere; força não conta milícia
+  const m = P.soldados.find(s => s.faccao === eu && s.milicia); m.xp = 9999; m.atr.lideranca = 100;
+  confere('miliciano não pode comandar batalhão', typeof G.pedeComando(P, m) === 'string');
+  confere('miliciano não troca de função nem de esquadrão', G.pedeFuncao(P, m, 'metralhador') === false && G.pedeTransferencia(P, m, 'novo') === false);
+  confere('miliciano não entra na força nem nos soldados prontos', G.soldadosProntos(P, eu) === P.soldados.filter(s => s.faccao === eu && s.vida === 'ok' && s.arma && !s.milicia).length);
+  // prisioneiro convertido deixa de ser miliciano
+  const rival = P.faccoes.find(f => !f.jogador && !f.governo); const p = m; p.faccao = rival; p.vida = 'rendido'; rival.prisioneiros = rival.prisioneiros || []; eu.prisioneiros = eu.prisioneiros || []; eu.prisioneiros.push(p);
+  eu.recursos.influencia = 1000; p.atr.disciplina = 0; p.recusou = -20; let tentou = false; for (let i = 0; i < 20 && p.milicia; i++) { G.convencePrisioneiro(P, eu, p); }
+  confere('prisioneiro (ex-miliciano) convertido deixa de ser miliciano e de ter salário de milícia', !p.milicia && !p.salario);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

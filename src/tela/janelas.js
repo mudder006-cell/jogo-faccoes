@@ -161,6 +161,7 @@ function janelaGestao(p) {
   }
   const lim = limiteBatalhoes(partida, f);
   esq.appendChild(cria("div", "nota", "Milícia: " + totalMilicia(partida, f) + " de " + pedidoDeMilicia(partida, f) + " (guarda as bases e os pontos tomados; $ " + (totalMilicia(partida, f) * 2.5).toFixed(1).replace(".", ",") + "/h)"));
+  esq.appendChild(botao("shield", "Recrutar 1 miliciano ($ " + RECRUTA.milicia.dinheiro + ")", "largo", () => { const r = recrutaMiliciaManual(partida, f); if (r) aviso(r, "info", "info"); desenhaJanela(); }, "Chama 1 miliciano do bairro agora; ele anda até o posto vago mais importante (limite de " + MILICIA.limite + ")"));
   esq.appendChild(cria("div", "nota", bats.length + " de " + lim + " batalhões (abre mais um a cada " + BATALHAO.prediosPorBatalhao + " prédios)"));
   // sem batalhão
   const semBat = partida.soldados.filter(s => s.faccao === f && !s.bat && !s.cargo && (s.vida === "ok" || s.vida === "reserva"));

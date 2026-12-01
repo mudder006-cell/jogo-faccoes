@@ -144,7 +144,7 @@ function convencePrisioneiro(P, fac, s) {
   if (P.r() > chance) { s.recusou = (s.recusou || 0) + 1; avisa(P, "recusou", { fac, s }); return false; }
   fac.prisioneiros = fac.prisioneiros.filter(o => o !== s);
   const antes = s.faccao;
-  s.faccao = fac; s.vida = "ok"; s.arma = null; s.item = null; s.municao = 0; s.origem = "prisioneiro"; s.funcao = "fuzileiro";
+  s.faccao = fac; s.milicia = false; s.salario = null; s.vida = "ok"; s.arma = null; s.item = null; s.municao = 0; s.origem = "prisioneiro"; s.funcao = "fuzileiro";
   s.moral = s.atr.coragem + 20; s.sqAntes = null;
   anota(P, s, "Mudou de lado: deixou " + antes.nome + " e entrou para " + fac.nome);
   chega(P, fac, s, fac.base, "Ex-prisioneiros");

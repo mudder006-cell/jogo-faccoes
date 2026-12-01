@@ -58,6 +58,7 @@ function viraLiderDeBatalhao(P, s, b, base) {
 function candidatosACmd(P, fac) { return P.soldados.filter(s => s.faccao === fac && !s.milicia && (s.vida === "ok" || s.vida === "reserva") && !s.cargo && podeLiderar(s)); }
 function pedeComando(P, s) {
   const fac = s.faccao;
+  if (s.milicia) return "a milícia não comanda batalhão";
   if (batalhoesDe(P, fac).length >= limiteBatalhoes(P, fac)) return "limite de batalhões (cresça o território para abrir mais)";
   if (!podeLiderar(s)) return "precisa ser Veterano ou ter liderança " + LIDERANCA_PARA_LIDERAR;
   if (s.vida === "reserva") { criaBatalhao(P, fac, s, ondeEspera(s)); return null; }

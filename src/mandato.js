@@ -353,7 +353,7 @@ function tetoDeGuarnicao(b, n) {
    posto e podem ser atacados no caminho. Posto perdido: os sobreviventes voltam ao QG (podem passar do número ali) e vão para o próximo
    posto vago. (Números provisórios.) */
 const GUARDA_BASE = { qg: 4, avancada: 3, ponto: 2, ocupaSe: 40, reemite: 30 };
-const MILICIA = { custo: 250, salario: 2.5, cada: .25 * HORA, limite: 24, reserva: 200, esperaMax: 5 * HORA, graca: 30 };
+const MILICIA = { custo: 250, salario: 2.5, cada: .25 * HORA, limite: 24, reserva: 200, esperaMax: 5 * HORA, graca: 30, rendaMin: 5, caixaMin: 450 };   // recruta sozinha só com caixa > $ 450 e renda por hora > $ 5 (jogador e rivais); antes da 1ª hora fechada (rendaHora indefinido) ninguém recruta sozinho
 /* postos da milícia: bases e pontos importantes que a facção tem (bases primeiro, depois os pontos mais importantes) */
 function postosDeMilicia(P, fac) {
   const bases = basesDe(P, fac), l = bases.slice();
@@ -410,6 +410,16 @@ function devolveAReserva(P, fac, l) {
     s.vida = "reserva"; s.esperaEm = fac.base || bases[0] || null; if (s.esperaEm) { s.x = s.esperaEm.x; s.z = s.esperaEm.z; } fac.reserva.push(s);
   }
 }
+/* regra única (jogador e rivais) de recrutar sozinha: caixa acima de $ 450 E renda por hora acima de $ 5 (a renda é a da última hora fechada; na primeira hora ninguém recruta) e abaixo do limite de 24 */
+const podeRecrutarMilicia = (P, fac) => fac.recursos.dinheiro > MILICIA.caixaMin && fac.rendaHora > MILICIA.rendaMin && totalMilicia(P, fac) < MILICIA.limite;
+/* botão do jogador: 1 miliciano à mão (custo $ 250, respeita o limite de 24 e o caixa, vai ao posto vago mais importante); devolve null ou o motivo da recusa */
+function recrutaMiliciaManual(P, fac) {
+  if (!fac.base) return "sem QG";
+  if (totalMilicia(P, fac) >= MILICIA.limite) return "a milícia já está no limite de " + MILICIA.limite;
+  if (fac.recursos.dinheiro < RECRUTA.milicia.dinheiro) return "falta dinheiro: cada miliciano custa $ " + RECRUTA.milicia.dinheiro;
+  const vago = postosDeMilicia(P, fac).find(p => faltaGuarda(P, fac, p) > 0); if (!vago) return "não há posto vago (bases e pontos já têm milícia)";
+  recrutaMilicia(P, fac, vago); return null;
+}
 /* recruta um miliciano do bairro: chega ao QG e anda até o posto vago */
 function recrutaMilicia(P, fac, post) {
   const R = RECRUTA.milicia, s = novoRecruta(P, fac, "milicia");
@@ -436,11 +446,8 @@ function completaGuardas(P, fac) {
       for (const s of ativos(g).slice(-sobra)) { if (falta-- <= 0) break; g.membros = g.membros.filter(m => m !== s); s.sq = null; s.dentro = null; mandaParaGuarda(P, s, post); }
     }
   }
-  // recrutamento à parte: só com caixa acima do custo mais uma reserva pequena (caixa negativo: não cresce)
-  if (P.tempo < (fac.proximaMilicia || 0)) return;
-  const R = fac.recursos;
-  if (R.dinheiro < RECRUTA.milicia.dinheiro + MILICIA.reserva || (!fac.jogador && !(fac.rendaHora > MILICIA.salario * 2)) ||   // rival: só cresce com renda por hora positiva (cobre o salário); jogador: só pelo caixa
-      totalMilicia(P, fac) + P.esquadroes.filter(q => q.faccao === fac && q.livreVolta).length >= MILICIA.limite) return;
+  // recrutamento à parte, regra única: caixa > $ 450 e renda por hora > $ 5 (podeRecrutarMilicia)
+  if (P.tempo < (fac.proximaMilicia || 0) || !podeRecrutarMilicia(P, fac)) return;
   const vago = postos.find(p => faltaGuarda(P, fac, p) > 0); if (!vago) return;
   fac.proximaMilicia = P.tempo + MILICIA.cada;
   recrutaMilicia(P, fac, vago);
@@ -461,6 +468,6 @@ function esperaMilicia(P, sq) {
   const e = sq.guarda, fac = sq.faccao;
   if (sq.estado !== "guarnição" || !e || e.dono !== fac || !TIPOS_CHAVE.includes(e.tipo) || soldadosDaGuarda(fac, e) >= guardaPedida(fac, e)) { sq.esperaMil = null; return false; }
   if (!sq.esperaMil || sq.esperaMil.e !== e) sq.esperaMil = { e, desde: P.tempo };
-  const vem = aCaminhoDaGuarda(P, fac, e) > 0 || soldadosDaGuarda(fac, e) > 0 || P.tempo - sq.esperaMil.desde < MILICIA.graca;   // só espera se a milícia está vindo
+  const vem = aCaminhoDaGuarda(P, fac, e) > 0 || (P.tempo - sq.esperaMil.desde < MILICIA.graca && podeRecrutarMilicia(P, fac));   // só espera se há miliciano a caminho deste ponto ou a facção pode recrutar agora (carência de 30 s)
   return vem && P.tempo - sq.esperaMil.desde < MILICIA.esperaMax;
 }

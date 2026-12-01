@@ -2035,7 +2035,7 @@ function aprende(P, s, attr, pontos, motivo) {
   const antesXp = s.xp; s.xp += pontos;
   if (Math.floor(s.atr[attr] / 10) > Math.floor(antes / 10)) anota(P, s, ATRIBUTOS[attr] + " subiu para " + Math.floor(s.atr[attr]) + (motivo ? " (" + motivo + ")" : ""));
   if (patente({ xp: antesXp }) !== patente(s)) { anota(P, s, "Promovido a " + patente(s)); avisa(P, "promovido", { s }); }
-  if (!s.avisouLider && podeLiderar(s) && !(s.sq && s.sq.lider === s)) { s.avisouLider = true; avisa(P, "podeliderar", { s }); }
+  if (!s.avisouLider && !s.milicia && podeLiderar(s) && !(s.sq && s.sq.lider === s)) { s.avisouLider = true; avisa(P, "podeliderar", { s }); }
 }
 function anota(P, s, texto) {
   s.diario.unshift(relogio(P) + " · " + texto);
@@ -3645,7 +3645,7 @@ function convencePrisioneiro(P, fac, s) {
   if (P.r() > chance) { s.recusou = (s.recusou || 0) + 1; avisa(P, "recusou", { fac, s }); return false; }
   fac.prisioneiros = fac.prisioneiros.filter(o => o !== s);
   const antes = s.faccao;
-  s.faccao = fac; s.vida = "ok"; s.arma = null; s.item = null; s.municao = 0; s.origem = "prisioneiro"; s.funcao = "fuzileiro";
+  s.faccao = fac; s.milicia = false; s.salario = null; s.vida = "ok"; s.arma = null; s.item = null; s.municao = 0; s.origem = "prisioneiro"; s.funcao = "fuzileiro";
   s.moral = s.atr.coragem + 20; s.sqAntes = null;
   anota(P, s, "Mudou de lado: deixou " + antes.nome + " e entrou para " + fac.nome);
   chega(P, fac, s, fac.base, "Ex-prisioneiros");
@@ -4288,6 +4288,7 @@ function motivoFuncao(P, s, funcao) {
 
 /* ---------- pedidos ---------- */
 function pedeFuncao(P, s, funcao) {
+  if (s.milicia) return false;   // 19.5: a milícia só usa fuzil nível I
   if (motivoFuncao(P, s, funcao)) return false;
   if (funcao === "lider") { trocaFuncao(P, s, "lider"); return true; }
   if (s.funcao === funcao && !(s.pedido && s.pedido.tipo === "funcao")) return false;
@@ -4303,6 +4304,7 @@ function podeIrParaNovo(P, s) {
   return grupo.some(o => o !== s && o.pedido && o.pedido.destino === "novo" && podeLiderar(o));
 }
 function pedeTransferencia(P, s, destino) {
+  if (s.milicia) return false;   // 19.5: a milícia não troca de esquadrão
   if (destino === s.sq) { s.pedido = null; return false; }
   if (destino === "novo" && !podeIrParaNovo(P, s)) return false;
   s.pedido = { tipo: "transferir", destino };
@@ -4610,7 +4612,8 @@ function atualizaCoalizao(P, vivas, forca) {
 
 /* ---------- a cada hora ---------- */
 /* força = prédios + 8 por soldado pronto (a função do mesmo nome em ia.js, só de soldados, agora é soldadosProntos) */
-function forcaDaFaccao(P, f) { let n = 0; for (const e of P.reg.edificios) if (e.dono === f) n++; return n + P.soldados.filter(s => s.faccao === f && s.vida === "ok").length * 8; }
+/* 19.5: a milícia não entra na força (é guarda, não exército) */
+function forcaDaFaccao(P, f) { let n = 0; for (const e of P.reg.edificios) if (e.dono === f) n++; return n + P.soldados.filter(s => s.faccao === f && s.vida === "ok" && !s.milicia).length * 8; }
 function horaDaDiplomacia(P) {
   horaDaExaustao(P);
   const vivas = rivaisVivas(P); if (vivas.length < 2) { P.coalizao = null; return; }
@@ -4806,6 +4809,7 @@ function viraLiderDeBatalhao(P, s, b, base) {
 function candidatosACmd(P, fac) { return P.soldados.filter(s => s.faccao === fac && !s.milicia && (s.vida === "ok" || s.vida === "reserva") && !s.cargo && podeLiderar(s)); }
 function pedeComando(P, s) {
   const fac = s.faccao;
+  if (s.milicia) return "a milícia não comanda batalhão";
   if (batalhoesDe(P, fac).length >= limiteBatalhoes(P, fac)) return "limite de batalhões (cresça o território para abrir mais)";
   if (!podeLiderar(s)) return "precisa ser Veterano ou ter liderança " + LIDERANCA_PARA_LIDERAR;
   if (s.vida === "reserva") { criaBatalhao(P, fac, s, ondeEspera(s)); return null; }
@@ -6382,7 +6386,7 @@ function tetoDeGuarnicao(b, n) {
    posto e podem ser atacados no caminho. Posto perdido: os sobreviventes voltam ao QG (podem passar do número ali) e vão para o próximo
    posto vago. (Números provisórios.) */
 const GUARDA_BASE = { qg: 4, avancada: 3, ponto: 2, ocupaSe: 40, reemite: 30 };
-const MILICIA = { custo: 250, salario: 2.5, cada: .25 * HORA, limite: 24, reserva: 200, esperaMax: 5 * HORA, graca: 30 };
+const MILICIA = { custo: 250, salario: 2.5, cada: .25 * HORA, limite: 24, reserva: 200, esperaMax: 5 * HORA, graca: 30, rendaMin: 5, caixaMin: 450 };   // recruta sozinha só com caixa > $ 450 e renda por hora > $ 5 (jogador e rivais); antes da 1ª hora fechada (rendaHora indefinido) ninguém recruta sozinho
 /* postos da milícia: bases e pontos importantes que a facção tem (bases primeiro, depois os pontos mais importantes) */
 function postosDeMilicia(P, fac) {
   const bases = basesDe(P, fac), l = bases.slice();
@@ -6439,6 +6443,16 @@ function devolveAReserva(P, fac, l) {
     s.vida = "reserva"; s.esperaEm = fac.base || bases[0] || null; if (s.esperaEm) { s.x = s.esperaEm.x; s.z = s.esperaEm.z; } fac.reserva.push(s);
   }
 }
+/* regra única (jogador e rivais) de recrutar sozinha: caixa acima de $ 450 E renda por hora acima de $ 5 (a renda é a da última hora fechada; na primeira hora ninguém recruta) e abaixo do limite de 24 */
+const podeRecrutarMilicia = (P, fac) => fac.recursos.dinheiro > MILICIA.caixaMin && fac.rendaHora > MILICIA.rendaMin && totalMilicia(P, fac) < MILICIA.limite;
+/* botão do jogador: 1 miliciano à mão (custo $ 250, respeita o limite de 24 e o caixa, vai ao posto vago mais importante); devolve null ou o motivo da recusa */
+function recrutaMiliciaManual(P, fac) {
+  if (!fac.base) return "sem QG";
+  if (totalMilicia(P, fac) >= MILICIA.limite) return "a milícia já está no limite de " + MILICIA.limite;
+  if (fac.recursos.dinheiro < RECRUTA.milicia.dinheiro) return "falta dinheiro: cada miliciano custa $ " + RECRUTA.milicia.dinheiro;
+  const vago = postosDeMilicia(P, fac).find(p => faltaGuarda(P, fac, p) > 0); if (!vago) return "não há posto vago (bases e pontos já têm milícia)";
+  recrutaMilicia(P, fac, vago); return null;
+}
 /* recruta um miliciano do bairro: chega ao QG e anda até o posto vago */
 function recrutaMilicia(P, fac, post) {
   const R = RECRUTA.milicia, s = novoRecruta(P, fac, "milicia");
@@ -6465,11 +6479,8 @@ function completaGuardas(P, fac) {
       for (const s of ativos(g).slice(-sobra)) { if (falta-- <= 0) break; g.membros = g.membros.filter(m => m !== s); s.sq = null; s.dentro = null; mandaParaGuarda(P, s, post); }
     }
   }
-  // recrutamento à parte: só com caixa acima do custo mais uma reserva pequena (caixa negativo: não cresce)
-  if (P.tempo < (fac.proximaMilicia || 0)) return;
-  const R = fac.recursos;
-  if (R.dinheiro < RECRUTA.milicia.dinheiro + MILICIA.reserva || (!fac.jogador && !(fac.rendaHora > MILICIA.salario * 2)) ||   // rival: só cresce com renda por hora positiva (cobre o salário); jogador: só pelo caixa
-      totalMilicia(P, fac) + P.esquadroes.filter(q => q.faccao === fac && q.livreVolta).length >= MILICIA.limite) return;
+  // recrutamento à parte, regra única: caixa > $ 450 e renda por hora > $ 5 (podeRecrutarMilicia)
+  if (P.tempo < (fac.proximaMilicia || 0) || !podeRecrutarMilicia(P, fac)) return;
   const vago = postos.find(p => faltaGuarda(P, fac, p) > 0); if (!vago) return;
   fac.proximaMilicia = P.tempo + MILICIA.cada;
   recrutaMilicia(P, fac, vago);
@@ -6490,7 +6501,7 @@ function esperaMilicia(P, sq) {
   const e = sq.guarda, fac = sq.faccao;
   if (sq.estado !== "guarnição" || !e || e.dono !== fac || !TIPOS_CHAVE.includes(e.tipo) || soldadosDaGuarda(fac, e) >= guardaPedida(fac, e)) { sq.esperaMil = null; return false; }
   if (!sq.esperaMil || sq.esperaMil.e !== e) sq.esperaMil = { e, desde: P.tempo };
-  const vem = aCaminhoDaGuarda(P, fac, e) > 0 || soldadosDaGuarda(fac, e) > 0 || P.tempo - sq.esperaMil.desde < MILICIA.graca;   // só espera se a milícia está vindo
+  const vem = aCaminhoDaGuarda(P, fac, e) > 0 || (P.tempo - sq.esperaMil.desde < MILICIA.graca && podeRecrutarMilicia(P, fac));   // só espera se há miliciano a caminho deste ponto ou a facção pode recrutar agora (carência de 30 s)
   return vem && P.tempo - sq.esperaMil.desde < MILICIA.esperaMax;
 }
 
@@ -6534,7 +6545,8 @@ const pers = f => PERSONALIDADES[f.personalidade || "oportunista"];
 function sorteiaPersonalidade(P, fac) { fac.personalidade = P.r.de(Object.keys(PERSONALIDADES)); }
 
 /* ---------- soldados prontos de cada facção (a "força" de diplomacia.js é outra conta: prédios + soldados) ---------- */
-function soldadosProntos(P, f) { let n = 0; for (const s of P.soldados) if (s.faccao === f && s.vida === "ok" && s.arma) n++; return n; }
+/* 19.5: sem a milícia */
+function soldadosProntos(P, f) { let n = 0; for (const s of P.soldados) if (s.faccao === f && s.vida === "ok" && s.arma && !s.milicia) n++; return n; }
 
 /* ---------- o general de uma rival ---------- */
 function generalRival(P, fac) {
@@ -8719,6 +8731,7 @@ function janelaGestao(p) {
   }
   const lim = limiteBatalhoes(partida, f);
   esq.appendChild(cria("div", "nota", "Milícia: " + totalMilicia(partida, f) + " de " + pedidoDeMilicia(partida, f) + " (guarda as bases e os pontos tomados; $ " + (totalMilicia(partida, f) * 2.5).toFixed(1).replace(".", ",") + "/h)"));
+  esq.appendChild(botao("shield", "Recrutar 1 miliciano ($ " + RECRUTA.milicia.dinheiro + ")", "largo", () => { const r = recrutaMiliciaManual(partida, f); if (r) aviso(r, "info", "info"); desenhaJanela(); }, "Chama 1 miliciano do bairro agora; ele anda até o posto vago mais importante (limite de " + MILICIA.limite + ")"));
   esq.appendChild(cria("div", "nota", bats.length + " de " + lim + " batalhões (abre mais um a cada " + BATALHAO.prediosPorBatalhao + " prédios)"));
   // sem batalhão
   const semBat = partida.soldados.filter(s => s.faccao === f && !s.bat && !s.cargo && (s.vida === "ok" || s.vida === "reserva"));

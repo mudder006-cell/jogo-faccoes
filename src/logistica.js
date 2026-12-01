@@ -39,6 +39,7 @@ function motivoFuncao(P, s, funcao) {
 
 /* ---------- pedidos ---------- */
 function pedeFuncao(P, s, funcao) {
+  if (s.milicia) return false;   // 19.5: a milícia só usa fuzil nível I
   if (motivoFuncao(P, s, funcao)) return false;
   if (funcao === "lider") { trocaFuncao(P, s, "lider"); return true; }
   if (s.funcao === funcao && !(s.pedido && s.pedido.tipo === "funcao")) return false;
@@ -54,6 +55,7 @@ function podeIrParaNovo(P, s) {
   return grupo.some(o => o !== s && o.pedido && o.pedido.destino === "novo" && podeLiderar(o));
 }
 function pedeTransferencia(P, s, destino) {
+  if (s.milicia) return false;   // 19.5: a milícia não troca de esquadrão
   if (destino === s.sq) { s.pedido = null; return false; }
   if (destino === "novo" && !podeIrParaNovo(P, s)) return false;
   s.pedido = { tipo: "transferir", destino };
