@@ -2575,7 +2575,7 @@ function entraEmCombate(P, sq) {
   avisa(P, "combate", { sq });
 }
 function saiDoCombate(P, sq) {
-  sq.combate = false; sq.conhecidos.clear(); sq.pediuAjuda = false;
+  sq.combate = false; sq.combateCom = null; sq.conhecidos.clear(); sq.pediuAjuda = false;
   const vivos = ativos(sq);
   const lutou = (sq.tirosNoCombate || 0) > 0 || sq.perdasNoCombate > 0;   // só conta se houve troca de tiros
   for (const s of vivos) {
@@ -2927,6 +2927,7 @@ function rende(P, s, captor) {
 /* ---------- o esquadrão em combate ---------- */
 function combateDoEsquadrao(P, sq, dt) {
   const inimigos = inimigosPerto(P, sq);
+  sq.combateCom = new Set(inimigos.map(s => s.faccao));   // 19.5: contra quem está lutando (a reação do governo só vem se for contra ele)
   if (P.tempo >= sq.proximoPlano) planoDoLider(P, sq);
   sq.semContato += dt;
   for (const s of ativos(sq)) {
@@ -6677,7 +6678,7 @@ function trocaOrdens(P, b, novas) {
 }
 
 /* ---------- governo antigo: batalhões por região, rondas e reação rápida ---------- */
-const GOV = { ataque: 150, combate: 150, volta: 380, rondaEspera: [15, 30], pensa: 10, maxReagindo: 3,
+const GOV = { ataque: 150, combate: 150, realocaRaio: 600, volta: 380, rondaEspera: [15, 30], pensa: 10, maxReagindo: 3,
   // 19.3 (provisório): enfraquece depois de 4 h, soltando 1,5% dos prédios iniciais por hora (primeiro os bairros entre as facções; a cidade velha e os prédios de força ficam) e cortando 1 soldado de cada guarnição de fora do centro a cada 6 h (mínimo 3); a cidade velha e os prédios de força mantêm a guarnição inteira
   // o ritmo cai pela metade a cada 36 h e o governo nunca solta abaixo de 30% dos prédios iniciais (abaixo disso só perde por conquista)
   enfraquece: { inicio: 4, taxa: .015, cortaCada: 6, minimo: 3, meiaVida: 36, piso: .3 },
@@ -6790,28 +6791,37 @@ function pontoAmeacado(P, gov, b, pontos, q, x, z, combatesGov) {
     if ((q.guarda === p || (alvo === p && d < GOV.ataque)) && d < md) { md = d; achou = p; }
   }
   if (achou || !q.combate) return achou;
+  if (!(q.combateCom && q.combateCom.has(gov))) return null;   // o inimigo tem de estar lutando contra o governo
   const comGoverno = combatesGov.some(c => c.b === b && Math.hypot(c.x - x, c.z - z) < GOV.combate);
   if (!comGoverno) return null;
   for (const p of pontos) { const d = Math.hypot(p.x - x, p.z - z); if (d <= GOV.combate && d < md) { md = d; achou = p; } }
   return achou;
 }
 /* o esquadrão com posto de um batalhão que ficou sem ponto (ou cujo posto caiu) vira guarnição do ponto do governo mais perto */
-function realocaPosto(P, gov, s) {
+function realocaPosto(P, gov, s, b) {
   s.posto = null;
-  let m = null, md = Infinity; const [x, z] = centroDoEsquadrao(s);
-  for (const e of P.reg.edificios) if (e.dono === gov && TIPOS_CHAVE.includes(e.tipo) && !["cidadela", "governo"].includes(e.tipo)) { const d = Math.hypot(e.x - x, e.z - z); if (d < md) { md = d; m = e; } }
-  if (m) ordenaPredio(P, s, m, "defesa");
+  if (b && b.ronda && b.ronda.sq === s) b.ronda = null;   // a ronda do batalhão antigo acaba
+  let m = null, md = GOV.realocaRaio; const [x, z] = centroDoEsquadrao(s);
+  const dePontos = e => P.govBats.some(o => o.pontos.includes(e));
+  for (const e of P.reg.edificios) {
+    if (e.dono !== gov || !TIPOS_CHAVE.includes(e.tipo) || ["cidadela", "governo"].includes(e.tipo) || !dePontos(e)) continue;
+    if (guarnicaoDe(P, e).some(o => o !== s)) continue;   // sem empilhar guarnições
+    const d = Math.hypot(e.x - x, e.z - z); if (d < md) { md = d; m = e; }
+  }
+  if (m) { ordenaPredio(P, s, m, "defesa"); return; }
+  for (const sol of ativos(s).slice()) { dispensaSoldado(P, sol); anota(P, sol, "Desertou: o governo antigo não tinha onde pôr a guarnição"); }   // sem ponto livre a até 600 m: dispensa
 }
 function governoComanda(P) {
   const gov = P.governo; if (!gov) return;
   if (P.tempo < (P.proximoGov || 0)) return; P.proximoGov = P.tempo + GOV.pensa;
   batalhoesDoGoverno(P);
   // esquadrões do governo em combate, uma vez por rodada (com o batalhão de cada um)
+  const batDe = new Map(); for (const s of P.esquadroes) if (s.faccao === gov && ativos(s).length) batDe.set(s, batalhaoDoGoverno(P, s));   // o batalhão de cada esquadrão, uma vez por rodada
   const combatesGov = [];
-  for (const s of P.esquadroes) if (s.faccao === gov && s.combate && ativos(s).length) { const bs = batalhaoDoGoverno(P, s); if (bs) { const [cx, cz] = centroDoEsquadrao(s); combatesGov.push({ b: bs, x: cx, z: cz }); } }
+  for (const s of P.esquadroes) if (s.faccao === gov && s.combate && ativos(s).length) { const bs = batDe.get(s); if (bs) { const [cx, cz] = centroDoEsquadrao(s); combatesGov.push({ b: bs, x: cx, z: cz }); } }
   for (const b of P.govBats) {
     const pontos = b.pontos.filter(e => e.dono === gov);
-    if (!pontos.length) { for (const s of P.esquadroes) if (s.faccao === gov && s.posto && !s.combate && s.estado !== "andando" && batalhaoDoGoverno(P, s) === b) realocaPosto(P, gov, s); continue; }   // batalhão sem ponto: ninguém fica parado para sempre
+    if (!pontos.length) { for (const s of P.esquadroes) if (s.faccao === gov && s.posto && !s.combate && s.estado !== "andando" && batDe.get(s) === b) realocaPosto(P, gov, s, b); continue; }   // batalhão sem ponto: ninguém fica parado para sempre
     // inimigos chegando perto de um ponto do governo
     const ameacas = [];
     for (const q of P.esquadroes) {
@@ -6832,12 +6842,12 @@ function governoComanda(P) {
     }
     // quem reagiu e não tem mais inimigo perto volta ao posto
     for (const s of P.esquadroes) {
-      if (s.faccao !== gov || !s.posto || s.combate || s.estado === "andando" || batalhaoDoGoverno(P, s) !== b) continue;   // só os esquadrões deste batalhão
+      if (s.faccao !== gov || !s.posto || s.combate || s.estado === "andando" || batDe.get(s) !== b) continue;   // só os esquadrões deste batalhão
       const [x, z] = centroDoEsquadrao(s);
       if (ameacas.some(({ q }) => Math.hypot(centroDoEsquadrao(q)[0] - x, centroDoEsquadrao(q)[1] - z) < GOV.volta)) continue;
       const posto = s.posto; s.posto = null;
       if (posto !== "ronda" && posto.dono === gov) ordenaPredio(P, s, posto, "defesa");
-      else if (posto !== "ronda") realocaPosto(P, gov, s);   // o posto caiu: vira guarnição do ponto do governo mais perto
+      else if (posto !== "ronda") realocaPosto(P, gov, s, b);   // o posto caiu: vira guarnição do ponto do governo mais perto
     }
     // ronda entre os pontos importantes da região
     const r = b.ronda; if (!r || !ativos(r.sq).length || r.sq.combate || r.sq.posto || r.sq.estado === "andando") continue;
