@@ -20,3 +20,6 @@
 | 2026-11-30 | Jogo · Código | revisão independente do 19.5 (2x) | agente geral · Sonnet | ok | 6 + 5 ajustes pedidos |
 | 2026-11-30 | Jogo · Código | 19.5 governo calmo e guarda nas bases | agente geral · Sonnet | ok | 4 rodadas extras pela revisão |
 | 2026-11-30 | Jogo · Código | revisão independente do 19.5 (3x) | agente geral · Sonnet | ok | — |
+| 2026-12-02 | Jogo · Código | 19.5 milícia e reação do governo | agente geral · Sonnet | ok | 5 rodadas pela revisão; push bloqueado (403) |
+| 2026-12-02 | Jogo · Interface e visual | 19.6 névoa de guerra do jogador | agente geral · Sonnet | ok | revisão achou 4 vazamentos na tela; corrigidos |
+| 2026-12-02 | Jogo · Código | revisão independente 19.5 e 19.6 (4x) | agente geral · Sonnet | ok | — |

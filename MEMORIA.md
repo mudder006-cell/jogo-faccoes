@@ -26,7 +26,7 @@ Todas as decisões e números estão em `design.md` (atualizado em 24/11/2026, p
 - [ ] Ideias para o futuro (Renan): centros de distribuição de munição; mapa bem maior; veteranos por personalidade.
 - [ ] Proposta para decidir: `propostas/2026-11-24-ia-mais-esperta-e-blindados.md` (cérebro comum, fortificar o que importa, esquadrões por missão, veículos armados).
 - [ ] Pequeno: venda automática de comida aos países não avisa o jogador; botão "Vender 100" sem retorno quando o limite da hora acabou.
-- [ ] Próximos: 19.1 névoa de guerra (aguarda OK; engenheiros de obras viram visíveis aqui); comércio de armas e tratados; 20 marcas e ódio.
+- [ ] 19.6 névoa de guerra do jogador (ramo `prototipo-19-6`, em cima do 19.5): feita, testada e revisada em 02/12/2026; aguarda o Renan jogar. Próximo: IA rival com névoa; engenheiros de obras visíveis; comércio de armas e tratados; 20 marcas e ódio.
 - [ ] Aberto: propostas ao jogador ainda altas com 6 rivais (até 18 em 96 h); testes lentos (economia, recrutamento) e teste_tela quebrado.
 - [x] GitHub Pages ligado pelo Renan em 24/11/2026 (ramo main, pasta raiz). Link: https://mudder006-cell.github.io/jogo-faccoes/
 - Demais pontos em aberto do jogo: ver "Em aberto" no design.md.
