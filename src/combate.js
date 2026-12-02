@@ -137,10 +137,12 @@ function planoDoLider(P, sq) {
   }
 }
 
+/* alcance de visão do soldado (m); a névoa de guerra (nevoa.js) usa o mesmo número */
+const visaoDoSoldado = s => 160 + s.atr.reacao * 1.2;
 /* ---------- cada soldado pensa ---------- */
 function pensa(P, s, sq, inimigos) {
   avaliaEpisodio(P, s);
-  const visao = 160 + s.atr.reacao * 1.2, vistos = [];
+  const visao = visaoDoSoldado(s), vistos = [];
   const perto = inimigos.map(o => [o, Math.hypot(o.x - s.x, o.z - s.z)]).filter(([o, d]) => d < visao).sort((a, b) => a[1] - b[1]).slice(0, 6);
   for (const [o, d] of perto) {
     const olhando = difAng(Math.atan2(o.z - s.z, o.x - s.x), s.rumo) < 1.15 || d < 35 || (s.atacadoPor === o && P.tempo - s.atacadoEm < 3);

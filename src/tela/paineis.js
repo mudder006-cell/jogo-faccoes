@@ -272,9 +272,10 @@ function mostraOrdens() {
 }
 function ordemNoPonto(x, z, e) {
   const b = selBat; if (!b) return;
-  if (e && e.dono && e.dono !== b.faccao && !e.dono.governo) {
-    if (hostis(partida, b.faccao, e.dono)) { ordenaBatalhao(partida, b, "avancar", e.dono); marcaDestino(x, z); atualizaSelecao(); return; }
-    aviso(e.dono.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
+  const dn = e ? nevoaPredio(nevoa, e).dono : null;   // 19.6: a ordem só usa o dono que o jogador sabe
+  if (e && dn && dn !== b.faccao && !dn.governo) {
+    if (hostis(partida, b.faccao, dn)) { ordenaBatalhao(partida, b, "avancar", dn); marcaDestino(x, z); atualizaSelecao(); return; }
+    aviso(dn.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
   }
   const zn = e ? e.zona : zonaDe(partida.reg, x, z); if (!zn) return;
   ordenaBatalhao(partida, b, zn.dono === b.faccao ? "proteger" : "tomar", zn);
@@ -313,26 +314,28 @@ function linkZona(zn) {
 }
 function mostraPredio(e) { zonaDestacada = null; marca(anelEscolha, caixaEscolha, e); abreContexto("predio", e); }
 function painelPredio(p, e) {
+  const nv = nevoaPredio(nevoa, e), esc = nv.estado !== "agora", dono = nv.dono;   // 19.6: fora da visão, só o que o jogador viu por último
   const sub = cria("div", "sub"); sub.appendChild(linkZona(e.zona));
-  cabecalho(p, ICONE_TIPO[e.tipo], TIPOS[e.tipo].n + (e.grande ? " (grande)" : ""), sub, e.dono ? e.dono.cor : null);
+  cabecalho(p, ICONE_TIPO[e.tipo], TIPOS[e.tipo].n + (e.grande ? " (grande)" : ""), sub, dono ? dono.cor : null);
   const tags = cria("div", "tags");
-  tags.appendChild(chip(e.dono ? e.dono.cor : null, e.dono ? (e.dono.jogador ? "Seu" : e.dono.nome) : "Sem dono"));
+  tags.appendChild(chip(dono ? dono.cor : null, nv.estado === "nunca" ? "Dono desconhecido: nunca visto" : (esc ? "Último dono visto: " : "") + (dono ? (dono.jogador ? "Seu" : dono.nome) : "Sem dono")));
   if (TIPOS_CHAVE.includes(e.tipo)) { const k = cria("span", "chip chave"); k.appendChild(ico("star")); k.appendChild(cria("span", null, "Ponto importante")); tags.appendChild(k); }
   if (partida && e === (eu() || {}).base) { const k = cria("span", "chip chave"); k.appendChild(ico("home")); k.appendChild(cria("span", null, "Seu QG")); tags.appendChild(k); }
   p.appendChild(tags);
-  const g = partida ? guarnicaoDe(partida, e) : [];
+  const g = partida && !esc ? guarnicaoDe(partida, e) : [];
   const corpo = cria("div", "grade");
+  if (esc) p.appendChild(cria("div", "nota", nv.estado === "nunca" ? "Fora da sua visão: você ainda não viu este prédio de perto." : "Fora da sua visão: mostra o que você viu por último (há " + Math.max(1, Math.round((partida.tempo - nv.t) / 60)) + " min)."));
   if (g.length) linha(corpo, "shield", "Guarnição", g.map(s => s.nome + " (" + ativos(s).length + ")").join(", "));
-  if (impostoDe(e)) linha(corpo, ICONE_RECURSO.dinheiro, "Imposto", "$ " + impostoDe(e).toFixed(1) + "/h");
-  if (comidaDoPredio(e)) linha(corpo, ICONE_RECURSO.comida, "Comida", comidaDoPredio(e).toFixed(0) + "/h" + (e.tipo === "fazenda" ? " · nível " + NIVEL.romano[(e.nivel || 1) - 1] + (e.plantacao ? " · " + e.plantacao + " expansão(ões) de plantação" : "") : ""));
+  if (!esc && impostoDe(e)) linha(corpo, ICONE_RECURSO.dinheiro, "Imposto", "$ " + impostoDe(e).toFixed(1) + "/h");
+  if (!esc && comidaDoPredio(e)) linha(corpo, ICONE_RECURSO.comida, "Comida", comidaDoPredio(e).toFixed(0) + "/h" + (e.tipo === "fazenda" ? " · nível " + NIVEL.romano[(e.nivel || 1) - 1] + (e.plantacao ? " · " + e.plantacao + " expansão(ões) de plantação" : "") : ""));
   if (INFLUENCIA[e.tipo]) linha(corpo, ICONE_RECURSO.influencia, "Influência", INFLUENCIA[e.tipo] + "/h");
-  if (moradoresDe(e)) linha(corpo, "groups", "Moradores", String(moradoresDe(e)));
-  if (e.destruido) linha(corpo, "skull", "Destruído", "escombros: sem imposto, sem moradores, quase não protege");
-  else if (e.dano) linha(corpo, "local_fire_department", "Dano", Math.round(e.dano * 100) + "% (protege menos)");
-  if (e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
-  linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
+  if (!esc && moradoresDe(e)) linha(corpo, "groups", "Moradores", String(moradoresDe(e)));
+  if (nv.destruido) linha(corpo, "skull", "Destruído", "escombros: sem imposto, sem moradores, quase não protege");
+  else if (nv.dano) linha(corpo, "local_fire_department", "Dano", Math.round(nv.dano * 100) + "% (protege menos)");
+  if (!esc && e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
+  if (!esc) linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
   if (FABRICACAO.pontos[e.tipo]) linha(corpo, "precision_manufacturing", "Fabrica armas", FABRICACAO.pontos[e.tipo] + " ponto(s)/h" + (e.tipo === "fabrica" ? ", inclusive pesadas" : ""));
-  if (partida && e.dono && organizada(e.dono) && postosDeMilicia(partida, e.dono).includes(e)) linha(corpo, "shield", "Milícia", "Milícia: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; o bairro recruta sozinho, $ 2,50/h cada)");   // 19.5
+  if (partida && !esc && e.dono && organizada(e.dono) && postosDeMilicia(partida, e.dono).includes(e)) linha(corpo, "shield", "Milícia", "Milícia: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; o bairro recruta sozinho, $ 2,50/h cada)");   // 19.5
   if (e.tipo === "lider") linha(corpo, "diversity_3", "Clã", "manda " + RECRUTA.cla.qtd + " homens armados por dia a quem tem a casa");
   if (e.tipo === "lider") linha(corpo, "home_pin", "Base avançada", "quem tem a casa troca função, arma e esquadrão aqui, com o arsenal do QG");
   if (e.tipo === "posto") linha(corpo, "local_shipping", "Contrabando", "cada posto seu diminui o risco das cargas");
@@ -347,14 +350,14 @@ function painelPredio(p, e) {
   }
   if (estado !== "jogo") return;
   const f = eu(), ac = cria("div", "acoes-grade");
-  if (e.dono && !e.dono.governo && e.dono !== f && f) { const est = estadoEntre(partida, f, e.dono); const k = cria("div", "nota"); k.textContent = "Relação com " + e.dono.nome + ": " + (ESTADOS[est].n) + (est === "guerra" ? "" : " · sem guerra, ninguém toma prédio do outro"); p.appendChild(k); }
+  if (dono && !dono.governo && dono !== f && f) { const est = estadoEntre(partida, f, dono); const k = cria("div", "nota"); k.textContent = "Relação com " + dono.nome + ": " + (ESTADOS[est].n) + (est === "guerra" ? "" : " · sem guerra, ninguém toma prédio do outro"); p.appendChild(k); }
   if (selBat && e.zona.dono !== f) ac.appendChild(botaoGrande("flag", "Tomar a zona", selBat.nome, () => { ordenaBatalhao(partida, selBat, "tomar", e.zona); atualizaSelecao(); }, null, "ataque"));
-  if (f && e.dono !== f) {
+  if (f && dono !== f && !esc) {
     const motivo = podeConvencer(partida, f, e);
     ac.appendChild(botaoGrande(ICONE_RECURSO.influencia, "Convencer", custoConvencer(e) + " de influência", () => { convence(partida, f, e); desenhaContexto(); mostraRecursos(); }, motivo));
   }
   if (ac.children.length) p.appendChild(ac);
-  if (!selBat && e.dono !== f) p.appendChild(cria("div", "nota", "Para tomar à força, selecione um batalhão à esquerda."));
+  if (!selBat && dono !== f) p.appendChild(cria("div", "nota", "Para tomar à força, selecione um batalhão à esquerda."));
   if (f && e.dono === f && precisaDeConserto(e)) {   // engenheiros reconstroem ou consertam (gastam suprimentos)
     const ag = cria("div", "acoes-grade"), mot = motivoReconstruir(partida, f, e);
     ag.appendChild(botaoGrande("construction", e.destruido ? "Reconstruir" : "Consertar", "manda o esquadrão com engenheiro mais perto · gasta suprimentos", () => { reconstroi(partida, f, e); desenhaContexto(); }, mot));
@@ -389,22 +392,24 @@ function mostraZona(zn) {
 }
 const NOME_TIPO_ZONA = { velha: "Quarteirão da cidade velha", bairro: "Bairro", vila: "Vila", rural: "Campo" };
 function painelZona(p, zn) {
-  cabecalho(p, ICONE_ZONA[zn.tipo], zn.nome, NOME_TIPO_ZONA[zn.tipo] + " · " + zn.sig.toLowerCase(), zn.dono ? zn.dono.cor : null);
+  const dz = nevoaDonoDaZona(nevoa, zn);   // 19.6: pelo que o jogador viu
+  cabecalho(p, ICONE_ZONA[zn.tipo], zn.nome, NOME_TIPO_ZONA[zn.tipo] + " · " + zn.sig.toLowerCase(), dz ? dz.cor : null);
   const tags = cria("div", "tags");
-  tags.appendChild(chip(zn.dono ? zn.dono.cor : null, zn.dono ? "Controle total: " + zn.dono.nome : "Ninguém tem o controle total"));
+  tags.appendChild(chip(dz ? dz.cor : null, dz ? "Controle total: " + dz.nome : nevoaOn(nevoa) ? "Ninguém tem o controle total que você saiba" : "Ninguém tem o controle total"));
   p.appendChild(tags);
   const b = cria("div", "barra-zona");
-  for (const k of zn.chaves) { const s = cria("i"); s.style.background = k.dono ? corCss(k.dono.cor) : "rgba(255,255,255,.12)"; s.title = TIPOS[k.tipo].n; b.appendChild(s); }
+  for (const k of zn.chaves) { const s = cria("i"); const kd = nevoaPredio(nevoa, k).dono; s.style.background = kd ? corCss(kd.cor) : "rgba(255,255,255,.12)"; s.title = TIPOS[k.tipo].n; b.appendChild(s); }
   p.appendChild(b);
   const f = eu(), meus = f ? zn.chaves.filter(k => k.dono === f).length : 0;
   p.appendChild(cria("div", "nota", meus + " de " + zn.chaves.length + " pontos importantes são seus. Com todos: +25% de imposto, +" + INFLUENCIA_ZONA + " de influência por hora e a comida das roças."));
   const lista = cria("div", "chaves");
   for (const k of zn.chaves) {
     const l = cria("div", "chave");
-    const i = ico(ICONE_TIPO[k.tipo]); i.style.color = k.dono ? corCss(k.dono.cor) : "#9aa6b4"; l.appendChild(i);
+    const kv = nevoaPredio(nevoa, k), kd = kv.dono;
+    const i = ico(ICONE_TIPO[k.tipo]); i.style.color = kd ? corCss(kd.cor) : "#9aa6b4"; l.appendChild(i);
     l.appendChild(cria("span", "n", TIPOS[k.tipo].n));
-    l.appendChild(cria("span", "d", k.dono ? (k.dono.jogador ? "seu" : k.dono.nome) : "sem dono"));
-    const g = partida ? guarnicaoDe(partida, k) : [];
+    l.appendChild(cria("span", "d", kv.estado === "nunca" ? "não visto" : kd ? (kd.jogador ? "seu" : kd.nome) + (kv.estado === "lembrado" ? " (visto)" : "") : "sem dono"));
+    const g = partida && kv.estado === "agora" ? guarnicaoDe(partida, k) : [];
     if (g.length) { const s = ico("shield", "def"); s.title = "Defendido por " + g.map(q => q.nome + " (" + ativos(q).length + ")").join(", "); l.appendChild(s); }
     l.addEventListener("click", () => { vaiPara(k.x, k.z, Math.min(cam.ad, 220)); mostraPredio(k); });
     lista.appendChild(l);

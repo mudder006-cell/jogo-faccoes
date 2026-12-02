@@ -55,6 +55,7 @@ function ligaEntrada(canvas) {
     if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
     teclas.add(ev.key.toLowerCase());
     if (ev.key === " " && estado === "jogo") { ev.preventDefault(); mudaVelocidade(partida.pausado ? partida.velocidade : 0); }
+    if (ev.key.toLowerCase() === "v" && !ev.ctrlKey && !ev.metaKey && (estado === "jogo" || estado === "rivais")) alternaVerTudo();   // 19.6: depuração, ver tudo
     if (ev.key === "Escape") { if (esperaClique) cancelaClique(); else if (janela) abreJanela(null); else if (contexto) fechaContexto(); else { selBat = null; escolhaFaccao = null; atualizaSelecao(); } }
   });
   window.addEventListener("keyup", ev => teclas.delete(ev.key.toLowerCase()));
@@ -152,6 +153,7 @@ function rotuloDoEsquadrao(sq) {
     sq, perto: meu ? 0 : sq.faccao.governo ? 380 : 900, clique: () => { if (meu && sq.bat) selecionaBatalhao(sq.bat); else if (sq.lider) mostraSoldado(sq.lider); },
     atualiza: r => {
       const l = ativos(sq), n = l.length; if (!n) return false;
+      if (!meu && !nevoaEsquadraoVisivel(nevoa, sq, eu())) return false;   // 19.6: inimigo fora da visão não tem plaquinha
       const [x, z] = centroDoEsquadrao(sq); r.p.set(x, alturaEm(regiao, x, z) + 7.5, z);
       r.sempre = meu || sq.combate && cam.dist < 1600;
       if (sq.lider !== liderAntes) { liderAntes = sq.lider; limpa(foto); if (sq.lider) foto.appendChild(retrato(sq.lider, meu ? 34 : 26)); }
@@ -178,7 +180,7 @@ function poeRotulos(reg) {
     const c = document.createElement("div"); const n = cria("div", "n"); n.appendChild(ico(ICONE_ZONA[zn.tipo])); n.appendChild(cria("span", null, zn.nome)); c.appendChild(n);
     criaRotulo("bairro", c, zn.x, alturaEm(reg, zn.x, zn.z) + 40, zn.z, {
       perto: zn.tipo === "velha" ? 700 : 1400, clique: () => mostraZona(zn),
-      atualiza: r => { r.d.classList.toggle("destaque", zonaDestacada === zn); r.sempre = zonaDestacada === zn; r.d.style.borderColor = zn.dono ? corCss(zn.dono.cor) : ""; }
+      atualiza: r => { r.d.classList.toggle("destaque", zonaDestacada === zn); r.sempre = zonaDestacada === zn; const dz = nevoaDonoDaZona(nevoa, zn); r.d.style.borderColor = dz ? corCss(dz.cor) : ""; }
     });
   }
   // ícones dos pontos importantes no mapa
@@ -189,9 +191,9 @@ function poeRotulos(reg) {
       perto: 900, clique: () => mostraPredio(e),
       atualiza: r => {
         r.sempre = zonaDestacada === e.zona;
-        r.d.style.background = e.dono ? corCss(e.dono.cor) : "#3a4048";
+        const nv = nevoaPredio(nevoa, e); r.d.style.background = nv.dono ? corCss(nv.dono.cor) : "#3a4048";
         r.d.classList.toggle("destaque", zonaDestacada === e.zona);
-        if (!r.proxima || performance.now() > r.proxima) { r.proxima = performance.now() + 800; escudo.style.display = partida && guarnicaoDe(partida, e).length ? "" : "none"; }
+        if (!r.proxima || performance.now() > r.proxima) { r.proxima = performance.now() + 800; escudo.style.display = partida && nevoaPredio(nevoa, e).estado === "agora" && guarnicaoDe(partida, e).length ? "" : "none"; }
       }
     });
   }
@@ -212,6 +214,7 @@ function ouveA(P) {
     } else if (tipo === "zona") {
       camada.sujo = true;
       if (d.dono && meu(d.dono)) aviso("Controle total de " + d.zona.nome + "!", "flag", "bom", [d.zona.x, d.zona.z]);
+      else if (d.dono && nevoaOn(nevoa) && !nevoaZonaVisivel(nevoa, d.zona)) {}   // 19.6: zona que o jogador não está vendo: sem aviso
       else if (d.dono) aviso(d.dono.nome + " tem o controle total de " + d.zona.nome, "flag", d.dono.cor, [d.zona.x, d.zona.z]);
       else if (meu(d.antes)) aviso("Você perdeu o controle total de " + d.zona.nome, "flag", "perigo", [d.zona.x, d.zona.z]);
     } else if (["motorista", "semmotorista", "veiculoatacado", "veiculoparado", "veiculodestruido", "veiculocapturado", "veiculoatribuido", "entregou"].includes(tipo) && d.v) {
@@ -221,7 +224,7 @@ function ouveA(P) {
       else if (tipo === "veiculoatacado" && meu(v.faccao)) aviso(nm + " do " + (v.bat ? v.bat.nome : "batalhão") + " sob fogo de " + d.por.nome + "!", "local_fire_department", "perigo", lugar);
       else if (tipo === "veiculoatacado" && meu(d.por)) aviso("Seus soldados estão atirando num veículo de " + v.faccao.nome, "local_shipping", "seu", lugar);
       else if (tipo === "veiculoparado" && meu(v.faccao)) aviso("O motorista d" + (v.nivel === 1 ? "a " : "o ") + nm.toLowerCase() + " morreu: o veículo parou no caminho", "warning", "perigo", lugar);
-      else if (tipo === "veiculoparado" && v.faccao !== eu() && hostis(partida, v.faccao, eu())) aviso("Veículo de " + v.faccao.nome + " parado sem motorista: chegue perto para levar", "local_shipping", "bom", lugar);
+      else if (tipo === "veiculoparado" && v.faccao !== eu() && hostis(partida, v.faccao, eu()) && nevoaVisivelPonto(nevoa, v.x, v.z)) aviso("Veículo de " + v.faccao.nome + " parado sem motorista: chegue perto para levar", "local_shipping", "bom", lugar);
       else if (tipo === "veiculodestruido" && meu(v.faccao)) aviso(nm + " destruído" + (d.por ? " por " + d.por.nome : "") + (d.txt !== "vazio" ? "; a carga (" + d.txt + ") ficou com eles" : ""), "local_fire_department", "perigo", lugar);
       else if (tipo === "veiculodestruido" && d.por && meu(d.por)) aviso("Você destruiu um veículo de " + v.faccao.nome + (d.txt !== "vazio" ? " e pegou a carga: " + d.txt : ""), "local_shipping", "bom", lugar);
       else if (tipo === "veiculocapturado" && meu(d.por)) aviso("Você capturou " + nm.toLowerCase() + " de " + d.de.nome + (d.txt !== "vazio" ? " com " + d.txt : ""), "local_shipping", "bom", lugar);
@@ -398,7 +401,9 @@ function trocaRegiao(reg) {
   regiao = reg;
   grupoMapa = montaMapa(reg); cena.add(grupoMapa);
   partida = criaPartida(reg); partida.pausado = true; partida.dificuldade = dificuldadeEscolhida; ouveA(partida);
+  nevoa = criaNevoa(reg); nevoa.proximo = 0; nevoa.modo = 0; nevoa.forca = true;   // 19.6
   camada = criaCamadaTerritorio(reg, geoTerreno); grupoMapa.add(camada.malha); camada.atualiza();
+  camadaNevoa = criaCamadaNevoa(reg, geoTerreno, nevoa); grupoMapa.add(camadaNevoa.malha); camadaNevoa.desenha();
   marcasP = criaMarcasPercepcao(); grupoMapa.add(marcasP.grupo);
   tropas = criaTropas(); grupoMapa.add(tropas.grupo); atualizaTropas(tropas, partida, reg, performance.now() / 1000);
   linhaRota = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COR_JOGADOR, depthTest: false, transparent: true, opacity: .9 }));
@@ -491,6 +496,7 @@ function inicia() {
       $("relogio").textContent = relogio(partida);
       if (agora > proximoPainel) { proximoPainel = agora + 1000; mostraEsquadroes(); mostraRotaSelecionada(); mostraCombates(); atualizaMira(); }
     }
+    tickNevoa(agora);
     if (tropas && partida) atualizaTropas(tropas, partida, regiao, agora / 1000);
     if (marcasP && partida) atualizaMarcasPercepcao(marcasP, partida, regiao);
     if (camada && camada.sujo && agora - ultimaCamada > 250) { ultimaCamada = agora; camada.atualiza(); }

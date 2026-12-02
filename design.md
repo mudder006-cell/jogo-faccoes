@@ -224,13 +224,20 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
   - Mesma regra para todos (Renan, 01/12/2026): a milícia só é recrutada sozinha com caixa acima de $ 450 **e** renda acima de $ 5/h, para rivais e jogador; o jogador pode recrutar miliciano à mão quando quiser.
 - **Reação do governo só quando atacado (Renan, 02/12/2026, depois de jogar: "na cidade o governo ainda ataca no começo do jogo"):** a reação rápida do governo deixa de disparar porque um esquadrão passou a até 320 m de um ponto dele. Ela só sai quando um prédio do governo está sendo atacado ou tomado, ou quando um soldado do governo está em combate. Vale o jogo todo, contra todas as facções.
 
+### Névoa de guerra (decidido pelo Renan em 02/12/2026; protótipo 19.6, antigo 19.1; proposta em `propostas/2026-12-02-nevoa-de-guerra.md`)
+- Pedido do Renan: "Não conseguimos ver onde o governo e as outras facções estão se eles não entram no nosso território ou se não houve contato. Futuramente podemos colocar novas coisas."
+- **O que fica escondido: tropas e mapa velho.** Tropas inimigas (governo e rivais) só aparecem quando um soldado seu as vê ou quando entram no seu território. Depois fica a última posição conhecida (já existe desde o protótipo 19: anel na cor da facção que esmaece). O território dos outros mostra o último estado que você viu, escurecido; área nunca vista fica escura.
+- **O que dá visão:** soldados, o alcance de visão que já têm; todo prédio seu, 60 m em volta; bases (QG e avançadas) e postos com milícia, 200 m; prédio alto vê mais longe.
+- **Só para o jogador neste protótipo.** A IA rival com névoa (decidindo só com o que vê) vem no passo seguinte, com teste próprio.
+- Ideias do Renan para o futuro: espionagem, construções novas que dão visão, e outras "coisas novas". Em aberto: quanto "mais longe" vê um prédio alto (número provisório abaixo).
+
 ## Em aberto
 - Valores dos bônus do controle total.
 - Vantagem inicial de cada tipo de edifício.
 - Outros usos para prisioneiros (troca, resgate).
 - Doação de facção aliada: hoje o jogador pode mandar armas ao aliado, e o aliado às vezes ajuda; falta decidir se rivais aliadas doam armas ao jogador e quanto.
 - Balanço da economia nova: começa com dinheiro negativo por hora até expandir; ver se agrada.
-- Quais construções dão visão na névoa de guerra e de que tamanho; como funciona a espionagem.
+- Construções novas que dão visão na névoa de guerra (hoje só prédios, bases e postos); como funciona a espionagem; a IA rival com névoa (passo seguinte ao 19.6).
 - Eventos com escolha do jogador (hoje acontecem sozinhos).
 - Combate muito letal para os esquadrões iniciais; a metralhadora mata 3x mais que o fuzil em campo aberto (medido no protótipo 11). A Ana ainda não decidiu se quer menos letal.
 - Conserto e reconstrução de estradas (hoje nada danifica estrada; só prédios sofrem dano). Comércio de suprimentos entre facções e tratado com potências.
@@ -340,6 +347,15 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
   - Coalizão: uma facção com força (prédios + 8 por soldado) de 1,8x a média das outras e 60 prédios ou mais é o alvo (só com 3 ou mais vivas; sai abaixo de 1,4x). Por hora: relação entre as outras +1,5, delas com o alvo -2, e quem não é o jogador, está neutra com o alvo e com relação -20 ou menos (metade da guerra da personalidade) e exaustão abaixo de 30 declara guerra a ele. Pactos e alianças saem pela diplomacia que já existia. Avisos ao jogador quando forma e quando desfaz.
   - Ajustes da revisão (19.3): o ritmo de soltar prédios cai pela metade a cada 36 h e o governo nunca solta abaixo de 30% dos prédios iniciais (abaixo disso só perde por conquista); não solta prédio com guarnição em combate; prédio solto é marcado e o contra-ataque não o "retoma". Coalizão e alvo do governo ficam pelo menos 12 h em cada estado (coalizão: sai abaixo de 1,25x; alvo: sai abaixo de 70% do limite). Propostas da IA ao jogador: no mínimo 20 h entre propostas iguais do mesmo par; a IA cansada sem poder propor ao jogador não trava as outras decisões do par. Exaustão desce 3 por hora em paz e 4 em cessar-fogo (antes 1,5 e 2). Facção eliminada zera exaustão, alvo do governo e cessar-fogos.
   - Correção: havia duas `forcaDaFaccao` (`diplomacia.js` prédios + 8 por soldado e `ia.js` só soldados); a de `ia.js` vencia e a diplomacia (medo de quem cresce, oportunista) usava só soldados. A de `ia.js` virou `soldadosProntos`; a diplomacia usa a sua (prédios + soldados). Os testes usam `soldadosProntos`.
+- Ajustes do 19.6 (névoa de guerra; `nevoa.js` NEVOA e `tela/nevoa.js`; números provisórios):
+  - Prédio alto vê **+10 m por andar acima do 2º** (torre de 5 andares: 90 m; base alta: 200 m + o mesmo bônus). Base = QG e casas de líder (bases avançadas); posto com milícia = prédio onde um esquadrão de guarda está parado.
+  - Soldado vê o alcance de visão da percepção (160 m + 1,2 x reação, `visaoDoSoldado` em combate.js), em círculo: a grade não confere linha de visada nem cone (a visão real dos tiros continua como era).
+  - Território do jogador (zona com controle total) conta como visível, sem soldado por perto. Aliados e pactuados **não** dividem visão.
+  - Grade de 24 m (117 x 117 células), refeita a cada 0,25 s de tempo real, nunca por quadro. Escuro: 66% de opacidade onde nunca se viu, 34% onde já se viu e não se vê agora. Prédio lembrado fica 28% mais escuro; nunca visto fica 50% mais escuro, sem cor de dono e sem escombro.
+  - Zona: o dono do controle total mostrado é o que o jogador sabe (todos os pontos importantes vistos e do mesmo dono); zona com ponto nunca visto não tem dono na tela.
+  - Some fora da visão: soldados, mortos e feridos inimigos, anel do esquadrão, plaquinha, veículos e destroços, tiros, explosões e fumaça (se os dois pontos do tiro estão fora da visão). Não há linha de ordem inimiga na tela (só a do jogador).
+  - Painéis: clique em prédio fora da visão mostra o último dono visto (ou "nunca visto"), o dano de então, e esconde guarnição, imposto, comida, moradores, fortificação, milícia e o botão Convencer; painel de zona mostra donos lembrados e esconde guarnição; ordem de avançar/tomar usa o dono que o jogador sabe; painel de soldado inimigo fecha quando ele sai da visão; aviso "X tem o controle total de Y" e de veículo inimigo parado só aparecem se a zona ou o veículo está à vista. A **Diplomacia continua mostrando os números agregados** de cada facção (prédios e soldados), como antes: é informação política, não posição.
+  - Tecla **V** liga e desliga "ver tudo" (depuração); `NEVOA.ligada = false` desliga tudo. Medido: grade 0,1 a 0,3 ms por vez (4 vezes por segundo), camada escura 0,1 ms, repintar todos os 1.836 prédios 7 a 12 ms (só ao ligar, desligar, fundar ou ver tudo).
 
 ## Protótipos
 - 3: relevo, cidade com cidade velha e bairros de vários tipos, rodovias que contornam morros, vilas no alto, ~2.000 edifícios.
@@ -365,6 +381,7 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 - 19.3: governo antigo revisto (enfraquece aos poucos e reage a quem cresce demais), exaustão de guerra com cessar-fogo e coalizão contra quem cresce demais; `forcaDaFaccao` duplicada corrigida.
 - 19.4: equipe de obras por batalhão (2 a 4 engenheiros fora dos esquadrões: bases, fronteira, conserto) e engenheiro de combate com 4+ soldados (fortifica até 50 depois de 2 min parado); obras de comida mais baratas e que rendem mais, e rivais que constroem com caixa acima de custo + reserva; facção zumbi se desfaz (menos de 5 prédios e caixa negativo por 12 h); paz recente de 24 h vale também contra a coalizão.
 - 19.5: mandatos e segurar território: coleira de 250 m (socorro, perseguição, reação, ronda, frente) com volta ao setor, recarregar sem largar o posto (veículo de carga, troca com outro esquadrão ou 2 soldados ficam), assalto toma e guarnição segura (cada ponto importante tomado ganha 1 esquadrão segurando, até um teto por personalidade ou postura; zona tomada não vira "proteger"), rivais com as mesmas regras e ordens de pelo menos 2 h, avisos de por que largou o posto e o papel de cada esquadrão na tela.
+- 19.6: névoa de guerra do jogador: tropas inimigas só aparecem vistas por soldados ou no seu território; prédios e zonas dos outros mostram o último estado visto, escurecido; área nunca vista fica escura; visão de soldados, prédios (60 m), bases e postos com milícia (200 m) e prédios altos (+10 m por andar acima do 2º); grade de 24 m; tecla V para ver tudo; só a tela do jogador (simulação e IA rival não mudam).
 
 ## Ordem de construção sugerida
 1. Mapa + território + combate + recursos + interface (protótipos 1 a 7).
@@ -374,4 +391,4 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 5. Drones, mísseis e blindados.
 
 ## Código
-Uma página HTML só, com three.js r128 (cdnjs). O código fica em arquivos separados (dados, base, relevo, caminhos, ocupação, região, território, rotas, soldados, catálogo, simulação, combate, percepção, economia, comida, recrutamento, armas, ação, missões, logística, diplomacia, batalhões, estoques, suprimentos, equipe de obras, veículos, comando, mandato, ia, ordens; tela: retratos, edifícios, terreno, território, tropas, cena, painéis, janelas, tutorial, principal) e é juntado por um script, que também embute os ícones. O documento de design também fica salvo em design.md na pasta do código. Artefato: https://claude.ai/artifact/LeMqJJtyxpGtTkQ3ZWSyA8
+Uma página HTML só, com three.js r128 (cdnjs). O código fica em arquivos separados (dados, base, relevo, caminhos, ocupação, região, território, rotas, soldados, catálogo, simulação, combate, percepção, economia, comida, recrutamento, armas, ação, missões, logística, diplomacia, batalhões, estoques, suprimentos, equipe de obras, veículos, comando, mandato, ia, ordens, névoa; tela: retratos, edifícios, terreno, território, névoa, tropas, cena, painéis, janelas, tutorial, principal) e é juntado por um script, que também embute os ícones. O documento de design também fica salvo em design.md na pasta do código. Artefato: https://claude.ai/artifact/LeMqJJtyxpGtTkQ3ZWSyA8

@@ -24,7 +24,8 @@ function criaCamadaTerritorio(reg, geoTerreno) {
   malha.renderOrder = 1;
   const camada = { malha, tex, cv, sujo: true };
   camada.atualiza = () => {
-    const cores = reg.zonas.map(zn => zn.dono ? [(zn.dono.cor >> 16) & 255, (zn.dono.cor >> 8) & 255, zn.dono.cor & 255] : null);
+    const donoZ = reg.zonas.map(zn => nevoaDonoDaZona(nevoa, zn));   // 19.6: o dono que o jogador sabe
+    const cores = donoZ.map(dz => dz ? [(dz.cor >> 16) & 255, (dz.cor >> 8) & 255, dz.cor & 255] : null);
     const d = img.data;
     for (let k = 0; k < R * R; k++) {
       const id = ids[k], o = k * 4, c = id >= 0 ? cores[id] : null;
@@ -36,9 +37,10 @@ function criaCamadaTerritorio(reg, geoTerreno) {
     ctx.clearRect(0, 0, T, T); ctx.imageSmoothingEnabled = true; ctx.drawImage(base, 0, 0, T, T);
     const s = T / MUNDO;
     for (const e of reg.edificios) {
-      if (!e.dono || e.dono === e.zona.dono) continue;
-      ctx.fillStyle = "#" + e.dono.cor.toString(16).padStart(6, "0");
-      ctx.globalAlpha = e.dono.governo ? .45 : .8;
+      const dn = nevoaPredio(nevoa, e).dono;
+      if (!dn || dn === donoZ[e.zona.id]) continue;
+      ctx.fillStyle = "#" + dn.cor.toString(16).padStart(6, "0");
+      ctx.globalAlpha = dn.governo ? .45 : .8;
       const o = e.o; ctx.save(); ctx.translate((o.x + METADE) * s, (o.z + METADE) * s); ctx.rotate(o.a);
       ctx.fillRect(-(o.hw + 1.5) * s, -(o.hd + 1.5) * s, (o.hw + 1.5) * 2 * s, (o.hd + 1.5) * 2 * s); ctx.restore();
     }

@@ -2696,10 +2696,12 @@ function planoDoLider(P, sq) {
   }
 }
 
+/* alcance de visão do soldado (m); a névoa de guerra (nevoa.js) usa o mesmo número */
+const visaoDoSoldado = s => 160 + s.atr.reacao * 1.2;
 /* ---------- cada soldado pensa ---------- */
 function pensa(P, s, sq, inimigos) {
   avaliaEpisodio(P, s);
-  const visao = 160 + s.atr.reacao * 1.2, vistos = [];
+  const visao = visaoDoSoldado(s), vistos = [];
   const perto = inimigos.map(o => [o, Math.hypot(o.x - s.x, o.z - s.z)]).filter(([o, d]) => d < visao).sort((a, b) => a[1] - b[1]).slice(0, 6);
   for (const [o, d] of perto) {
     const olhando = difAng(Math.atan2(o.z - s.z, o.x - s.x), s.rumo) < 1.15 || d < 35 || (s.atacadoPor === o && P.tempo - s.atacadoEm < 3);
@@ -6976,6 +6978,131 @@ function varredura(P) {
 
 "use strict";
 /* ============================================================
+   NÉVOA DE GUERRA DO JOGADOR (protótipo 19.6, decidido pelo Renan em 02/12/2026)
+   Só a tela do jogador muda: a simulação e a IA das rivais continuam vendo tudo.
+   - Tropas inimigas (governo e rivais) só aparecem quando algum soldado seu as vê ou
+     quando estão no seu território (zona com controle total seu). Fora disso fica só a
+     última posição conhecida (anel que esmaece, de percepcao.js).
+   - Prédios e território dos outros mostram o último estado que você viu (dono, dano e
+     escombros daquele momento), escurecido; o que nunca foi visto fica escuro e sem dono.
+   - O que dá visão: cada soldado seu (o alcance que já tem na percepção, visaoDoSoldado);
+     todo prédio seu: 60 m; bases (QG e bases avançadas) e postos com milícia: 200 m;
+     prédio alto vê mais longe: +10 m por andar acima do 2º. O território seu também conta.
+   - O cálculo é feito numa grade de 24 m, refeita poucas vezes por segundo (a tela chama
+     atualizaNevoa), nunca por quadro. Funções puras: não mexem na simulação nem sorteiam.
+   - NEVOA.ligada desliga tudo; NEVOA.depuracao (tecla V na tela) mostra tudo.
+   (Números provisórios.)
+   ============================================================ */
+const NEVOA = {
+  ligada: true,        // desligada: a tela mostra tudo, como antes do 19.6
+  depuracao: false,    // "ver tudo" (tecla V): a névoa fica calculada mas nada é escondido
+  celula: 24,          // m: lado da grade de visão
+  intervalo: .25,      // s (tempo real): de quanto em quanto a tela refaz a grade
+  predio: 60,          // m: visão de todo prédio do jogador
+  base: 200,           // m: visão das bases (QG e avançadas) e dos postos com milícia
+  andarBase: 2,        // andares que não dão visão extra
+  porAndar: 10,        // m a mais por andar acima de andarBase
+  escuroNunca: .66,    // opacidade do escuro na área nunca vista
+  escuroLembrado: .34  // opacidade do escuro na área já vista, fora da visão agora
+};
+
+/* ---------- a grade ---------- */
+function criaNevoa(reg) {
+  const c = NEVOA.celula, n = Math.ceil(MUNDO / c), zona = new Int16Array(n * n), porZona = reg.zonas.map(() => []);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const zn = zonaDe(reg, -METADE + (i + .5) * c, -METADE + (j + .5) * c), id = zn ? reg.zonas.indexOf(zn) : -1;
+    zona[j * n + i] = id; if (id >= 0) porZona[id].push(j * n + i);
+  }
+  return { reg, c, n, zona, porZona, agora: new Uint8Array(n * n), jaVisto: new Uint8Array(n * n), mem: new Map(), ativa: false, versao: 0, t: -1 };
+}
+const nevoaCel = (N, x, z) => Math.min(N.n - 1, Math.max(0, Math.floor((z + METADE) / N.c))) * N.n + Math.min(N.n - 1, Math.max(0, Math.floor((x + METADE) / N.c)));
+/* a névoa está escondendo coisas agora? */
+const nevoaOn = N => !!N && N.ativa && NEVOA.ligada && !NEVOA.depuracao;
+
+/* alcance de visão (m) de um prédio do jogador; f é o jogador; postos: Set dos prédios com milícia */
+function raioDoPredio(P, f, e, postos) {
+  const base = e === f.base || e.tipo === "lider" || (postos && postos.has(e));
+  const alto = Math.max(0, (e.andares || 1) - NEVOA.andarBase) * NEVOA.porAndar;
+  return (base ? NEVOA.base : NEVOA.predio) + alto;
+}
+function postosComMilicia(P, f) {
+  const s = new Set();
+  for (const sq of P.esquadroes) if (sq.faccao === f && sq.guarda && ativos(sq).length) s.add(sq.guarda);
+  return s;
+}
+function pintaDisco(N, x, z, r) {
+  const c = N.c, n = N.n, i0 = Math.max(0, Math.floor((x - r + METADE) / c)), i1 = Math.min(n - 1, Math.floor((x + r + METADE) / c));
+  const j0 = Math.max(0, Math.floor((z - r + METADE) / c)), j1 = Math.min(n - 1, Math.floor((z + r + METADE) / c)), r2 = r * r;
+  for (let j = j0; j <= j1; j++) {
+    const dz = -METADE + (j + .5) * c - z;
+    for (let i = i0; i <= i1; i++) { const dx = -METADE + (i + .5) * c - x; if (dx * dx + dz * dz <= r2) N.agora[j * n + i] = 1; }
+  }
+}
+/* refaz a grade de visão de f (o jogador) e atualiza a memória dos prédios. Devolve a lista de prédios cuja imagem mudou
+   (para a tela repintar). N.mudouGrade e N.mudouZonas dizem se o escuro e as zonas precisam ser redesenhados. */
+function atualizaNevoa(N, P, f) {
+  const mudados = []; N.mudouGrade = false; N.mudouZonas = false;
+  if (!f) { N.ativa = false; return mudados; }
+  const antes = N.ativa; N.ativa = true; if (!antes) { N.mudouGrade = N.mudouZonas = true; }
+  N.t = P.tempo; N.versao++; N.f = f;
+  const ag = N.agora, ant = ag.slice(); ag.fill(0);
+  for (const zn of P.reg.zonas) if (zn.dono === f) for (const k of N.porZona[P.reg.zonas.indexOf(zn)]) ag[k] = 1;   // território: tudo visível
+  // soldados: só o maior alcance de cada célula entra
+  const porCel = new Map();
+  for (const s of P.soldados) {
+    if (s.faccao !== f || s.vida !== "ok") continue;
+    const k = nevoaCel(N, s.x, s.z), r = visaoDoSoldado(s), a = porCel.get(k);
+    if (!a || r > a.r) porCel.set(k, { x: s.x, z: s.z, r });
+  }
+  for (const a of porCel.values()) pintaDisco(N, a.x, a.z, a.r);
+  const postos = postosComMilicia(P, f);
+  for (const e of P.reg.edificios) if (e.dono === f && !e.destruido) pintaDisco(N, e.x, e.z, raioDoPredio(P, f, e, postos));
+  for (let k = 0; k < ag.length; k++) { if (ag[k] && !N.jaVisto[k]) { N.jaVisto[k] = 1; N.mudouGrade = true; } if (ag[k] !== ant[k]) N.mudouGrade = true; }
+  // memória dos prédios: o que se vê agora vira o "último estado visto"
+  for (const e of P.reg.edificios) {
+    const m = N.mem.get(e), vis = ag[nevoaCel(N, e.x, e.z)] === 1;
+    if (vis || (m && m.dono === f)) {   // prédio que era seu e foi tomado: o jogador é avisado, então o estado novo conta como visto
+      const dano = Math.round((e.dano || 0) * 20) / 20, des = !!e.destruido;
+      if (!m || m.dono !== e.dono || m.dano !== dano || m.destruido !== des || m.vis !== vis) {
+        if (m && m.dono !== e.dono) N.mudouZonas = true;
+        if (!m) N.mudouZonas = true;
+        N.mem.set(e, { dono: e.dono, dano, destruido: des, t: P.tempo, vis }); mudados.push(e);
+      } else m.t = P.tempo;
+    } else if (m && m.vis) { m.vis = false; mudados.push(e); }
+  }
+  return mudados;
+}
+
+/* ---------- perguntas (usadas pela tela e pelos testes) ---------- */
+const nevoaVisivelPonto = (N, x, z) => !nevoaOn(N) || N.agora[nevoaCel(N, x, z)] === 1;
+const nevoaJaVistoPonto = (N, x, z) => !nevoaOn(N) || N.jaVisto[nevoaCel(N, x, z)] === 1;
+const nevoaSoldadoVisivel = (N, s, f) => !nevoaOn(N) || s.faccao === f || N.agora[nevoaCel(N, s.x, s.z)] === 1;
+/* o esquadrão aparece se é seu ou se algum soldado dele em pé está numa célula visível */
+function nevoaEsquadraoVisivel(N, sq, f) {
+  if (!nevoaOn(N) || sq.faccao === f) return true;
+  for (const s of sq.membros) if (s.vida === "ok" && N.agora[nevoaCel(N, s.x, s.z)] === 1) return true;
+  return false;
+}
+/* como o jogador enxerga o prédio e: { dono, dano, destruido, estado: "agora" | "lembrado" | "nunca" } */
+function nevoaPredio(N, e) {
+  if (!nevoaOn(N)) return { dono: e.dono, dano: e.dano || 0, destruido: !!e.destruido, estado: "agora" };
+  const m = N.mem.get(e);
+  if (!m) return { dono: null, dano: 0, destruido: false, estado: "nunca" };
+  return { dono: m.dono, dano: m.dano, destruido: m.destruido, estado: m.vis ? "agora" : "lembrado", t: m.t };
+}
+/* dono do controle total da zona, pelo que o jogador sabe (todos os pontos importantes vistos e do mesmo dono) */
+function nevoaDonoDaZona(N, zn) {
+  if (!nevoaOn(N)) return zn.dono;
+  if (!zn.chaves.length) return null;
+  const m0 = N.mem.get(zn.chaves[0]); if (!m0 || !m0.dono) return null;
+  for (const k of zn.chaves) { const m = N.mem.get(k); if (!m || m.dono !== m0.dono) return null; }
+  return m0.dono;
+}
+/* algum ponto importante da zona está à vista agora? */
+const nevoaZonaVisivel = (N, zn) => !nevoaOn(N) || zn.chaves.some(k => N.agora[nevoaCel(N, k.x, k.z)] === 1) || (!!N.f && zn.dono === N.f);
+
+"use strict";
+/* ============================================================
    RETRATOS E ÍCONES DESENHADOS
    - Cada soldado tem um rosto desenhado a partir de s.rosto (pele,
      barba, lenço, capacete...). O lenço ou a bandana pode ter a cor
@@ -7452,10 +7579,11 @@ function malhasDosEdificios(reg) {
 /* Pinta um edifício com a cor da facção (mistura com a cor original) */
 /* cor final do prédio: cor original, puxada para a cor do dono, e escurecida pelo dano */
 function repinta(e) {
-  const d = e.dono;
-  pintaEdificio(e, d ? d.cor : 0xffffff, d && !d.governo ? .45 : 0, e.destruido ? .78 : (e.dano || 0) * .5);
-  if (e.destruido && !e._achatado) achata(e);
-  else if (!e.destruido && e._achatado) reergue(e);   // reconstruído pelos engenheiros (19.2)
+  const v = nevoaPredio(typeof nevoa === "undefined" ? null : nevoa, e), d = v.dono;   // 19.6: com névoa, pinta o último estado que o jogador viu
+  const dano = v.destruido ? .78 : v.dano * .5, extra = v.estado === "nunca" ? .5 : v.estado === "lembrado" ? .28 : 0;
+  pintaEdificio(e, d ? d.cor : 0xffffff, d && !d.governo ? .45 : 0, 1 - (1 - dano) * (1 - extra));
+  if (v.destruido && !e._achatado) achata(e);
+  else if (!v.destruido && e._achatado) reergue(e);   // reconstruído pelos engenheiros (19.2)
 }
 function reergue(e) {
   const L = e._lote; if (!L || !L.malha) return;
@@ -7684,7 +7812,8 @@ function criaCamadaTerritorio(reg, geoTerreno) {
   malha.renderOrder = 1;
   const camada = { malha, tex, cv, sujo: true };
   camada.atualiza = () => {
-    const cores = reg.zonas.map(zn => zn.dono ? [(zn.dono.cor >> 16) & 255, (zn.dono.cor >> 8) & 255, zn.dono.cor & 255] : null);
+    const donoZ = reg.zonas.map(zn => nevoaDonoDaZona(nevoa, zn));   // 19.6: o dono que o jogador sabe
+    const cores = donoZ.map(dz => dz ? [(dz.cor >> 16) & 255, (dz.cor >> 8) & 255, dz.cor & 255] : null);
     const d = img.data;
     for (let k = 0; k < R * R; k++) {
       const id = ids[k], o = k * 4, c = id >= 0 ? cores[id] : null;
@@ -7696,9 +7825,10 @@ function criaCamadaTerritorio(reg, geoTerreno) {
     ctx.clearRect(0, 0, T, T); ctx.imageSmoothingEnabled = true; ctx.drawImage(base, 0, 0, T, T);
     const s = T / MUNDO;
     for (const e of reg.edificios) {
-      if (!e.dono || e.dono === e.zona.dono) continue;
-      ctx.fillStyle = "#" + e.dono.cor.toString(16).padStart(6, "0");
-      ctx.globalAlpha = e.dono.governo ? .45 : .8;
+      const dn = nevoaPredio(nevoa, e).dono;
+      if (!dn || dn === donoZ[e.zona.id]) continue;
+      ctx.fillStyle = "#" + dn.cor.toString(16).padStart(6, "0");
+      ctx.globalAlpha = dn.governo ? .45 : .8;
       const o = e.o; ctx.save(); ctx.translate((o.x + METADE) * s, (o.z + METADE) * s); ctx.rotate(o.a);
       ctx.fillRect(-(o.hw + 1.5) * s, -(o.hd + 1.5) * s, (o.hw + 1.5) * 2 * s, (o.hd + 1.5) * 2 * s); ctx.restore();
     }
@@ -7706,6 +7836,62 @@ function criaCamadaTerritorio(reg, geoTerreno) {
     tex.needsUpdate = true; camada.sujo = false;
   };
   return camada;
+}
+
+"use strict";
+/* ============================================================
+   NÉVOA DE GUERRA NA TELA (protótipo 19.6)
+   - Camada escura sobre o chão: escura onde nunca se viu, mais leve onde já se viu
+     mas não se vê agora, limpa onde se vê. É uma imagem pequena (uma célula da grade
+     de visão por ponto), refeita só quando a visão muda.
+   - A cada NEVOA.intervalo s (tempo real) refaz a grade (nevoa.js), repinta só os prédios
+     cujo "último estado visto" mudou e fecha o painel de inimigo que saiu da visão.
+   - Tecla V: "ver tudo" (depuração). Nada disto mexe na simulação.
+   (Números provisórios.)
+   ============================================================ */
+const NEVOA_MS = { ultimo: 0, media: 0, n: 0 };   // medição do custo (ms) da grade + camada escura
+function criaCamadaNevoa(reg, geoTerreno, N) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = N.n;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(N.n, N.n), tex = new THREE.CanvasTexture(cv);
+  tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  const malha = new THREE.Mesh(geoTerreno, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+  malha.renderOrder = 1; malha.frustumCulled = false;
+  const C = { malha, tex, cv, ctx, img };
+  C.desenha = () => {
+    const d = img.data, on = nevoaOn(N);
+    for (let k = 0; k < N.agora.length; k++) {
+      const o = k * 4; d[o] = 14; d[o + 1] = 18; d[o + 2] = 28;
+      d[o + 3] = !on || N.agora[k] ? 0 : Math.round(255 * (N.jaVisto[k] ? NEVOA.escuroLembrado : NEVOA.escuroNunca));
+    }
+    ctx.putImageData(img, 0, 0); tex.needsUpdate = true;
+  };
+  return C;
+}
+function repintaTodosOsPredios() { for (const e of regiao.edificios) repinta(e); camada.sujo = true; }
+/* chamada a cada quadro: só trabalha de vez em quando */
+function tickNevoa(agora) {
+  if (!nevoa || !partida || !camadaNevoa) return;
+  const f = eu(), t0 = performance.now();
+  if (agora < nevoa.proximo && !nevoa.forca) return;
+  nevoa.proximo = agora + NEVOA.intervalo * 1000; nevoa.forca = false;
+  const mud = NEVOA.ligada ? atualizaNevoa(nevoa, partida, f) : [];
+  const modo2 = (f && NEVOA.ligada ? 1 : 0) + (nevoaOn(nevoa) ? 2 : 0);
+  if (modo2 !== nevoa.modo) {   // ligou, desligou, fundou a facção ou ver-tudo: repinta tudo
+    nevoa.modo = modo2; repintaTodosOsPredios(); camadaNevoa.desenha();
+  } else {
+    for (const e of mud) repinta(e);
+    if (nevoa.mudouGrade) camadaNevoa.desenha();
+    if (nevoa.mudouZonas) camada.sujo = true;
+  }
+  if (nevoaOn(nevoa) && contexto) {
+    if (contexto.tipo === "soldado" && contexto.alvo.faccao !== f && !nevoaSoldadoVisivel(nevoa, contexto.alvo, f)) fechaContexto();
+    else if (contexto.tipo === "predio" && mud.includes(contexto.alvo)) desenhaContexto();
+  }
+  const ms = performance.now() - t0; NEVOA_MS.ultimo = ms; NEVOA_MS.media = (NEVOA_MS.media * NEVOA_MS.n + ms) / (NEVOA_MS.n + 1); NEVOA_MS.n = Math.min(NEVOA_MS.n + 1, 200);
+}
+function alternaVerTudo() {
+  NEVOA.depuracao = !NEVOA.depuracao; if (nevoa) nevoa.forca = true;
+  aviso(NEVOA.depuracao ? "Depuração: vendo tudo (névoa de guerra escondida). Tecla V volta." : "Névoa de guerra de volta.", "info", "info");
 }
 
 "use strict";
@@ -7774,9 +7960,10 @@ function visivelNoMapa(s, P) {
 
 function atualizaTropas(T, P, reg, agora) {
   let n = 0, na = 0;
+  const f = eu(), esc = nevoaOn(nevoa), aqui = (x, z) => !esc || nevoaVisivelPonto(nevoa, x, z);   // 19.6: névoa de guerra
   T.soldadoDe.length = 0;
   for (const s of P.soldados) {
-    if (n >= MAX_SOLDADOS || !visivelNoMapa(s, P)) continue;
+    if (n >= MAX_SOLDADOS || !visivelNoMapa(s, P) || (esc && !nevoaSoldadoVisivel(nevoa, s, f))) continue;
     const y = alturaEm(reg, s.x, s.z), rot = Math.atan2(Math.cos(s.rumo), Math.sin(s.rumo));
     T.M.makeRotationY(rot);
     if (s.vida === "ferido" || s.vida === "morto") { T.R.makeRotationX(-Math.PI / 2); T.M.multiply(T.R); }
@@ -7788,7 +7975,7 @@ function atualizaTropas(T, P, reg, agora) {
     T.soldadoDe[n] = s; n++;
   }
   for (const sq of P.esquadroes) {
-    if (na >= 400 || !ativos(sq).length) continue;
+    if (na >= 400 || !ativos(sq).length || (esc && !nevoaEsquadraoVisivel(nevoa, sq, f))) continue;
     const [cx, cz] = centroDoEsquadrao(sq);
     T.M.makeTranslation(cx, alturaEm(reg, cx, cz) + .3, cz);
     T.aneis.setMatrixAt(na, T.M); T.C.setHex(sq.combate ? 0xff5a3a : sq.faccao.cor); T.aneis.setColorAt(na, T.C); na++;
@@ -7806,13 +7993,14 @@ function atualizaTropas(T, P, reg, agora) {
     if (comCarga) T.vCarga.setMatrixAt(nc2++, T.M);
     nv++;
   };
-  for (const f of P.faccoes) for (const v of f.veiculos || []) { T.veiculoDe[nv] = v; poeVeiculo(v.x, v.z, v.rumo, v.nivel, v.estado === "abandonado" ? 0x8a8a84 : f.cor, !cargaVazia(v.carga)); }
-  for (const d of P.destrocos || []) poeVeiculo(d.x, d.z, d.rumo, d.nivel, 0x1e1e1c, false);
+  for (const fc of P.faccoes) for (const v of fc.veiculos || []) { if (fc !== f && !aqui(v.x, v.z)) continue; T.veiculoDe[nv] = v; poeVeiculo(v.x, v.z, v.rumo, v.nivel, v.estado === "abandonado" ? 0x8a8a84 : fc.cor, !cargaVazia(v.carga)); }
+  for (const d of P.destrocos || []) if (aqui(d.x, d.z)) poeVeiculo(d.x, d.z, d.rumo, d.nivel, 0x1e1e1c, false);
   T.vCorpo.count = nv; T.vCab.count = nv; T.vCarga.count = nc2;
   for (const m of [T.vCorpo, T.vCab, T.vCarga]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
   // tiros novos da simulação
   for (const ef of P.efeitos) {
+    if (esc && !aqui(ef.ax, ef.az) && !aqui(ef.bx, ef.bz)) continue;   // tiro longe da vista: não aparece
     const ya = alturaEm(reg, ef.ax, ef.az) + 2, yb = alturaEm(reg, ef.bx, ef.bz) + (ef.tipo === "granada" ? .5 : 1.4);
     T.vivos.push({ ef, ya, yb, nasce: agora, vida: ef.tipo === "granada" ? .35 : .12 });
     if (ef.tipo === "granada") {
@@ -7942,7 +8130,7 @@ function atualizaMarcasPercepcao(M, P, reg) {
    ============================================================ */
 const $ = id => document.getElementById(id);
 let renderer, cena, camera, sol, raio, anelFoco, anelEscolha, caixaFoco, caixaEscolha, linhaRota, linhaPrevia;
-let regiao = null, partida = null, camada = null, tropas = null, geoTerreno = null;
+let regiao = null, partida = null, camada = null, tropas = null, geoTerreno = null, nevoa = null, camadaNevoa = null;
 let marcasP = null, grupoMapa = null, alvosClique = [], rotulos = [], marcadores = [], vTmp, ponteiro, ultimaCamada = 0;
 const cam = { x: 0, z: 0, y: 30, dist: 1500, giro: .5, incl: .9, ax: 0, az: 0, ad: 1500 };
 const corCss = c => "#" + c.toString(16).padStart(6, "0");
@@ -8388,9 +8576,10 @@ function mostraOrdens() {
 }
 function ordemNoPonto(x, z, e) {
   const b = selBat; if (!b) return;
-  if (e && e.dono && e.dono !== b.faccao && !e.dono.governo) {
-    if (hostis(partida, b.faccao, e.dono)) { ordenaBatalhao(partida, b, "avancar", e.dono); marcaDestino(x, z); atualizaSelecao(); return; }
-    aviso(e.dono.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
+  const dn = e ? nevoaPredio(nevoa, e).dono : null;   // 19.6: a ordem só usa o dono que o jogador sabe
+  if (e && dn && dn !== b.faccao && !dn.governo) {
+    if (hostis(partida, b.faccao, dn)) { ordenaBatalhao(partida, b, "avancar", dn); marcaDestino(x, z); atualizaSelecao(); return; }
+    aviso(dn.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
   }
   const zn = e ? e.zona : zonaDe(partida.reg, x, z); if (!zn) return;
   ordenaBatalhao(partida, b, zn.dono === b.faccao ? "proteger" : "tomar", zn);
@@ -8429,26 +8618,28 @@ function linkZona(zn) {
 }
 function mostraPredio(e) { zonaDestacada = null; marca(anelEscolha, caixaEscolha, e); abreContexto("predio", e); }
 function painelPredio(p, e) {
+  const nv = nevoaPredio(nevoa, e), esc = nv.estado !== "agora", dono = nv.dono;   // 19.6: fora da visão, só o que o jogador viu por último
   const sub = cria("div", "sub"); sub.appendChild(linkZona(e.zona));
-  cabecalho(p, ICONE_TIPO[e.tipo], TIPOS[e.tipo].n + (e.grande ? " (grande)" : ""), sub, e.dono ? e.dono.cor : null);
+  cabecalho(p, ICONE_TIPO[e.tipo], TIPOS[e.tipo].n + (e.grande ? " (grande)" : ""), sub, dono ? dono.cor : null);
   const tags = cria("div", "tags");
-  tags.appendChild(chip(e.dono ? e.dono.cor : null, e.dono ? (e.dono.jogador ? "Seu" : e.dono.nome) : "Sem dono"));
+  tags.appendChild(chip(dono ? dono.cor : null, nv.estado === "nunca" ? "Dono desconhecido: nunca visto" : (esc ? "Último dono visto: " : "") + (dono ? (dono.jogador ? "Seu" : dono.nome) : "Sem dono")));
   if (TIPOS_CHAVE.includes(e.tipo)) { const k = cria("span", "chip chave"); k.appendChild(ico("star")); k.appendChild(cria("span", null, "Ponto importante")); tags.appendChild(k); }
   if (partida && e === (eu() || {}).base) { const k = cria("span", "chip chave"); k.appendChild(ico("home")); k.appendChild(cria("span", null, "Seu QG")); tags.appendChild(k); }
   p.appendChild(tags);
-  const g = partida ? guarnicaoDe(partida, e) : [];
+  const g = partida && !esc ? guarnicaoDe(partida, e) : [];
   const corpo = cria("div", "grade");
+  if (esc) p.appendChild(cria("div", "nota", nv.estado === "nunca" ? "Fora da sua visão: você ainda não viu este prédio de perto." : "Fora da sua visão: mostra o que você viu por último (há " + Math.max(1, Math.round((partida.tempo - nv.t) / 60)) + " min)."));
   if (g.length) linha(corpo, "shield", "Guarnição", g.map(s => s.nome + " (" + ativos(s).length + ")").join(", "));
-  if (impostoDe(e)) linha(corpo, ICONE_RECURSO.dinheiro, "Imposto", "$ " + impostoDe(e).toFixed(1) + "/h");
-  if (comidaDoPredio(e)) linha(corpo, ICONE_RECURSO.comida, "Comida", comidaDoPredio(e).toFixed(0) + "/h" + (e.tipo === "fazenda" ? " · nível " + NIVEL.romano[(e.nivel || 1) - 1] + (e.plantacao ? " · " + e.plantacao + " expansão(ões) de plantação" : "") : ""));
+  if (!esc && impostoDe(e)) linha(corpo, ICONE_RECURSO.dinheiro, "Imposto", "$ " + impostoDe(e).toFixed(1) + "/h");
+  if (!esc && comidaDoPredio(e)) linha(corpo, ICONE_RECURSO.comida, "Comida", comidaDoPredio(e).toFixed(0) + "/h" + (e.tipo === "fazenda" ? " · nível " + NIVEL.romano[(e.nivel || 1) - 1] + (e.plantacao ? " · " + e.plantacao + " expansão(ões) de plantação" : "") : ""));
   if (INFLUENCIA[e.tipo]) linha(corpo, ICONE_RECURSO.influencia, "Influência", INFLUENCIA[e.tipo] + "/h");
-  if (moradoresDe(e)) linha(corpo, "groups", "Moradores", String(moradoresDe(e)));
-  if (e.destruido) linha(corpo, "skull", "Destruído", "escombros: sem imposto, sem moradores, quase não protege");
-  else if (e.dano) linha(corpo, "local_fire_department", "Dano", Math.round(e.dano * 100) + "% (protege menos)");
-  if (e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
-  linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
+  if (!esc && moradoresDe(e)) linha(corpo, "groups", "Moradores", String(moradoresDe(e)));
+  if (nv.destruido) linha(corpo, "skull", "Destruído", "escombros: sem imposto, sem moradores, quase não protege");
+  else if (nv.dano) linha(corpo, "local_fire_department", "Dano", Math.round(nv.dano * 100) + "% (protege menos)");
+  if (!esc && e.destruido && e.reconstrucao) linha(corpo, "construction", "Reconstrução", Math.round(e.reconstrucao * 100) + "% feita");
+  if (!esc) linha(corpo, "wall", "Fortificação", fortificacaoDe(e) + " de 100 (aguenta " + resistenciaDoPredio(e).toFixed(1).replace(".", ",") + "x mais acertos de RPG e granada; defensores mais protegidos)");
   if (FABRICACAO.pontos[e.tipo]) linha(corpo, "precision_manufacturing", "Fabrica armas", FABRICACAO.pontos[e.tipo] + " ponto(s)/h" + (e.tipo === "fabrica" ? ", inclusive pesadas" : ""));
-  if (partida && e.dono && organizada(e.dono) && postosDeMilicia(partida, e.dono).includes(e)) linha(corpo, "shield", "Milícia", "Milícia: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; o bairro recruta sozinho, $ 2,50/h cada)");   // 19.5
+  if (partida && !esc && e.dono && organizada(e.dono) && postosDeMilicia(partida, e.dono).includes(e)) linha(corpo, "shield", "Milícia", "Milícia: " + soldadosDaGuarda(e.dono, e) + " de " + guardaPedida(e.dono, e) + " (parada no prédio; o bairro recruta sozinho, $ 2,50/h cada)");   // 19.5
   if (e.tipo === "lider") linha(corpo, "diversity_3", "Clã", "manda " + RECRUTA.cla.qtd + " homens armados por dia a quem tem a casa");
   if (e.tipo === "lider") linha(corpo, "home_pin", "Base avançada", "quem tem a casa troca função, arma e esquadrão aqui, com o arsenal do QG");
   if (e.tipo === "posto") linha(corpo, "local_shipping", "Contrabando", "cada posto seu diminui o risco das cargas");
@@ -8463,14 +8654,14 @@ function painelPredio(p, e) {
   }
   if (estado !== "jogo") return;
   const f = eu(), ac = cria("div", "acoes-grade");
-  if (e.dono && !e.dono.governo && e.dono !== f && f) { const est = estadoEntre(partida, f, e.dono); const k = cria("div", "nota"); k.textContent = "Relação com " + e.dono.nome + ": " + (ESTADOS[est].n) + (est === "guerra" ? "" : " · sem guerra, ninguém toma prédio do outro"); p.appendChild(k); }
+  if (dono && !dono.governo && dono !== f && f) { const est = estadoEntre(partida, f, dono); const k = cria("div", "nota"); k.textContent = "Relação com " + dono.nome + ": " + (ESTADOS[est].n) + (est === "guerra" ? "" : " · sem guerra, ninguém toma prédio do outro"); p.appendChild(k); }
   if (selBat && e.zona.dono !== f) ac.appendChild(botaoGrande("flag", "Tomar a zona", selBat.nome, () => { ordenaBatalhao(partida, selBat, "tomar", e.zona); atualizaSelecao(); }, null, "ataque"));
-  if (f && e.dono !== f) {
+  if (f && dono !== f && !esc) {
     const motivo = podeConvencer(partida, f, e);
     ac.appendChild(botaoGrande(ICONE_RECURSO.influencia, "Convencer", custoConvencer(e) + " de influência", () => { convence(partida, f, e); desenhaContexto(); mostraRecursos(); }, motivo));
   }
   if (ac.children.length) p.appendChild(ac);
-  if (!selBat && e.dono !== f) p.appendChild(cria("div", "nota", "Para tomar à força, selecione um batalhão à esquerda."));
+  if (!selBat && dono !== f) p.appendChild(cria("div", "nota", "Para tomar à força, selecione um batalhão à esquerda."));
   if (f && e.dono === f && precisaDeConserto(e)) {   // engenheiros reconstroem ou consertam (gastam suprimentos)
     const ag = cria("div", "acoes-grade"), mot = motivoReconstruir(partida, f, e);
     ag.appendChild(botaoGrande("construction", e.destruido ? "Reconstruir" : "Consertar", "manda o esquadrão com engenheiro mais perto · gasta suprimentos", () => { reconstroi(partida, f, e); desenhaContexto(); }, mot));
@@ -8505,22 +8696,24 @@ function mostraZona(zn) {
 }
 const NOME_TIPO_ZONA = { velha: "Quarteirão da cidade velha", bairro: "Bairro", vila: "Vila", rural: "Campo" };
 function painelZona(p, zn) {
-  cabecalho(p, ICONE_ZONA[zn.tipo], zn.nome, NOME_TIPO_ZONA[zn.tipo] + " · " + zn.sig.toLowerCase(), zn.dono ? zn.dono.cor : null);
+  const dz = nevoaDonoDaZona(nevoa, zn);   // 19.6: pelo que o jogador viu
+  cabecalho(p, ICONE_ZONA[zn.tipo], zn.nome, NOME_TIPO_ZONA[zn.tipo] + " · " + zn.sig.toLowerCase(), dz ? dz.cor : null);
   const tags = cria("div", "tags");
-  tags.appendChild(chip(zn.dono ? zn.dono.cor : null, zn.dono ? "Controle total: " + zn.dono.nome : "Ninguém tem o controle total"));
+  tags.appendChild(chip(dz ? dz.cor : null, dz ? "Controle total: " + dz.nome : nevoaOn(nevoa) ? "Ninguém tem o controle total que você saiba" : "Ninguém tem o controle total"));
   p.appendChild(tags);
   const b = cria("div", "barra-zona");
-  for (const k of zn.chaves) { const s = cria("i"); s.style.background = k.dono ? corCss(k.dono.cor) : "rgba(255,255,255,.12)"; s.title = TIPOS[k.tipo].n; b.appendChild(s); }
+  for (const k of zn.chaves) { const s = cria("i"); const kd = nevoaPredio(nevoa, k).dono; s.style.background = kd ? corCss(kd.cor) : "rgba(255,255,255,.12)"; s.title = TIPOS[k.tipo].n; b.appendChild(s); }
   p.appendChild(b);
   const f = eu(), meus = f ? zn.chaves.filter(k => k.dono === f).length : 0;
   p.appendChild(cria("div", "nota", meus + " de " + zn.chaves.length + " pontos importantes são seus. Com todos: +25% de imposto, +" + INFLUENCIA_ZONA + " de influência por hora e a comida das roças."));
   const lista = cria("div", "chaves");
   for (const k of zn.chaves) {
     const l = cria("div", "chave");
-    const i = ico(ICONE_TIPO[k.tipo]); i.style.color = k.dono ? corCss(k.dono.cor) : "#9aa6b4"; l.appendChild(i);
+    const kv = nevoaPredio(nevoa, k), kd = kv.dono;
+    const i = ico(ICONE_TIPO[k.tipo]); i.style.color = kd ? corCss(kd.cor) : "#9aa6b4"; l.appendChild(i);
     l.appendChild(cria("span", "n", TIPOS[k.tipo].n));
-    l.appendChild(cria("span", "d", k.dono ? (k.dono.jogador ? "seu" : k.dono.nome) : "sem dono"));
-    const g = partida ? guarnicaoDe(partida, k) : [];
+    l.appendChild(cria("span", "d", kv.estado === "nunca" ? "não visto" : kd ? (kd.jogador ? "seu" : kd.nome) + (kv.estado === "lembrado" ? " (visto)" : "") : "sem dono"));
+    const g = partida && kv.estado === "agora" ? guarnicaoDe(partida, k) : [];
     if (g.length) { const s = ico("shield", "def"); s.title = "Defendido por " + g.map(q => q.nome + " (" + ativos(q).length + ")").join(", "); l.appendChild(s); }
     l.addEventListener("click", () => { vaiPara(k.x, k.z, Math.min(cam.ad, 220)); mostraPredio(k); });
     lista.appendChild(l);
@@ -9295,6 +9488,7 @@ function ligaEntrada(canvas) {
     if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
     teclas.add(ev.key.toLowerCase());
     if (ev.key === " " && estado === "jogo") { ev.preventDefault(); mudaVelocidade(partida.pausado ? partida.velocidade : 0); }
+    if (ev.key.toLowerCase() === "v" && !ev.ctrlKey && !ev.metaKey && (estado === "jogo" || estado === "rivais")) alternaVerTudo();   // 19.6: depuração, ver tudo
     if (ev.key === "Escape") { if (esperaClique) cancelaClique(); else if (janela) abreJanela(null); else if (contexto) fechaContexto(); else { selBat = null; escolhaFaccao = null; atualizaSelecao(); } }
   });
   window.addEventListener("keyup", ev => teclas.delete(ev.key.toLowerCase()));
@@ -9392,6 +9586,7 @@ function rotuloDoEsquadrao(sq) {
     sq, perto: meu ? 0 : sq.faccao.governo ? 380 : 900, clique: () => { if (meu && sq.bat) selecionaBatalhao(sq.bat); else if (sq.lider) mostraSoldado(sq.lider); },
     atualiza: r => {
       const l = ativos(sq), n = l.length; if (!n) return false;
+      if (!meu && !nevoaEsquadraoVisivel(nevoa, sq, eu())) return false;   // 19.6: inimigo fora da visão não tem plaquinha
       const [x, z] = centroDoEsquadrao(sq); r.p.set(x, alturaEm(regiao, x, z) + 7.5, z);
       r.sempre = meu || sq.combate && cam.dist < 1600;
       if (sq.lider !== liderAntes) { liderAntes = sq.lider; limpa(foto); if (sq.lider) foto.appendChild(retrato(sq.lider, meu ? 34 : 26)); }
@@ -9418,7 +9613,7 @@ function poeRotulos(reg) {
     const c = document.createElement("div"); const n = cria("div", "n"); n.appendChild(ico(ICONE_ZONA[zn.tipo])); n.appendChild(cria("span", null, zn.nome)); c.appendChild(n);
     criaRotulo("bairro", c, zn.x, alturaEm(reg, zn.x, zn.z) + 40, zn.z, {
       perto: zn.tipo === "velha" ? 700 : 1400, clique: () => mostraZona(zn),
-      atualiza: r => { r.d.classList.toggle("destaque", zonaDestacada === zn); r.sempre = zonaDestacada === zn; r.d.style.borderColor = zn.dono ? corCss(zn.dono.cor) : ""; }
+      atualiza: r => { r.d.classList.toggle("destaque", zonaDestacada === zn); r.sempre = zonaDestacada === zn; const dz = nevoaDonoDaZona(nevoa, zn); r.d.style.borderColor = dz ? corCss(dz.cor) : ""; }
     });
   }
   // ícones dos pontos importantes no mapa
@@ -9429,9 +9624,9 @@ function poeRotulos(reg) {
       perto: 900, clique: () => mostraPredio(e),
       atualiza: r => {
         r.sempre = zonaDestacada === e.zona;
-        r.d.style.background = e.dono ? corCss(e.dono.cor) : "#3a4048";
+        const nv = nevoaPredio(nevoa, e); r.d.style.background = nv.dono ? corCss(nv.dono.cor) : "#3a4048";
         r.d.classList.toggle("destaque", zonaDestacada === e.zona);
-        if (!r.proxima || performance.now() > r.proxima) { r.proxima = performance.now() + 800; escudo.style.display = partida && guarnicaoDe(partida, e).length ? "" : "none"; }
+        if (!r.proxima || performance.now() > r.proxima) { r.proxima = performance.now() + 800; escudo.style.display = partida && nevoaPredio(nevoa, e).estado === "agora" && guarnicaoDe(partida, e).length ? "" : "none"; }
       }
     });
   }
@@ -9452,6 +9647,7 @@ function ouveA(P) {
     } else if (tipo === "zona") {
       camada.sujo = true;
       if (d.dono && meu(d.dono)) aviso("Controle total de " + d.zona.nome + "!", "flag", "bom", [d.zona.x, d.zona.z]);
+      else if (d.dono && nevoaOn(nevoa) && !nevoaZonaVisivel(nevoa, d.zona)) {}   // 19.6: zona que o jogador não está vendo: sem aviso
       else if (d.dono) aviso(d.dono.nome + " tem o controle total de " + d.zona.nome, "flag", d.dono.cor, [d.zona.x, d.zona.z]);
       else if (meu(d.antes)) aviso("Você perdeu o controle total de " + d.zona.nome, "flag", "perigo", [d.zona.x, d.zona.z]);
     } else if (["motorista", "semmotorista", "veiculoatacado", "veiculoparado", "veiculodestruido", "veiculocapturado", "veiculoatribuido", "entregou"].includes(tipo) && d.v) {
@@ -9461,7 +9657,7 @@ function ouveA(P) {
       else if (tipo === "veiculoatacado" && meu(v.faccao)) aviso(nm + " do " + (v.bat ? v.bat.nome : "batalhão") + " sob fogo de " + d.por.nome + "!", "local_fire_department", "perigo", lugar);
       else if (tipo === "veiculoatacado" && meu(d.por)) aviso("Seus soldados estão atirando num veículo de " + v.faccao.nome, "local_shipping", "seu", lugar);
       else if (tipo === "veiculoparado" && meu(v.faccao)) aviso("O motorista d" + (v.nivel === 1 ? "a " : "o ") + nm.toLowerCase() + " morreu: o veículo parou no caminho", "warning", "perigo", lugar);
-      else if (tipo === "veiculoparado" && v.faccao !== eu() && hostis(partida, v.faccao, eu())) aviso("Veículo de " + v.faccao.nome + " parado sem motorista: chegue perto para levar", "local_shipping", "bom", lugar);
+      else if (tipo === "veiculoparado" && v.faccao !== eu() && hostis(partida, v.faccao, eu()) && nevoaVisivelPonto(nevoa, v.x, v.z)) aviso("Veículo de " + v.faccao.nome + " parado sem motorista: chegue perto para levar", "local_shipping", "bom", lugar);
       else if (tipo === "veiculodestruido" && meu(v.faccao)) aviso(nm + " destruído" + (d.por ? " por " + d.por.nome : "") + (d.txt !== "vazio" ? "; a carga (" + d.txt + ") ficou com eles" : ""), "local_fire_department", "perigo", lugar);
       else if (tipo === "veiculodestruido" && d.por && meu(d.por)) aviso("Você destruiu um veículo de " + v.faccao.nome + (d.txt !== "vazio" ? " e pegou a carga: " + d.txt : ""), "local_shipping", "bom", lugar);
       else if (tipo === "veiculocapturado" && meu(d.por)) aviso("Você capturou " + nm.toLowerCase() + " de " + d.de.nome + (d.txt !== "vazio" ? " com " + d.txt : ""), "local_shipping", "bom", lugar);
@@ -9638,7 +9834,9 @@ function trocaRegiao(reg) {
   regiao = reg;
   grupoMapa = montaMapa(reg); cena.add(grupoMapa);
   partida = criaPartida(reg); partida.pausado = true; partida.dificuldade = dificuldadeEscolhida; ouveA(partida);
+  nevoa = criaNevoa(reg); nevoa.proximo = 0; nevoa.modo = 0; nevoa.forca = true;   // 19.6
   camada = criaCamadaTerritorio(reg, geoTerreno); grupoMapa.add(camada.malha); camada.atualiza();
+  camadaNevoa = criaCamadaNevoa(reg, geoTerreno, nevoa); grupoMapa.add(camadaNevoa.malha); camadaNevoa.desenha();
   marcasP = criaMarcasPercepcao(); grupoMapa.add(marcasP.grupo);
   tropas = criaTropas(); grupoMapa.add(tropas.grupo); atualizaTropas(tropas, partida, reg, performance.now() / 1000);
   linhaRota = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COR_JOGADOR, depthTest: false, transparent: true, opacity: .9 }));
@@ -9731,6 +9929,7 @@ function inicia() {
       $("relogio").textContent = relogio(partida);
       if (agora > proximoPainel) { proximoPainel = agora + 1000; mostraEsquadroes(); mostraRotaSelecionada(); mostraCombates(); atualizaMira(); }
     }
+    tickNevoa(agora);
     if (tropas && partida) atualizaTropas(tropas, partida, regiao, agora / 1000);
     if (marcasP && partida) atualizaMarcasPercepcao(marcasP, partida, regiao);
     if (camada && camada.sujo && agora - ultimaCamada > 250) { ultimaCamada = agora; camada.atualiza(); }

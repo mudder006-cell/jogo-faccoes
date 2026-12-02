@@ -356,10 +356,11 @@ function malhasDosEdificios(reg) {
 /* Pinta um edifício com a cor da facção (mistura com a cor original) */
 /* cor final do prédio: cor original, puxada para a cor do dono, e escurecida pelo dano */
 function repinta(e) {
-  const d = e.dono;
-  pintaEdificio(e, d ? d.cor : 0xffffff, d && !d.governo ? .45 : 0, e.destruido ? .78 : (e.dano || 0) * .5);
-  if (e.destruido && !e._achatado) achata(e);
-  else if (!e.destruido && e._achatado) reergue(e);   // reconstruído pelos engenheiros (19.2)
+  const v = nevoaPredio(typeof nevoa === "undefined" ? null : nevoa, e), d = v.dono;   // 19.6: com névoa, pinta o último estado que o jogador viu
+  const dano = v.destruido ? .78 : v.dano * .5, extra = v.estado === "nunca" ? .5 : v.estado === "lembrado" ? .28 : 0;
+  pintaEdificio(e, d ? d.cor : 0xffffff, d && !d.governo ? .45 : 0, 1 - (1 - dano) * (1 - extra));
+  if (v.destruido && !e._achatado) achata(e);
+  else if (!v.destruido && e._achatado) reergue(e);   // reconstruído pelos engenheiros (19.2)
 }
 function reergue(e) {
   const L = e._lote; if (!L || !L.malha) return;

@@ -64,9 +64,10 @@ function visivelNoMapa(s, P) {
 
 function atualizaTropas(T, P, reg, agora) {
   let n = 0, na = 0;
+  const f = eu(), esc = nevoaOn(nevoa), aqui = (x, z) => !esc || nevoaVisivelPonto(nevoa, x, z);   // 19.6: névoa de guerra
   T.soldadoDe.length = 0;
   for (const s of P.soldados) {
-    if (n >= MAX_SOLDADOS || !visivelNoMapa(s, P)) continue;
+    if (n >= MAX_SOLDADOS || !visivelNoMapa(s, P) || (esc && !nevoaSoldadoVisivel(nevoa, s, f))) continue;
     const y = alturaEm(reg, s.x, s.z), rot = Math.atan2(Math.cos(s.rumo), Math.sin(s.rumo));
     T.M.makeRotationY(rot);
     if (s.vida === "ferido" || s.vida === "morto") { T.R.makeRotationX(-Math.PI / 2); T.M.multiply(T.R); }
@@ -78,7 +79,7 @@ function atualizaTropas(T, P, reg, agora) {
     T.soldadoDe[n] = s; n++;
   }
   for (const sq of P.esquadroes) {
-    if (na >= 400 || !ativos(sq).length) continue;
+    if (na >= 400 || !ativos(sq).length || (esc && !nevoaEsquadraoVisivel(nevoa, sq, f))) continue;
     const [cx, cz] = centroDoEsquadrao(sq);
     T.M.makeTranslation(cx, alturaEm(reg, cx, cz) + .3, cz);
     T.aneis.setMatrixAt(na, T.M); T.C.setHex(sq.combate ? 0xff5a3a : sq.faccao.cor); T.aneis.setColorAt(na, T.C); na++;
@@ -96,13 +97,14 @@ function atualizaTropas(T, P, reg, agora) {
     if (comCarga) T.vCarga.setMatrixAt(nc2++, T.M);
     nv++;
   };
-  for (const f of P.faccoes) for (const v of f.veiculos || []) { T.veiculoDe[nv] = v; poeVeiculo(v.x, v.z, v.rumo, v.nivel, v.estado === "abandonado" ? 0x8a8a84 : f.cor, !cargaVazia(v.carga)); }
-  for (const d of P.destrocos || []) poeVeiculo(d.x, d.z, d.rumo, d.nivel, 0x1e1e1c, false);
+  for (const fc of P.faccoes) for (const v of fc.veiculos || []) { if (fc !== f && !aqui(v.x, v.z)) continue; T.veiculoDe[nv] = v; poeVeiculo(v.x, v.z, v.rumo, v.nivel, v.estado === "abandonado" ? 0x8a8a84 : fc.cor, !cargaVazia(v.carga)); }
+  for (const d of P.destrocos || []) if (aqui(d.x, d.z)) poeVeiculo(d.x, d.z, d.rumo, d.nivel, 0x1e1e1c, false);
   T.vCorpo.count = nv; T.vCab.count = nv; T.vCarga.count = nc2;
   for (const m of [T.vCorpo, T.vCab, T.vCarga]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 
   // tiros novos da simulação
   for (const ef of P.efeitos) {
+    if (esc && !aqui(ef.ax, ef.az) && !aqui(ef.bx, ef.bz)) continue;   // tiro longe da vista: não aparece
     const ya = alturaEm(reg, ef.ax, ef.az) + 2, yb = alturaEm(reg, ef.bx, ef.bz) + (ef.tipo === "granada" ? .5 : 1.4);
     T.vivos.push({ ef, ya, yb, nasce: agora, vida: ef.tipo === "granada" ? .35 : .12 });
     if (ef.tipo === "granada") {
