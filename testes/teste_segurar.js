@@ -4,7 +4,7 @@ const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, HORA, ativos, batalhoesDe, esquadroesDe, ordenaBatalhao,
   recrutaMercenario, declaraGuerra, compra, novoEsquadrao, centroDoEsquadrao, zonaDe, TIPOS_CHAVE, MANDATO, tarefaDoEsquadrao, foraDaColeira, vaiAtacarEsquadrao, pensaMissao, cumpreOrdem,
-  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, recrutaMiliciaManual, podeRecrutarMilicia, pedeComando, pedeFuncao, pedeTransferencia, convencePrisioneiro, forcaDaFaccao, soldadosProntos, candidatosACmd, MILICIA, GUARDA_BASE, postosDeMilicia, totalMilicia, pedidoDeMilicia, recrutaMilicia, esperaMilicia, salarioDe, contas, RECRUTA, soldadosDaGuarda, guardaPedida, mandaParaGuarda, passaSoldado, tomadaPermitida, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
+  novoVeiculo, atribuiVeiculo, posicionaNoLugar, cargaDe, tomaEdificio, ordenaPredio, pontosTomados, entradaDe, avisa, estadoDoEsquadraoTexto: null, MUNICAO_DA, forca, precisaRecarregar, pertoDeBase, importanciaDe, podeTomar, soltaMandato, lugaresDoEsquadrao, completaNaBase, ataqueConjunto, trocaOrdens, MAX_ORDENS, pontoAmeacado, GOV, recrutaMiliciaManual, podeRecrutarMilicia, pedeComando, pedeFuncao, pedeTransferencia, convencePrisioneiro, forcaDaFaccao, soldadosProntos, candidatosACmd, MILICIA, GUARDA_BASE, postosDeMilicia, totalMilicia, pedidoDeMilicia, recrutaMilicia, esperaMilicia, salarioDe, contas, RECRUTA, soldadosDaGuarda, guardaPedida, mandaParaGuarda, passaSoldado, tomadaPermitida, semTomarFora, varredura, pedeAjuda, aCaminhoDaGuarda, soldadosDe, daGuarda, guardaDaBase, IA, tetoDeGuarnicao, voltaAoPosto, CONTRA, contraAtaqueGoverno, esquadraoDaGuarda, completaGuardas, basesDe, aplicaNaBase, juntaReforcos, BATALHAO, recrutaMercenario: recrutaMercenario, moveSoldado, ordenaBatalhao: ordenaBatalhao };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -359,6 +359,21 @@ console.log('== 10ª rodada: regra única de recrutar sozinha, botão do jogador
   const rival = P.faccoes.find(f => !f.jogador && !f.governo); const p = m; p.faccao = rival; p.vida = 'rendido'; rival.prisioneiros = rival.prisioneiros || []; eu.prisioneiros = eu.prisioneiros || []; eu.prisioneiros.push(p);
   eu.recursos.influencia = 1000; p.atr.disciplina = 0; p.recusou = -20; let tentou = false; for (let i = 0; i < 20 && p.milicia; i++) { G.convencePrisioneiro(P, eu, p); }
   confere('prisioneiro (ex-miliciano) convertido deixa de ser miliciano e de ter salário de milícia', !p.milicia && !p.salario);
+}
+
+console.log('== 11ª rodada: a reação rápida do governo só sai quando atacado');
+{
+  const { reg, P, eu, base, b } = novaPartida(semente, 4);
+  const gov = P.governo, pt = reg.edificios.find(e => e.dono === gov && G.TIPOS_CHAVE.includes(e.tipo)), pontos = [pt];
+  const q = G.novoEsquadrao(P, eu, null, ['lider', 'fuzileiro', 'fuzileiro'], { nome: 'Passando', x: pt.x + 100, z: pt.z });
+  q.estado = 'andando'; q.combate = false; q.alvo = null; q.sub = null; q.ordem = { tipo: 'avancar', destino: [pt.x + 400, pt.z], visitados: new Set() };
+  const [x, z] = G.centroDoEsquadrao(q);
+  confere('esquadrão que só passa a 100 m do ponto do governo não dispara a reação', G.pontoAmeacado(P, gov, pontos, q, x, z) === null);
+  q.x = pt.x + 400; q.z = pt.z; q.ordem.alvo = pt;
+  confere('ordem de ataque ao ponto mas ainda longe (400 m): não dispara', G.pontoAmeacado(P, gov, pontos, q, pt.x + 400, pt.z) === null);
+  q.ordem.alvo = pt; confere('ordem de ataque ao ponto e já perto (< 150 m): dispara', G.pontoAmeacado(P, gov, pontos, q, pt.x + 100, pt.z) === pt);
+  q.ordem.alvo = null; q.combate = true; confere('inimigo em combate a menos de 150 m do ponto: dispara', G.pontoAmeacado(P, gov, pontos, q, pt.x + 100, pt.z) === pt);
+  q.combate = false; q.guarda = pt; confere('inimigo dentro do prédio do governo: dispara', G.pontoAmeacado(P, gov, pontos, q, pt.x, pt.z) === pt);
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

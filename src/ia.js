@@ -168,7 +168,7 @@ function trocaOrdens(P, b, novas) {
 }
 
 /* ---------- governo antigo: batalhões por região, rondas e reação rápida ---------- */
-const GOV = { reacao: 320, volta: 380, rondaEspera: [15, 30], pensa: 10, maxReagindo: 3,
+const GOV = { ataque: 150, combate: 150, reacao: 320, volta: 380, rondaEspera: [15, 30], pensa: 10, maxReagindo: 3,
   // 19.3 (provisório): enfraquece depois de 4 h, soltando 1,5% dos prédios iniciais por hora (primeiro os bairros entre as facções; a cidade velha e os prédios de força ficam) e cortando 1 soldado de cada guarnição de fora do centro a cada 6 h (mínimo 3); a cidade velha e os prédios de força mantêm a guarnição inteira
   // o ritmo cai pela metade a cada 36 h e o governo nunca solta abaixo de 30% dos prédios iniciais (abaixo disso só perde por conquista)
   enfraquece: { inicio: 4, taxa: .015, cortaCada: 6, minimo: 3, meiaVida: 36, piso: .3 },
@@ -262,6 +262,23 @@ function batalhoesDoGoverno(P) {
   }
 }
 const NOME_TIPO_ZONA_GOV = { velha: "Cidade Velha", bairro: "Bairros", vila: "Vilas", rural: "Campo" };
+/* 19.5 (Renan): a reação rápida do governo só sai quando (a) um prédio do batalhão está sendo atacado ou tomado: inimigo dentro dele, ou com ordem de ataque a ele a menos de GOV.ataque (150 m), ou em combate a menos de GOV.combate (150 m) dele;
+   ou (b) um esquadrão do governo do batalhão está em combate e o inimigo em combate está a menos de GOV.combate dele. Passar perto não dispara. Devolve o ponto ameaçado (ou null). */
+function pontoAmeacado(P, gov, pontos, q, x, z) {
+  const alvo = q.alvo || q.sub || (q.ordem && q.ordem.alvo);
+  let achou = null, md = Infinity;
+  for (const p of pontos) {
+    const d = Math.hypot(p.x - x, p.z - z);
+    if ((q.guarda === p) || (alvo === p && d < GOV.ataque) || (q.combate && d < GOV.combate)) { if (d < md) { md = d; achou = p; } }
+  }
+  if (achou || !q.combate) return achou;
+  for (const s of P.esquadroes) {   // (b) esquadrão do governo desta região em combate perto do inimigo
+    if (s.faccao !== gov || !s.combate || !ativos(s).length) continue;
+    const [sx, sz] = centroDoEsquadrao(s); if (Math.hypot(sx - x, sz - z) >= GOV.combate) continue;
+    for (const p of pontos) { const d = Math.hypot(p.x - sx, p.z - sz); if (d < md) { md = d; achou = p; } }
+  }
+  return achou;
+}
 function governoComanda(P) {
   const gov = P.governo; if (!gov) return;
   if (P.tempo < (P.proximoGov || 0)) return; P.proximoGov = P.tempo + GOV.pensa;
@@ -271,10 +288,9 @@ function governoComanda(P) {
     // inimigos chegando perto de um ponto do governo
     const ameacas = [];
     for (const q of P.esquadroes) {
-      if (q.faccao === gov || !ativos(q).length || (q.guarda && !q.combate)) continue;
+      if (q.faccao === gov || !ativos(q).length || (q.guarda && !q.combate && q.guarda.dono !== gov)) continue;   // parado em prédio que não é do governo não ameaça
       const [x, z] = centroDoEsquadrao(q);
-      const raio = GOV.reacao * (q.faccao.alvoDoGoverno ? GOV.alvo.reacaoVezes : 1);   // 19.3: a facção grande é vista de mais longe
-      const e = pontos.find(p => Math.hypot(p.x - x, p.z - z) < raio); if (e) ameacas.push({ q, e });
+      const e = pontoAmeacado(P, gov, pontos, q, x, z); if (e) ameacas.push({ q, e });   // 19.5 (Renan): só reage a ataque, não a quem passa perto
     }
     // reação rápida: a guarnição mais perto (que não seja do centro) sai e depois volta ao posto
     let reagindo = P.esquadroes.filter(q => q.faccao === gov && q.posto && ativos(q).length).length;
