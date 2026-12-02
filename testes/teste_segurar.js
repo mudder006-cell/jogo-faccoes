@@ -375,17 +375,39 @@ console.log('== 11ª/12ª rodada: a reação rápida do governo só sai quando a
   confere('ordem de ataque ao ponto e já perto (< 150 m): dispara', amea(q, pt.x + 100, pt.z) === pt);
   q.ordem.alvo = null; q.combate = true;
   confere('combate entre outras facções perto do ponto (sem soldado do governo): não dispara', amea(q, pt.x + 100, pt.z, []) === null);
-  const combGov = [{ b: B1, x: pt.x + 120, z: pt.z }];
+  const combGov = [{ b: B1, x: pt.x + 120, z: pt.z }]; q.combateCom = new Set([gov]);
   confere('combate com esquadrão do governo do batalhão perto e ponto a menos de 150 m: dispara', pontos.includes(amea(q, pt.x + 100, pt.z, combGov)));
   const lx = pt.x + 3000, lz = pt.z; confere('o mesmo combate longe de qualquer ponto (a mais de 150 m): não dispara', amea(q, lx, lz, [{ b: B1, x: lx, z: lz }]) === null);
   if (B2) confere('combate de um batalhão não dispara reação de outro', G.pontoAmeacado(P, gov, B2, B2.pontos.filter(e => e.dono === gov), q, pt.x + 100, pt.z, combGov) === null);
   q.combate = false; q.guarda = pt; confere('inimigo dentro do prédio do governo: dispara', amea(q, pt.x, pt.z) === pt);
-  // batalhão sem ponto: o esquadrão com posto dele não fica parado para sempre
-  const s = G.novoEsquadrao(P, gov, null, ['lider', 'fuzileiro', 'fuzileiro', 'fuzileiro'], { nome: 'Reagiu', x: pt.x, z: pt.z });
-  s.guarda = null; s.estado = 'parado'; s.combate = false; s.posto = pt; s.contra = false;
-  for (const e of B1.pontos) e.dono = eu;   // o batalhão perdeu todos os pontos
-  P.proximoGov = 0; G.governoComanda(P);
-  confere('batalhão sem ponto: o esquadrão com posto dele vira guarnição do ponto do governo mais perto', s.posto === null && (s.estado === 'andando' || s.guarda));
+  confere('combate só conta se o inimigo luta contra o governo (combateCom)', (() => { q.combate = true; q.combateCom = new Set([eu]); q.guarda = null; const r1 = amea(q, pt.x + 100, pt.z, combGov); q.combateCom = new Set([gov]); const r2 = amea(q, pt.x + 100, pt.z, combGov); return r1 === null && pontos.includes(r2); })());
+  q.combate = false;
+}
+{
+  // posto caiu / realocação / limite de distância / sem empilhar / outro batalhão volta ao seu posto
+  const mk = () => { const { reg, P, eu } = novaPartida(semente, 4); const gov = P.governo; G.batalhoesDoGoverno(P); for (const q of P.esquadroes) if (q.faccao === gov) q.guarda = null; return { reg, P, eu, gov }; };
+  const livres = (P, gov) => P.reg.edificios.filter(e => e.dono === gov && G.TIPOS_CHAVE.includes(e.tipo) && !['cidadela', 'governo'].includes(e.tipo) && P.govBats.some(o => o.pontos.includes(e)));
+  const par = (P, gov) => { const l = livres(P, gov); for (const a of l) { const c = l.filter(x => x !== a && Math.hypot(x.x - a.x, x.z - a.z) < 500); if (c.length) return [a, c[0]]; } return null; };
+  const novoSq = (P, gov, e, posto, B) => { const s = G.novoEsquadrao(P, gov, null, ['lider', 'fuzileiro', 'fuzileiro', 'fuzileiro'], { nome: 'Reagiu', x: e.x, z: e.z }); s.guarda = null; s.estado = 'parado'; s.combate = false; s.posto = posto; s.contra = false; return s; };
+  const roda1 = P => { P.proximoGov = 0; G.governoComanda(P); };
+  { const { reg, P, eu, gov } = mk(), pr = par(P, gov);
+    if (!pr) confere('(sem par de pontos do governo a menos de 500 m nesta semente; ignorado)', true);
+    else { const [p1, p2] = pr, B = P.govBats.find(o => o.pontos.includes(p1)); const s = novoSq(P, gov, p1, p1, B); p1.dono = eu; roda1(P);
+      confere('posto caiu: o esquadrão vai guarnecer outro ponto do governo livre a até 600 m', s.posto === null && s.estado === 'andando' && s.ordem.alvo && s.ordem.alvo.dono === gov && Math.hypot(s.ordem.alvo.x - p1.x, s.ordem.alvo.z - p1.z) <= G.GOV.realocaRaio, s.ordem.alvo && s.ordem.alvo.tipo); } }
+  { const { reg, P, eu, gov } = mk(), pr = par(P, gov);
+    if (pr) { const [p1, p2] = pr, B = P.govBats.find(o => o.pontos.includes(p1)); const ocupante = novoSq(P, gov, p2, null, B); ocupante.guarda = p2; ocupante.estado = 'guarnição';
+      for (const e of livres(P, gov)) if (e !== p1 && e !== p2) { const o = novoSq(P, gov, e, null, B); o.guarda = e; o.estado = 'guarnição'; }   // todos os outros pontos cheios
+      const s = novoSq(P, gov, p1, p1, B); p1.dono = eu; roda1(P);
+      confere('realocação para ponto cheio: não empilha (sem ponto livre, o esquadrão é dispensado)', G.ativos(s).length === 0 && s.posto === null, G.ativos(s).length); } }
+  { const { reg, P, eu, gov } = mk(), pr = par(P, gov);
+    if (pr) { const [p1] = pr, B = P.govBats.find(o => o.pontos.includes(p1)); const s = novoSq(P, gov, p1, p1, B); s.x = p1.x + 9000; s.z = p1.z; p1.dono = eu; roda1(P);
+      confere('realocação distante (> 600 m de qualquer ponto): o esquadrão é dispensado', G.ativos(s).length === 0); } }
+  { const { reg, P, eu, gov } = mk(), pr = par(P, gov);
+    if (pr) { const [p1] = pr, B = P.govBats.find(o => o.pontos.includes(p1)); const s = novoSq(P, gov, p1, 'ronda', B); B.ronda = { sq: s, i: 0, espera: 0 }; for (const e of B.pontos) e.dono = eu; roda1(P);
+      confere('ronda realocada: o batalhão antigo fica sem ronda', B.ronda === null); } }
+  { const { reg, P, eu, gov } = mk(); const bs = P.govBats.filter(o => o.pontos.some(e => e.dono === gov));
+    if (bs.length >= 2) { const [B1, B2] = bs, e2 = B2.pontos.find(e => e.dono === gov); const s2 = novoSq(P, gov, e2, e2, B2); s2.x = e2.x + 200; s2.z = e2.z; roda1(P);
+      confere('esquadrão de outro batalhão volta ao seu posto (só o seu batalhão mexe nele)', s2.posto === null && s2.ordem && s2.ordem.alvo === e2); } }
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

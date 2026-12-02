@@ -16,7 +16,7 @@ function entraEmCombate(P, sq) {
   avisa(P, "combate", { sq });
 }
 function saiDoCombate(P, sq) {
-  sq.combate = false; sq.conhecidos.clear(); sq.pediuAjuda = false;
+  sq.combate = false; sq.combateCom = null; sq.conhecidos.clear(); sq.pediuAjuda = false;
   const vivos = ativos(sq);
   const lutou = (sq.tirosNoCombate || 0) > 0 || sq.perdasNoCombate > 0;   // só conta se houve troca de tiros
   for (const s of vivos) {
@@ -366,6 +366,7 @@ function rende(P, s, captor) {
 /* ---------- o esquadrão em combate ---------- */
 function combateDoEsquadrao(P, sq, dt) {
   const inimigos = inimigosPerto(P, sq);
+  sq.combateCom = new Set(inimigos.map(s => s.faccao));   // 19.5: contra quem está lutando (a reação do governo só vem se for contra ele)
   if (P.tempo >= sq.proximoPlano) planoDoLider(P, sq);
   sq.semContato += dt;
   for (const s of ativos(sq)) {
