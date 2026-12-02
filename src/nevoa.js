@@ -120,5 +120,5 @@ function nevoaDonoDaZona(N, zn) {
   for (const k of zn.chaves) { const m = N.mem.get(k); if (!m || m.dono !== m0.dono) return null; }
   return m0.dono;
 }
-/* algum ponto importante da zona está à vista agora? */
-const nevoaZonaVisivel = (N, zn) => !nevoaOn(N) || zn.chaves.some(k => N.agora[nevoaCel(N, k.x, k.z)] === 1) || (!!N.f && zn.dono === N.f);
+/* todos os pontos importantes da zona estão à vista agora (ou a zona é do jogador)? */
+const nevoaZonaVisivel = (N, zn) => !nevoaOn(N) || (zn.chaves.length > 0 && zn.chaves.every(k => N.agora[nevoaCel(N, k.x, k.z)] === 1)) || (!!N.f && zn.dono === N.f);

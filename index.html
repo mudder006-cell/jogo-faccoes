@@ -7108,8 +7108,8 @@ function nevoaDonoDaZona(N, zn) {
   for (const k of zn.chaves) { const m = N.mem.get(k); if (!m || m.dono !== m0.dono) return null; }
   return m0.dono;
 }
-/* algum ponto importante da zona está à vista agora? */
-const nevoaZonaVisivel = (N, zn) => !nevoaOn(N) || zn.chaves.some(k => N.agora[nevoaCel(N, k.x, k.z)] === 1) || (!!N.f && zn.dono === N.f);
+/* todos os pontos importantes da zona estão à vista agora (ou a zona é do jogador)? */
+const nevoaZonaVisivel = (N, zn) => !nevoaOn(N) || (zn.chaves.length > 0 && zn.chaves.every(k => N.agora[nevoaCel(N, k.x, k.z)] === 1)) || (!!N.f && zn.dono === N.f);
 
 "use strict";
 /* ============================================================
@@ -8592,7 +8592,7 @@ function ordemNoPonto(x, z, e) {
     aviso(dn.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
   }
   const zn = e ? e.zona : zonaDe(partida.reg, x, z); if (!zn) return;
-  ordenaBatalhao(partida, b, zn.dono === b.faccao ? "proteger" : "tomar", zn);
+  ordenaBatalhao(partida, b, nevoaDonoDaZona(nevoa, zn) === b.faccao ? "proteger" : "tomar", zn);   // 19.6: pelo dono que o jogador sabe
   marcaDestino(zn.x, zn.z); atualizaSelecao();
 }
 function ordemLinha() { aviso("Agora as ordens são por área: clique com o botão direito num bairro", "info", "info"); }
@@ -9226,7 +9226,12 @@ function janelaFaccoes(p) {
     const est = o.governo ? "guerra" : estadoEntre(partida, f, o);
     const e = cria("span", "est " + est); e.appendChild(ico(ESTADOS[est].icone)); e.appendChild(cria("span", null, o.eliminada ? "Eliminada" : o.governo ? "Em guerra com todos" : ESTADOS[est].n)); cab.appendChild(e);
     cab.appendChild(cria("span", "dip-num", r.predios + " prédios · " + r.ativos + " soldados"));
-    if (o.base && !o.eliminada) cab.appendChild(botao("my_location", null, "mini", () => vaiPara(o.base.x, o.base.z, 260), "Ir até o QG"));
+    if (o.base && !o.eliminada) {   // 19.6: só leva ao QG que o jogador já viu
+      const visto = nevoaPredio(nevoa, o.base).estado !== "nunca";
+      const bq = botao("my_location", null, "mini", () => { if (visto) vaiPara(o.base.x, o.base.z, 260); }, visto ? "Ir até o QG" : "QG não localizado");
+      if (!visto) { bq.disabled = true; bq.style.opacity = .4; }
+      cab.appendChild(bq);
+    }
     c.appendChild(cab);
     if (!o.governo && !o.eliminada) {
       const rv = rel(partida, f, o);

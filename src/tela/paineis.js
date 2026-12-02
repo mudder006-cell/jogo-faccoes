@@ -278,7 +278,7 @@ function ordemNoPonto(x, z, e) {
     aviso(dn.nome + " não está em guerra com você: use Segurar frente ou declare guerra na Diplomacia", "handshake", "info"); return;
   }
   const zn = e ? e.zona : zonaDe(partida.reg, x, z); if (!zn) return;
-  ordenaBatalhao(partida, b, zn.dono === b.faccao ? "proteger" : "tomar", zn);
+  ordenaBatalhao(partida, b, nevoaDonoDaZona(nevoa, zn) === b.faccao ? "proteger" : "tomar", zn);   // 19.6: pelo dono que o jogador sabe
   marcaDestino(zn.x, zn.z); atualizaSelecao();
 }
 function ordemLinha() { aviso("Agora as ordens são por área: clique com o botão direito num bairro", "info", "info"); }

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const src = require('./arquivos.js').map(f => fs.readFileSync(__dirname + '/../src/' + f + '.js', 'utf8')).join('\n');
 const G = new Function(src + `return { geraRegiao, criaPartida, criaFaccao, fundaFaccao, escolhaRival, podeComecar, passoDaPartida, ativos, tomaEdificio, centroDoEsquadrao,
-  NEVOA, criaNevoa, atualizaNevoa, nevoaOn, nevoaCel, nevoaVisivelPonto, nevoaSoldadoVisivel, nevoaEsquadraoVisivel, nevoaPredio, nevoaDonoDaZona, raioDoPredio, visaoDoSoldado, MUNDO, METADE };`)();
+  NEVOA, criaNevoa, atualizaNevoa, nevoaOn, nevoaCel, nevoaVisivelPonto, nevoaSoldadoVisivel, nevoaEsquadraoVisivel, nevoaPredio, nevoaDonoDaZona, nevoaZonaVisivel, raioDoPredio, visaoDoSoldado, MUNDO, METADE };`)();
 const semente = process.argv[2] || 'B2';
 let falhas = 0;
 const confere = (nome, ok, detalhe) => { console.log((ok ? '  ok    ' : '  FALHOU ') + nome + (detalhe ? '  [' + detalhe + ']' : '')); if (!ok) falhas++; };
@@ -118,6 +118,24 @@ console.log('== Névoa: alcances de visão');
   const vs = G.visaoDoSoldado(sold);
   confere('soldado vê o alcance de percepção (160 + 1,2 x reação)', ve(lugar.x + vs - 30, lugar.z) || Math.abs(lugar.x + vs - 30) > mundo, 'alcance ' + Math.round(vs) + ' m');
   confere('soldado não vê além do alcance + célula', !ve(Math.max(-mundo, Math.min(mundo, lugar.x - vs - 40)), lugar.z) || lugar.x - vs - 40 < -mundo);
+}
+
+console.log('== Névoa: zona (aviso e dono conhecido)');
+{
+  const { reg, P, eu, base, gov, N } = nova();
+  const meu = P.soldados.find(s => s.faccao === eu && s.vida === 'ok');
+  const zn = reg.zonas.find(z => z.chaves.length > 1 && z.dono === gov && Math.hypot(z.x - base.x, z.z - base.z) > 900);
+  const [k0, ...resto] = zn.chaves;
+  mov(meu, k0.x, k0.z); G.atualizaNevoa(N, P, eu);
+  const vistos = zn.chaves.filter(k => G.nevoaPredio(N, k).estado === 'agora').length;
+  confere('só alguns pontos da zona à vista: sem aviso de controle total', vistos < zn.chaves.length ? !G.nevoaZonaVisivel(N, zn) : true, vistos + '/' + zn.chaves.length);
+  for (const k of resto) { mov(meu, k.x, k.z); G.atualizaNevoa(N, P, eu); }
+  confere('dono conhecido da zona: sem ter visto todos os pontos ao mesmo tempo, mas todos lembrados = governo', G.nevoaDonoDaZona(N, zn) === gov);
+  const outro = P.faccoes.find(f => !f.jogador && !f.governo);
+  for (const k of zn.chaves) k.dono = outro; zn.dono = outro; mov(meu, base.x, base.z); G.atualizaNevoa(N, P, eu);
+  confere('zona muda de dono longe da vista: o dono conhecido segue sendo o governo (ordem tomar/proteger usa isto)', G.nevoaDonoDaZona(N, zn) === gov && zn.dono !== gov);
+  const q = P.faccoes.find(f => !f.jogador && !f.governo && f.base && f.base !== base);
+  confere('QG de rival nunca visto: estado "nunca" (botão Ir até o QG desabilitado)', G.nevoaPredio(N, q.base).estado === 'nunca');
 }
 console.log(falhas ? '\n' + falhas + ' FALHA(S)' : '\nTodos os testes passaram');
 process.exit(falhas ? 1 : 0);

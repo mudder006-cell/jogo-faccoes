@@ -418,7 +418,12 @@ function janelaFaccoes(p) {
     const est = o.governo ? "guerra" : estadoEntre(partida, f, o);
     const e = cria("span", "est " + est); e.appendChild(ico(ESTADOS[est].icone)); e.appendChild(cria("span", null, o.eliminada ? "Eliminada" : o.governo ? "Em guerra com todos" : ESTADOS[est].n)); cab.appendChild(e);
     cab.appendChild(cria("span", "dip-num", r.predios + " prédios · " + r.ativos + " soldados"));
-    if (o.base && !o.eliminada) cab.appendChild(botao("my_location", null, "mini", () => vaiPara(o.base.x, o.base.z, 260), "Ir até o QG"));
+    if (o.base && !o.eliminada) {   // 19.6: só leva ao QG que o jogador já viu
+      const visto = nevoaPredio(nevoa, o.base).estado !== "nunca";
+      const bq = botao("my_location", null, "mini", () => { if (visto) vaiPara(o.base.x, o.base.z, 260); }, visto ? "Ir até o QG" : "QG não localizado");
+      if (!visto) { bq.disabled = true; bq.style.opacity = .4; }
+      cab.appendChild(bq);
+    }
     c.appendChild(cab);
     if (!o.governo && !o.eliminada) {
       const rv = rel(partida, f, o);
