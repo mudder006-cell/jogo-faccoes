@@ -20,9 +20,9 @@ const VEL_CORRER := 4.2
 const VEL_MARCHA := 2.6
 const VEL_FERIDO := 1.2
 const VEL_AGACHADO := 1.8
-const VISAO := 75.0            # alcance de visão (m)
+const VISAO := 160.0           # alcance de visão (m)
 const CONE_VISAO := 0.0        # cos do meio-ângulo (0 = 180 graus de frente)
-const AUDICAO := 100.0
+const AUDICAO := 220.0
 const SUP_DECAI := 0.12        # supressão perdida por segundo
 const SUP_TIRO := 0.12         # supressão por tiro que passa perto
 const SUP_AGACHA := 0.35
@@ -60,7 +60,7 @@ const RAIO_SUPRESSAO := 3.5
 const LANCE_DIST := 20.0       # distância de um lance (m)
 const LANCE_TIMEOUT := 16.0
 const DIST_POSTO_MIN := 22.0   # posição de tiro ao prender: distância do alvo
-const DIST_POSTO_MAX := 58.0
+const DIST_POSTO_MAX := 90.0
 const RECUA_BAIXAS := 0.5      # recua se perdeu essa fração do esquadrão
 const RECUA_SUPRIMIDOS := 0.6
 const RECUO_TEMPO := 25.0
@@ -116,3 +116,7 @@ const RES_RPG := 120.0         # explosivos gastam resistência de uma vez
 const RES_GRANADA := 25.0
 const RAIO_BURACO_RPG := 3.0
 const RAIO_BURACO_GRANADA := 2.2
+
+# --- altura (passo 3) ---
+const TEMPO_ANDAR := 2.5       # s para subir um andar até a janela do posto
+const BONUS_ANDAR := 5.0       # pontos de preferência por andar ao escolher posto de tiro

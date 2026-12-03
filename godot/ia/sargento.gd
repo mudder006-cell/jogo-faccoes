@@ -25,6 +25,7 @@ static func passo(m, e) -> void:
 	if m.t < e.recuo_ate:
 		e.texto = "recuando para a cobertura (muitas baixas ou fogo pesado)"
 		return
+	_troca_cobertura(m, e, vivos)
 	match tipo:
 		"mover": _mover(m, e, vivos)
 		"prender": _prender(m, e, vivos)
@@ -66,6 +67,29 @@ static func _ponto_supressao(m, e, vivos: Array):
 		var r = e.ruidos[e.ruidos.size() - 1]
 		if m.t - r.t < 6.0: melhor = r.pos
 	return melhor
+
+# a cobertura de quem está sob fogo está acabando (resistência baixa ou buraco)? troca de posição
+static func _troca_cobertura(m, e, vivos: Array) -> void:
+	for s in vivos:
+		if s.movendo or s.ferido or s.cp < 0 or s.ordem.get("tipo", "") == "ir": continue
+		if m.t - s.tiro_de_t > 5.0: continue
+		var cp0: Dictionary = m.mapa.covers[s.cp]
+		if cp0.get("valido", true) and m.mapa.res_frac_cover(s.cp) >= 0.25: continue
+		var ame = s.tiro_de
+		var melhor := -1
+		var ms := 1e9
+		for i in m.mapa.covers_perto(s.pos, 14.0):
+			if i == s.cp: continue
+			var cp: Dictionary = m.mapa.covers[i]
+			if cp.tipo == "parede" or m.mapa.res_frac_cover(i) < 0.5: continue
+			if not m.mapa.protege(cp, (ame - cp.pos).normalized()): continue
+			var d: float = cp.pos.distance_to(s.pos)
+			if d < ms: ms = d; melhor = i
+		if melhor >= 0:
+			e.postos[s.id] = melhor
+			if e.postos_base.has(s.id): e.postos_base[s.id] = melhor
+			SIA.ir_para(m, s, m.mapa.covers[melhor].pos, true, melhor)
+			m.ev({"t": "texto", "msg": "%s troca de cobertura: a dele está acabando." % s.nome})
 
 static func _alerta(m, e) -> bool:
 	if e.sob_fogo > 0.2: return true
@@ -121,7 +145,7 @@ static func _cobertura_perto(m, e, f: Vector2, ameaca):
 		if e.tomadas.has(i): continue
 		var cp: Dictionary = m.mapa.covers[i]
 		if cp.tipo == "parede": continue
-		var sc: float = cp.pos.distance_to(f)
+		var sc: float = cp.pos.distance_to(f) + (8.0 if m.mapa.res_frac_cover(i) < 0.4 else 0.0)
 		if ameaca != null and not m.mapa.protege(cp, (ameaca - cp.pos).normalized()): sc += 12.0
 		if sc < ms: ms = sc; melhor = i
 	if melhor >= 0:
@@ -300,14 +324,16 @@ static func _calcula_postos(m, e, vivos: Array, alvo: Vector2) -> void:
 	var lista: Array = []
 	for faixa in [[K.DIST_POSTO_MIN, K.DIST_POSTO_MAX], [12.0, 80.0]]:
 		lista = []
-		for i in m.mapa.covers_perto(alvo, faixa[1]):
+		for i in m.mapa.covers_perto(alvo, faixa[1], true):
 			var cp: Dictionary = m.mapa.covers[i]
 			if cp.tipo == "parede": continue
 			var d: float = cp.pos.distance_to(alvo)
 			if d < faixa[0]: continue
 			if not m.mapa.protege(cp, (alvo - cp.pos).normalized()): continue
-			if m.mapa.vista(cp.pos, alvo) == 2: continue
-			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - 38.0) * 0.6 + m.rng.randf() * 3.0
+			var andar: int = cp.get("andar", 0)
+			# o posto tem de enxergar o alvo (raio 3D, do olho no andar da janela até o peito do alvo)
+			if m.mapa.raio3(cp.pos, andar * m.mapa.PE + K.OLHO_DE_PE, alvo, 1.0) < 1.0: continue
+			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - 45.0) * 0.5 + m.rng.randf() * 3.0 - K.BONUS_ANDAR * andar - 3.0 * m.mapa.res_frac_cover(i)
 			lista.append([sc, i])
 		if lista.size() >= vivos.size(): break
 	lista.sort_custom(func(a, b): return a[0] < b[0])

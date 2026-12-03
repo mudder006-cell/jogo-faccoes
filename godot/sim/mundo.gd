@@ -141,6 +141,7 @@ func _posta_defensores(e, quarteirao: int, reserva: bool) -> void:
 			usados.append(escolhido)
 			s.pos = mapa.covers[escolhido].pos
 			s.cp = escolhido
+			s.andar = mapa.covers[escolhido].get("andar", 0)
 			e.postos[s.id] = escolhido
 		else:
 			s.pos = mapa.centro_quarteirao(quarteirao)

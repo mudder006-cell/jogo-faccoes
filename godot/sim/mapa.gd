@@ -322,7 +322,8 @@ func _gera_covers() -> void:
 				if not dentro(d): continue
 				var td := tipo[d.y * n + d.x]
 				if t0 == PISO and td == JANELA:
-					achados.append({"c": c, "pos": centro(c), "dir": Vector2(v), "tipo": "janela"})
+					for k in range(maxi(1, andares_cel[y * n + x])):
+						achados.append({"c": c, "pos": centro(c), "dir": Vector2(v), "tipo": "janela", "andar": k})
 				elif t0 != PISO and (td == MURO or td == CARRO or td == ENTULHO):
 					achados.append({"c": c, "pos": centro(c), "dir": Vector2(v), "tipo": "baixa"})
 				elif t0 != PISO and td == PAREDE:
@@ -338,7 +339,7 @@ func _gera_covers() -> void:
 			cover_em[y * n + x] = lista
 
 # coberturas num raio (m) em volta de p
-func covers_perto(p: Vector2, raio: float) -> Array:
+func covers_perto(p: Vector2, raio: float, altos: bool = false) -> Array:
 	var r: Array = []
 	var b0 := Vector2i(int((p.x - raio) / 10.0), int((p.y - raio) / 10.0))
 	var b1 := Vector2i(int((p.x + raio) / 10.0), int((p.y + raio) / 10.0))
@@ -347,7 +348,7 @@ func covers_perto(p: Vector2, raio: float) -> Array:
 			var l = cover_bucket.get(Vector2i(bx, by))
 			if l == null: continue
 			for i in l:
-				if covers[i].pos.distance_to(p) <= raio and covers[i].get("valido", true):
+				if covers[i].pos.distance_to(p) <= raio and covers[i].get("valido", true) and (altos or covers[i].get("andar", 0) == 0):
 					r.append(i)
 	return r
 

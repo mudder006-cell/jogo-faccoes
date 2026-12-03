@@ -113,6 +113,7 @@ static func _procura_abrigo(m, s) -> void:
 		if not m.mapa.protege(cp, d.normalized()): continue
 		var sc: float = cp.pos.distance_to(s.pos)
 		if cp.tipo == "parede": sc += 3.0
+		if m.mapa.res_frac_cover(i) < 0.3: sc += 6.0
 		sc += m.rng.randf() * 1.5
 		if sc < ms: ms = sc; melhor = i
 	if melhor >= 0:
@@ -122,6 +123,8 @@ static func _procura_abrigo(m, s) -> void:
 
 # ---------- movimento ----------
 static func ir_para(m, s, destino: Vector2, correr: bool, cp: int = -1, atira_andando: bool = false, assalto: bool = false) -> void:
+	s.andar = 0          # sai do posto alto (a escada é abstrata)
+	s.sobe_t = -1.0
 	var cam: Array = m.mapa.caminho(s.pos, destino)
 	if cam.size() > 0: cam.remove_at(0)
 	s.caminho = cam
@@ -158,6 +161,15 @@ static func _anda(m, s, dt: float) -> void:
 	if s.caminho.is_empty():
 		var cp: int = s.ordem.get("cp", -1)
 		var dest: Vector2 = s.ordem.get("pos", s.pos)
+		var alvo_andar: int = m.mapa.covers[cp].get("andar", 0) if cp >= 0 else 0
+		if alvo_andar > 0:
+			# sobe a escada até a janela do posto
+			if s.sobe_t < 0.0: s.sobe_t = K.TEMPO_ANDAR * alvo_andar
+			s.sobe_t -= dt
+			s.movendo = false
+			if s.sobe_t > 0.0: return
+			s.andar = alvo_andar
+			s.sobe_t = -1.0
 		s.ordem = {"tipo": "manter", "pos": dest, "cp": cp}
 		s.cp = cp
 		s.movendo = false
