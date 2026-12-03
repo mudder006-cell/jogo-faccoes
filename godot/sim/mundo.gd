@@ -282,21 +282,25 @@ func dispara(s, a, ponto: Vector2) -> void:
 		var d = s.pos.distance_to(a.pos)
 		fim_tiro = a.pos
 		s.dir = (a.pos - s.pos).normalized()
-		for r in rajada:
-			var p := prob_acerto(s, a, d)
-			if not a.vivo: break
-			if rng.randf() < p:
-				acertou = true
-				_dano(a, s, arma)
-			else:
-				_suprime(a, K.SUP_TIRO * (1.0 if rajada == 1 else 0.4), s.pos)
-		# quem está perto do alvo também sente
-		for e in soldados:
-			if e.vivo and e.lado != s.lado and e != a and e.pos.distance_squared_to(a.pos) < 16.0:
-				_suprime(e, K.SUP_TIRO * 0.5, s.pos)
-		# o tiro bate numa parede?
+		# 1) onde a bala para? Se bate na parede antes do alvo, nada de dano.
 		var imp: Vector2 = mapa.ponto_de_impacto(s.pos, a.pos)
-		if imp != a.pos: fim_tiro = imp; acertou = false
+		var chega: bool = imp == a.pos
+		if not chega: fim_tiro = imp
+		for r in rajada:
+			if not a.vivo: break
+			if chega:
+				var p := prob_acerto(s, a, d)
+				if rng.randf() < p:
+					acertou = true
+					_dano(a, s, arma)
+				else:
+					_suprime(a, K.SUP_TIRO * (1.0 if rajada == 1 else 0.4), s.pos)
+			elif imp.distance_to(a.pos) < K.RAIO_SUPRESSAO:
+				_suprime(a, K.SUP_TIRO * 0.5, s.pos)
+		if chega:
+			for e in soldados:
+				if e.vivo and e.lado != s.lado and e != a and e.pos.distance_squared_to(a.pos) < 16.0:
+					_suprime(e, K.SUP_TIRO * 0.5, s.pos)
 	else:
 		var ang := rng.randf() * TAU
 		fim_tiro = ponto + Vector2(cos(ang), sin(ang)) * rng.randf_range(0.0, 3.5)
