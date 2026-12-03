@@ -36,10 +36,10 @@ const ARMAS := {
 	"fuzil": {"dano": 32.0, "dano_var": 12.0, "cd": 1.0, "rajada": 1, "pente": 30, "recarga": 3.5, "pentes": 4, "prec": 1.0},
 	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.5, "rajada": 3, "pente": 100, "recarga": 6.0, "pentes": 2, "prec": 0.45},
 }
-const GRANADAS := 5
-const GRANADA_CD := 9.0
-const GRANADA_RAIO := 6.0
-const GRANADA_DANO := 70.0
+const GRANADAS := 4
+const GRANADA_CD := 12.0
+const GRANADA_RAIO := 5.0
+const GRANADA_DANO := 48.0
 const GRANADA_ALC_MIN := 22.0
 const GRANADA_ALC_MAX := 85.0
 

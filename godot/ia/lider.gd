@@ -3,7 +3,7 @@ extends RefCounted
 # Plano em fases: aproximar -> prender -> flanquear -> assaltar -> consolidar.
 const K = preload("res://sim/constantes.gd")
 
-const FASES := ["Aproximar", "Prender", "Flanquear", "Assaltar", "Consolidar"]
+const FASES := ["Aproximar", "Prender", "Flanquear", "Assaltar", "Consolidar", "Retirada"]
 
 var m
 var plano := {}
@@ -228,9 +228,19 @@ func _por_distancia(p: Vector2) -> Array:
 func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> void:
 	var rank := _por_distancia(c)
 	if rank.is_empty():
+		_fracasso()
 		return
 	if trocar_papeis and rank.size() >= 2:
 		var t = rank[0]; rank[0] = rank[1]; rank[1] = t
+	elif not trocar_papeis:
+		# mantém quem já prendia e quem manobrava, se ainda estão em condição
+		for papel in ["manobrar", "prender"]:
+			for i in rank.size():
+				if plano.papeis.get(rank[i].id, "") == papel:
+					var e0 = rank[i]
+					rank.remove_at(i)
+					rank.push_front(e0)
+					break
 	plano.fase = 1
 	plano.t_fase = m.t
 	plano.alvo = c
@@ -263,6 +273,29 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 			plano.papeis[e.id] = "reserva"
 	_log("Fase 2: %s. %s prende %s." % [motivo, rank[0].nome, plano.alvo_nome])
 
+func _fracasso() -> void:
+	if plano.fase == 5: return
+	plano.fase = 5
+	plano.papeis = {}
+	plano.motivo = "nenhum esquadrão em condição de lutar"
+	for e in esquadroes_azuis():
+		if e.vivos().is_empty(): continue
+		seq += 1
+		e.papel = "retirada"
+		e.ordem = {"tipo": "segurar", "id": seq, "centro": m.BASE_AZUL + Vector2(20, 0), "raio": 25.0, "texto": "retirada para a base"}
+	_log("Sem esquadrões em condição de lutar: o líder manda recuar para a base e desiste do quarteirão.")
+
+func _assalto_frontal(e) -> void:
+	m.stats.assaltos += 1
+	plano.fase = 3
+	plano.t_fase = m.t
+	plano.coord = false
+	t_ult_plano = m.t
+	seq += 1
+	e.papel = "manobrar"
+	plano.papeis[e.id] = "manobrar"
+	e.ordem = {"tipo": "assaltar", "id": seq, "alvo": plano.alvo}
+
 func _fase_prender(fresco: Array) -> void:
 	var prender = _esq_do_papel("prender")
 	if prender == null:
@@ -276,7 +309,12 @@ func _fase_prender(fresco: Array) -> void:
 		if tem_manobra and m.t - plano.t_posicao >= K.PRENDER_ANTES_FLANCO:
 			_entra_flanquear()
 		elif not tem_manobra and m.t - plano.t_posicao > 40.0:
-			plano.t_fase = m.t - K.FASE_TRAVADA + 20.0
+			# um esquadrão só: se está inteiro, assalta de frente sob o próprio fogo; senão desiste
+			if prender.vivos().size() >= 5:
+				_log("Só resta %s em condição; assalto frontal." % prender.nome)
+				_assalto_frontal(prender)
+			else:
+				_fracasso()
 	if m.t - plano.t_fase > K.FASE_TRAVADA:
 		if _esq_do_papel("manobrar") != null:
 			_log("A fase de prender travou; mando flanquear mesmo assim.")
@@ -475,7 +513,7 @@ func _fase_consolidar(fresco: Array) -> void:
 
 # ---------- replanejar ----------
 func _confere_replanejo(fresco: Array) -> void:
-	if m.t - t_ult_plano < 25.0: return
+	if m.t - t_ult_plano < 35.0: return
 	for e in esquadroes_azuis():
 		var papel: String = plano.papeis.get(e.id, "")
 		if papel in ["prender", "manobrar"] and not _eficaz(e) and not e.vivos().is_empty() or (papel in ["prender", "manobrar"] and e.vivos().is_empty()):
@@ -484,7 +522,7 @@ func _confere_replanejo(fresco: Array) -> void:
 	# inimigo novo, longe do que sabíamos
 	var novos := contatos_frescos(6.0)
 	for c in novos:
-		if c.pos.distance_to(plano.alvo) > 40.0 and c.pos.distance_to(plano.centro) < 110.0:
+		if c.pos.distance_to(plano.alvo) > 55.0 and c.pos.distance_to(plano.centro) < 110.0:
 			var prender = _esq_do_papel("prender")
 			var cc: Vector2 = _centro_contatos(novos, prender.centro() if prender != null else plano.alvo)
 			_replaneja("apareceu inimigo novo em %s" % m.mapa.nome_lugar(cc), false, cc)
@@ -500,7 +538,7 @@ func _replaneja(motivo: String, trocar: bool = false, novo_alvo = null) -> void:
 func _atualiza_texto() -> void:
 	var f: int = plano.fase
 	var l: Array = []
-	l.append("Fase %d de 5 — %s" % [f + 1, FASES[f]])
+	l.append("Fase %d de 5 — %s" % [f + 1, FASES[f]] if f < 5 else "Retirada — o plano fracassou")
 	var partes: Array = []
 	for e in esquadroes_azuis():
 		var papel: String = plano.papeis.get(e.id, "")

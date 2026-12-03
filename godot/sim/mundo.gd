@@ -28,6 +28,7 @@ var lider_verm
 var objetivo := -1                  # quarteirão ordenado
 var fim := ""                       # "", "azul", "vermelho", "empate"
 var t_consolidado := 0.0
+var t_retirada := 0.0
 var rodada := 1
 var semente_combate := 0
 var stats := {}
@@ -76,8 +77,12 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 		s.municao = a.pente
 		s.pentes = a.pentes
 		s.granadas = K.GRANADAS if s.papel == "granadeiro" else 0
-		s.pontaria = rng.randf_range(0.35, 0.75)
-		s.reacao = rng.randf_range(0.3, 0.8)
+		if lado == 0:      # batalhão regular: mais treinado
+			s.pontaria = rng.randf_range(0.45, 0.85)
+			s.reacao = rng.randf_range(0.4, 0.85)
+		else:              # milícia defensora
+			s.pontaria = rng.randf_range(0.3, 0.65)
+			s.reacao = rng.randf_range(0.25, 0.7)
 		s.coragem = rng.randf_range(0.3, 0.85)
 		s.lideranca = rng.randf_range(0.7, 0.95) if i == 0 else rng.randf_range(0.2, 0.7)
 		s.moral = 0.7 + s.coragem * 0.3
@@ -200,8 +205,11 @@ func _confere_fim() -> void:
 		# os azuis estão sem condição de luta?
 		var eficazes := 0
 		for e in esquadroes:
-			if e.lado == 0 and e.vivos().size() >= 2: eficazes += 1
+			if e.lado == 0 and e.vivos().size() >= 3: eficazes += 1
 		if eficazes == 0: fim = "vermelho"
+	if lider_azul.plano.get("fase", 0) == 5:
+		t_retirada += K.DT
+		if t_retirada > 25.0: fim = "vermelho"      # o batalhão desistiu e voltou à base
 	if t >= K.TEMPO_MAX and fim == "": fim = "empate"
 	if fim != "":
 		eventos.append({"t": "fim", "quem": fim})
