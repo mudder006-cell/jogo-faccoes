@@ -25,6 +25,7 @@ var contatos := [{}, {}]            # por lado: id -> {pos, t, esq}
 var eventos: Array = []             # para a tela (tiros, mortes, explosões...)
 var lider_azul
 var lider_verm
+var causa := "bala"
 var fumacas: Array = []             # {pos, t_ini, t_fim}
 var objetivo := -1                  # quarteirão ordenado
 var fim := ""                       # "", "azul", "vermelho", "empate"
@@ -57,7 +58,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
@@ -206,7 +207,6 @@ func _confere_fim() -> void:
 			if r.has_point(mapa.cel(s.pos)):
 				if s.lado == 1: verm_dentro += 1
 				else: azul_dentro += 1
-		# poucos defensores sobrando (até 3) já não seguram o quarteirão: contam como retirados
 		if verm_dentro == 0 and azul_dentro >= 3:
 			t_consolidado += K.DT
 			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = "azul"
@@ -222,6 +222,9 @@ func _confere_fim() -> void:
 	if t > 60.0 and objetivo >= 0 and fim == "":
 		if vm * 3 <= inicial[1] and az >= 2 * vm: fim = "azul"
 		elif az * 3 <= inicial[0] and vm >= 2 * az: fim = "vermelho"
+	if lider_azul.plano.get("fase", 0) == 5:      # o líder desistiu do quarteirão: o ataque fracassou
+		t_retirada += K.DT
+		if t_retirada > 25.0 and fim == "": fim = "vermelho"
 	if t >= K.TEMPO_MAX and fim == "": fim = "empate"
 	if fim != "":
 		eventos.append({"t": "fim", "quem": fim})
@@ -297,6 +300,23 @@ func altura_corpo(a, desde: Vector2) -> float:
 	if a.postura == 2 and not a.movendo and t < a.exposto_ate: return K.ALT_DEITADO + 0.35
 	return postura_h
 
+func topo_cobertura_celula(s) -> float:
+	var c = mapa.cel(s.pos)
+	var l = mapa.cover_em.get(c.y * mapa.n + c.x)
+	var topo := -1.0
+	if l != null and not s.movendo:
+		for i in l:
+			var cp: Dictionary = mapa.covers[i]
+			if cp.get("andar", 0) != s.andar or not cp.get("valido", true): continue
+			var h := 1.75
+			match cp.tipo:
+				"baixa":
+					var o: Vector2i = cp.c + Vector2i(cp.dir)
+					h = mapa.altura_cel[o.y * mapa.n + o.x]
+				"janela": h = 0.9
+			topo = maxf(topo, h)
+	return topo
+
 # altura do olho/cano: com cobertura (qualquer direção), espiando ou atirando fica pouco acima do topo; escondido, a 0,5 m
 func z_olho(s, exposto: bool = true) -> float:
 	var z: float = s.andar * mapa.PE
@@ -369,14 +389,20 @@ func _suprime(a, quanto: float, de: Vector2) -> void:
 # Cada bala é um raio 3D com erro angular (rng da simulação) que segue até bater na geometria
 # (parede, janela, muro, carro, entulho, laje) ou num corpo (altura conforme postura/exposição).
 func dispara(s, a, ponto: Vector2) -> void:
+	causa = "bala"
 	var arma: Dictionary = K.ARMAS[s.arma]
 	var rajada: int = arma.rajada
 	esquadroes[s.esq].disparou_t = t
 	s.municao = maxi(0, s.municao - rajada)
 	stats.tiros[s.lado] += rajada
-	s.exposto_ate = t + K.EXPOE_DEPOIS
 	var o: Vector2 = s.pos
 	var oz := z_olho(s)
+	if a != null:
+		s.exposto_ate = t + K.EXPOE_DEPOIS        # tiro mirado: expõe cabeça e ombros
+	else:
+		# tiro de supressão é "às cegas": a arma sobe por cima da cobertura mas o corpo não se expõe
+		var topo_c := topo_cobertura_celula(s)
+		if topo_c >= 0.0: oz = s.andar * mapa.PE + topo_c + 0.15
 	var alvo2: Vector2 = ponto
 	var alvoz := 1.0
 	if a != null:
@@ -488,6 +514,9 @@ func _aplica_dano(a, s, dano: float) -> void:
 		ev({"t": "ferido", "pos": a.pos, "id": a.id})
 
 func _mata(a, s) -> void:
+	stats.mortes.append({"lado": a.lado, "t": t, "dist": a.pos.distance_to(s.pos), "movendo": a.movendo, "cob": cobertura_contra(a, s.pos) >= 0.0,
+		"papel": esquadroes[a.esq].papel, "fase": lider_azul.plano.get("fase", -1) if a.lado == 0 else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
+		"atirador_exposto": t < s.exposto_ate, "causa": causa, "ferido": a.ferido})
 	a.vivo = false
 	a.vida = 0.0
 	a.postura = 2
@@ -576,7 +605,9 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 		s.granadas -= 1
 		stats.granadas += 1
 	ev({"t": "explosivo", "de": o, "para": pos, "z": zpos, "rpg": rpg, "lado": s.lado, "oz": oz})
+	causa = "rpg" if rpg else "granada"
 	explosao(pos, zpos, s, rpg)
+	causa = "bala"
 	_revela(s)
 
 func explosao(pos: Vector2, z: float, s, rpg: bool) -> void:

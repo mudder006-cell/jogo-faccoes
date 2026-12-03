@@ -12,6 +12,8 @@ func _init() -> void:
 	var fins := {}
 	var dur := []
 	var tiros := [0, 0]; var acertos := [0, 0]
+	var mortes := {}
+	var causas := {}
 	for i in n:
 		var m = Mundo.new(100 + i % 6, 1000 + i)
 		m.gravar_eventos = false
@@ -25,6 +27,11 @@ func _init() -> void:
 		if m.stats.t_posicao >= 0: tp.append(m.stats.t_posicao)
 		if m.stats.t_flanco >= 0: tf.append(m.stats.t_flanco)
 		if m.stats.t_assalto >= 0: ta.append(m.stats.t_assalto)
+		for mo in m.stats.mortes:
+			if mo.lado != 0: continue
+			causas[mo.causa] = causas.get(mo.causa, 0) + 1
+			var k := "fase%d %s %s dist%s %s" % [mo.fase, mo.papel, "andando" if mo.movendo else "parado", "<30" if mo.dist < 30 else ("30-80" if mo.dist < 80 else ">80"), "COM cobertura" if mo.cob else "sem cobertura"]
+			mortes[k] = mortes.get(k, 0) + 1
 		fins[m.fim] = fins.get(m.fim, 0) + 1
 		dur.append(m.t)
 		for l in 2: tiros[l] += m.stats.tiros[l]; acertos[l] += m.stats.acertos[l]
@@ -38,6 +45,10 @@ func _init() -> void:
 	print("DIAG motivos de replanejamento: ", motivos)
 	print("DIAG t do 1º contato / prender em posição / início do flanco / início do assalto (médias, n): ", _med(tc), _med(tp), _med(tf), _med(ta))
 	print("DIAG fins ", fins, " duração média ", _med(dur), " tiros ", tiros, " acertos ", acertos)
+	print("DIAG causa das mortes azuis: ", causas)
+	var ks := mortes.keys()
+	ks.sort_custom(func(a, b): return mortes[a] > mortes[b])
+	for k in ks.slice(0, 12): print("DIAG morte azul: ", k, " -> ", mortes[k])
 	quit()
 func _med(l: Array) -> String:
 	if l.is_empty(): return "-"

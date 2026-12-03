@@ -1,1474 +1,1340 @@
 {
   "combates": [
     {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_verm": 10,
-      "cob_azul": 68.1,
-      "cob_verm": 82.6,
+      "acertos_amigos": 16,
+      "assaltos": 1,
+      "assaltos_coord": 1,
+      "baixas_azul": 12,
+      "baixas_verm": 6,
+      "cob_azul": 75.4,
+      "cob_verm": 91.7,
       "combate": 1000,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 66.7695519924164,
-          "dist_direta": 37.9666277567546,
-          "dist_media": 51.1219596862793,
-          "exposto": 0.333333333333333,
-          "exposto_direta": 0.5,
-          "rodada": 1,
-          "t": 420.25
-        },
-        {
-          "comprimento": 34,
-          "dist_direta": 23.4247659047445,
-          "dist_media": 25.9844012260437,
-          "exposto": 0.5,
-          "exposto_direta": 1,
-          "rodada": 1,
-          "t": 678.25
-        }
-      ],
-      "granadas": 18,
-      "mapa": 100,
-      "ms_planejando": 303,
-      "ms_por_passo": 2.825,
-      "ms_total": 9822,
-      "replanos": 4,
-      "rodada": 1,
-      "tempo_s": 869.3,
-      "tiros": [
-        1273,
-        1194
-      ]
-    },
-    {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 4,
-      "baixas_verm": 8,
-      "cob_azul": 52.6,
-      "cob_verm": 73.6,
-      "combate": 1001,
       "fim": "empate",
       "flancos": [
         {
-          "comprimento": 120.627416610718,
-          "dist_direta": 42.7345731908625,
-          "dist_media": 50.7337703704834,
-          "exposto": 0.25,
-          "exposto_direta": 0.727272727272727,
+          "comprimento": 81.9411249160767,
+          "dist_direta": 35.5204922358195,
+          "dist_media": 42.8236634731293,
+          "exposto": 0.625,
+          "exposto_direta": 0.666666666666667,
           "rodada": 1,
-          "t": 394.25
+          "t": 396.25
         },
         {
-          "comprimento": 89.7989895343781,
-          "dist_direta": 46.2706674848284,
-          "dist_media": 63.3715286254883,
-          "exposto": 0,
-          "exposto_direta": 0.285714285714286,
+          "comprimento": 27.6568541526794,
+          "dist_direta": 38.8441975911458,
+          "dist_media": 41.1244481404622,
+          "exposto": 0.333333333333333,
+          "exposto_direta": 0.333333333333333,
           "rodada": 1,
-          "t": 672.25
-        },
-        {
-          "comprimento": 167.597979068756,
-          "dist_direta": 35.1933548667214,
-          "dist_media": 67.0441608428955,
-          "exposto": 0.125,
-          "exposto_direta": 0.545454545454545,
-          "rodada": 1,
-          "t": 818.25
+          "t": 468.25
         }
       ],
-      "granadas": 9,
-      "mapa": 101,
-      "ms_planejando": 493,
-      "ms_por_passo": 2.691,
-      "ms_total": 12917,
-      "replanos": 10,
+      "granadas": 15,
+      "mapa": 100,
+      "ms_planejando": 400,
+      "ms_por_passo": 2.053,
+      "ms_total": 9856,
+      "replanos": 2,
       "rodada": 1,
       "tempo_s": 1200,
       "tiros": [
-        1590,
-        1577
+        970,
+        888
       ]
     },
     {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 10,
-      "baixas_verm": 8,
-      "cob_azul": 56.4,
-      "cob_verm": 84.4,
-      "combate": 1002,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 44.9705624580383,
-          "dist_direta": 47.307746887207,
-          "dist_media": 51.6764419555664,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 178.25
-        },
-        {
-          "comprimento": 164.568541526794,
-          "dist_direta": 46.4658126831055,
-          "dist_media": 71.7899706522624,
-          "exposto": 0.133333333333333,
-          "exposto_direta": 0.25,
-          "rodada": 1,
-          "t": 272.25
-        },
-        {
-          "comprimento": 75.7989895343781,
-          "dist_direta": 54.2185238429478,
-          "dist_media": 53.9785971641541,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 432.25
-        }
-      ],
-      "granadas": 14,
-      "mapa": 102,
-      "ms_planejando": 452,
-      "ms_por_passo": 2.444,
-      "ms_total": 7325,
-      "replanos": 7,
-      "rodada": 1,
-      "tempo_s": 749.3,
-      "tiros": [
-        1060,
-        1347
-      ]
-    },
-    {
-      "assaltos": 1,
+      "acertos_amigos": 12,
+      "assaltos": 0,
       "assaltos_coord": 0,
       "baixas_azul": 9,
+      "baixas_verm": 2,
+      "cob_azul": 49.6,
+      "cob_verm": 83.2,
+      "combate": 1001,
+      "fim": "vermelho",
+      "flancos": [],
+      "granadas": 5,
+      "mapa": 101,
+      "ms_planejando": 9,
+      "ms_por_passo": 3.149,
+      "ms_total": 2787,
+      "replanos": 5,
+      "rodada": 1,
+      "tempo_s": 221.3,
+      "tiros": [
+        956,
+        708
+      ]
+    },
+    {
+      "acertos_amigos": 18,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 7,
+      "baixas_verm": 5,
+      "cob_azul": 67.7,
+      "cob_verm": 92.8,
+      "combate": 1002,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 145.254833221436,
+          "dist_direta": 66.2917826725886,
+          "dist_media": 75.0534608023507,
+          "exposto": 0.142857142857143,
+          "exposto_direta": 0.153846153846154,
+          "rodada": 1,
+          "t": 168.25
+        }
+      ],
+      "granadas": 3,
+      "mapa": 102,
+      "ms_planejando": 211,
+      "ms_por_passo": 1.193,
+      "ms_total": 5729,
+      "replanos": 3,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        780,
+        619
+      ]
+    },
+    {
+      "acertos_amigos": 15,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
       "baixas_verm": 6,
-      "cob_azul": 51.3,
-      "cob_verm": 80.3,
+      "cob_azul": 72.8,
+      "cob_verm": 93.7,
       "combate": 1003,
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 103.455843687057,
-          "dist_direta": 43.6013031005859,
-          "dist_media": 49.0848159790039,
-          "exposto": 0.2,
-          "exposto_direta": 0.3,
+          "comprimento": 73.9411249160767,
+          "dist_direta": 40.1874482291085,
+          "dist_media": 47.8222852434431,
+          "exposto": 0.571428571428571,
+          "exposto_direta": 0.714285714285714,
           "rodada": 1,
-          "t": 166.25
-        },
-        {
-          "comprimento": 62.4852812290192,
-          "dist_direta": 36.3662178039551,
-          "dist_media": 41.8219102223714,
-          "exposto": 0.5,
-          "exposto_direta": 0.6,
-          "rodada": 1,
-          "t": 266.25
+          "t": 412.25
         }
       ],
-      "granadas": 10,
+      "granadas": 15,
       "mapa": 103,
-      "ms_planejando": 294,
-      "ms_por_passo": 2.105,
-      "ms_total": 5028,
+      "ms_planejando": 239,
+      "ms_por_passo": 3.318,
+      "ms_total": 7153,
       "replanos": 4,
       "rodada": 1,
-      "tempo_s": 597.3,
+      "tempo_s": 539,
       "tiros": [
-        904,
-        1058
+        1012,
+        765
       ]
     },
     {
-      "assaltos": 2,
-      "assaltos_coord": 1,
-      "baixas_azul": 7,
-      "baixas_verm": 13,
-      "cob_azul": 54.2,
-      "cob_verm": 90.1,
+      "acertos_amigos": 12,
+      "assaltos": 1,
+      "assaltos_coord": 0,
+      "baixas_azul": 9,
+      "baixas_verm": 7,
+      "cob_azul": 70.7,
+      "cob_verm": 87.5,
       "combate": 1004,
-      "fim": "azul",
+      "fim": "empate",
       "flancos": [
         {
-          "comprimento": 51.6568541526794,
-          "dist_direta": 44.0905376434326,
-          "dist_media": 44.1410640716553,
-          "exposto": 0,
-          "exposto_direta": 0,
+          "comprimento": 145.597979068756,
+          "dist_direta": 62.6702382014348,
+          "dist_media": 71.121257509504,
+          "exposto": 0.0714285714285714,
+          "exposto_direta": 0.153846153846154,
           "rodada": 1,
-          "t": 424.25
-        },
-        {
-          "comprimento": 83.4558436870575,
-          "dist_direta": 59.134779214859,
-          "dist_media": 60.4814093112946,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 472.25
-        },
-        {
-          "comprimento": 54.2842707633972,
-          "dist_direta": 15.9095308303833,
-          "dist_media": 18.9279300689697,
-          "exposto": 0.6,
-          "exposto_direta": 0.6,
-          "rodada": 1,
-          "t": 566.25
+          "t": 462.25
         }
       ],
-      "granadas": 10,
+      "granadas": 7,
       "mapa": 104,
-      "ms_planejando": 462,
-      "ms_por_passo": 2.965,
-      "ms_total": 9739,
-      "replanos": 1,
+      "ms_planejando": 229,
+      "ms_por_passo": 1.973,
+      "ms_total": 9471,
+      "replanos": 2,
       "rodada": 1,
-      "tempo_s": 821.3,
+      "tempo_s": 1200,
       "tiros": [
-        945,
-        1099
+        916,
+        750
       ]
     },
     {
-      "assaltos": 2,
+      "acertos_amigos": 13,
+      "assaltos": 0,
       "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_verm": 11,
-      "cob_azul": 70.5,
-      "cob_verm": 75.8,
+      "baixas_azul": 13,
+      "baixas_verm": 2,
+      "cob_azul": 65,
+      "cob_verm": 100,
       "combate": 1005,
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 79.7989895343781,
-          "dist_direta": 37.2963356971741,
-          "dist_media": 39.4602909088135,
-          "exposto": 0.125,
-          "exposto_direta": 0.25,
+          "comprimento": 138.284270763397,
+          "dist_direta": 63.1554447809855,
+          "dist_media": 71.3717344724215,
+          "exposto": 0.384615384615385,
+          "exposto_direta": 0.333333333333333,
           "rodada": 1,
-          "t": 410.25
-        },
-        {
-          "comprimento": 34.6274166107178,
-          "dist_direta": 39.5865163803101,
-          "dist_media": 40.074200630188,
-          "exposto": 0.75,
-          "exposto_direta": 0.5,
-          "rodada": 1,
-          "t": 670.25
-        }
-      ],
-      "granadas": 21,
-      "mapa": 105,
-      "ms_planejando": 453,
-      "ms_por_passo": 3.074,
-      "ms_total": 11870,
-      "replanos": 2,
-      "rodada": 1,
-      "tempo_s": 965.3,
-      "tiros": [
-        984,
-        1698
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 5,
-      "baixas_verm": 9,
-      "cob_azul": 53.9,
-      "cob_verm": 84.6,
-      "combate": 1006,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 117.455843687057,
-          "dist_direta": 38.5533614688449,
-          "dist_media": 62.4515401666815,
-          "exposto": 0.272727272727273,
-          "exposto_direta": 0.888888888888889,
-          "rodada": 1,
-          "t": 420.25
-        },
-        {
-          "comprimento": 94.6274166107178,
-          "dist_direta": 35.7838876247406,
-          "dist_media": 52.7170639038086,
-          "exposto": 0.444444444444444,
-          "exposto_direta": 0.625,
-          "rodada": 1,
-          "t": 458.25
-        },
-        {
-          "comprimento": 97.5979790687561,
-          "dist_direta": 39.0987033843994,
-          "dist_media": 49.918273501926,
-          "exposto": 0.222222222222222,
-          "exposto_direta": 1,
-          "rodada": 1,
-          "t": 716.25
-        }
-      ],
-      "granadas": 21,
-      "mapa": 100,
-      "ms_planejando": 528,
-      "ms_por_passo": 2.9,
-      "ms_total": 11404,
-      "replanos": 4,
-      "rodada": 1,
-      "tempo_s": 983.3,
-      "tiros": [
-        1207,
-        1616
-      ]
-    },
-    {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 9,
-      "baixas_verm": 10,
-      "cob_azul": 59.1,
-      "cob_verm": 80.5,
-      "combate": 1007,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 68.6274166107178,
-          "dist_direta": 58.9129202706473,
-          "dist_media": 61.7117778233119,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 114.25
-        },
-        {
-          "comprimento": 48.1421353816986,
-          "dist_direta": 34.9124736785889,
-          "dist_media": 36.9285541534424,
-          "exposto": 0.4,
-          "exposto_direta": 0.6,
-          "rodada": 1,
-          "t": 216.25
-        },
-        {
-          "comprimento": 11.6568541526794,
-          "dist_direta": 42.0475921630859,
-          "dist_media": 42.0475921630859,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 602.25
-        }
-      ],
-      "granadas": 11,
-      "mapa": 101,
-      "ms_planejando": 484,
-      "ms_por_passo": 2.257,
-      "ms_total": 6673,
-      "replanos": 5,
-      "rodada": 1,
-      "tempo_s": 739.3,
-      "tiros": [
-        1176,
-        1286
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 5,
-      "baixas_verm": 12,
-      "cob_azul": 78,
-      "cob_verm": 77.8,
-      "combate": 1008,
-      "fim": "azul",
-      "flancos": [
-        {
-          "comprimento": 112.769551992416,
-          "dist_direta": 25.6237131357193,
-          "dist_media": 44.5139123743231,
-          "exposto": 0,
-          "exposto_direta": 0.5,
-          "rodada": 1,
-          "t": 172.25
-        },
-        {
-          "comprimento": 95.5979790687561,
-          "dist_direta": 45.0877812703451,
-          "dist_media": 62.0575591193305,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 442.25
+          "t": 446.25
         }
       ],
       "granadas": 9,
-      "mapa": 102,
-      "ms_planejando": 275,
-      "ms_por_passo": 2.881,
-      "ms_total": 5786,
-      "replanos": 4,
-      "rodada": 1,
-      "tempo_s": 502,
-      "tiros": [
-        863,
-        1300
-      ]
-    },
-    {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_verm": 9,
-      "cob_azul": 54.9,
-      "cob_verm": 86.7,
-      "combate": 1009,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 106.284270763397,
-          "dist_direta": 46.136848449707,
-          "dist_media": 63.3398921966553,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 138.25
-        },
-        {
-          "comprimento": 58.6274166107178,
-          "dist_direta": 31.2919912338257,
-          "dist_media": 30.2799793879191,
-          "exposto": 0.166666666666667,
-          "exposto_direta": 0.166666666666667,
-          "rodada": 1,
-          "t": 272.25
-        },
-        {
-          "comprimento": 68.9705624580383,
-          "dist_direta": 45.622065952846,
-          "dist_media": 57.9709821428571,
-          "exposto": 0,
-          "exposto_direta": 0.285714285714286,
-          "rodada": 1,
-          "t": 530.25
-        }
-      ],
-      "granadas": 12,
-      "mapa": 103,
-      "ms_planejando": 409,
-      "ms_por_passo": 2.035,
-      "ms_total": 6946,
-      "replanos": 4,
-      "rodada": 1,
-      "tempo_s": 853.3,
-      "tiros": [
-        945,
-        1074
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_verm": 11,
-      "cob_azul": 49.3,
-      "cob_verm": 69.6,
-      "combate": 1010,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 144.710676908493,
-          "dist_direta": 50.5494252718412,
-          "dist_media": 63.2504177093506,
-          "exposto": 0,
-          "exposto_direta": 0.153846153846154,
-          "rodada": 1,
-          "t": 548.25
-        },
-        {
-          "comprimento": 200.166520595551,
-          "dist_direta": 75.1728691687951,
-          "dist_media": 104.131921065481,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 652.25
-        }
-      ],
-      "granadas": 8,
-      "mapa": 104,
-      "ms_planejando": 346,
-      "ms_por_passo": 2.814,
-      "ms_total": 10504,
-      "replanos": 7,
-      "rodada": 1,
-      "tempo_s": 933.3,
-      "tiros": [
-        1034,
-        895
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 10,
-      "baixas_verm": 9,
-      "cob_azul": 51,
-      "cob_verm": 84.2,
-      "combate": 1011,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 62.6274166107178,
-          "dist_direta": 46.2663261413574,
-          "dist_media": 55.4981225331624,
-          "exposto": 0.5,
-          "exposto_direta": 0.8,
-          "rodada": 1,
-          "t": 664.25
-        }
-      ],
-      "granadas": 13,
       "mapa": 105,
-      "ms_planejando": 166,
-      "ms_por_passo": 2.975,
-      "ms_total": 9822,
+      "ms_planejando": 277,
+      "ms_por_passo": 3.537,
+      "ms_total": 6974,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 493,
+      "tiros": [
+        501,
+        613
+      ]
+    },
+    {
+      "acertos_amigos": 15,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
+      "baixas_verm": 6,
+      "cob_azul": 78.4,
+      "cob_verm": 94.7,
+      "combate": 1006,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 59.9411249160767,
+          "dist_direta": 36.5057674407959,
+          "dist_media": 36.4449886322021,
+          "exposto": 0.6,
+          "exposto_direta": 0.6,
+          "rodada": 1,
+          "t": 394.25
+        },
+        {
+          "comprimento": 84.9705624580383,
+          "dist_direta": 61.007698059082,
+          "dist_media": 61.2279767990112,
+          "exposto": 0.375,
+          "exposto_direta": 0.375,
+          "rodada": 1,
+          "t": 542.25
+        }
+      ],
+      "granadas": 17,
+      "mapa": 100,
+      "ms_planejando": 329,
+      "ms_por_passo": 2.34,
+      "ms_total": 11234,
+      "replanos": 4,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        751,
+        1098
+      ]
+    },
+    {
+      "acertos_amigos": 18,
+      "assaltos": 1,
+      "assaltos_coord": 0,
+      "baixas_azul": 8,
+      "baixas_verm": 6,
+      "cob_azul": 72.8,
+      "cob_verm": 85.6,
+      "combate": 1007,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 176.083260297775,
+          "dist_direta": 63.3012299170861,
+          "dist_media": 90.1519342310288,
+          "exposto": 0.0588235294117647,
+          "exposto_direta": 0.692307692307692,
+          "rodada": 1,
+          "t": 304.25
+        }
+      ],
+      "granadas": 9,
+      "mapa": 101,
+      "ms_planejando": 192,
+      "ms_por_passo": 1.471,
+      "ms_total": 7060,
       "replanos": 8,
       "rodada": 1,
-      "tempo_s": 825.3,
+      "tempo_s": 1200,
       "tiros": [
-        985,
-        1267
-      ]
-    }
-  ],
-  "resumo": {
-    "assaltos": 46,
-    "assaltos_com_prender_e_flanco": 7,
-    "assaltos_coordenados_%": 15.2,
-    "baixas_azul_media": 7.03,
-    "baixas_verm_media": 9.83,
-    "cobertura_sob_fogo_azul_%": 53.04,
-    "cobertura_sob_fogo_verm_%": 78.09,
-    "combates_total": 30,
-    "duracao_media_s": 660.29,
-    "flanco_dist_media_ao_contato_m": 60.94,
-    "flanco_dist_media_rota_direta_m": 51.62,
-    "flanco_trechos_expostos_frac": 0.14,
-    "flanco_trechos_expostos_rota_direta_frac": 0.3,
-    "ms_por_passo_media": 2.72,
-    "n_flancos": 72,
-    "rodadas": {
-      "1": {
-        "controle_sem_memoria_baixas_azul": 0,
-        "controle_sem_memoria_baixas_nos_pontos_quentes": 0,
-        "media_baixas_azul": 7,
-        "media_baixas_nos_pontos_quentes": 12.5,
-        "vitorias_azul": 2
-      },
-      "2": {
-        "controle_sem_memoria_baixas_azul": 8.17,
-        "controle_sem_memoria_baixas_nos_pontos_quentes": 6.17,
-        "media_baixas_azul": 6,
-        "media_baixas_nos_pontos_quentes": 6.33,
-        "vitorias_azul": 2
-      },
-      "3": {
-        "controle_sem_memoria_baixas_azul": 5.5,
-        "controle_sem_memoria_baixas_nos_pontos_quentes": 3.33,
-        "media_baixas_azul": 7,
-        "media_baixas_nos_pontos_quentes": 3.83,
-        "vitorias_azul": 1
-      }
-    },
-    "vitorias_azul": 7
-  },
-  "rodadas": [
-    {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 9,
-      "baixas_nos_quentes": 10,
-      "baixas_verm": 9,
-      "cob_azul": 56.8,
-      "cob_verm": 77.9,
-      "combate": 5000,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 93.4558436870575,
-          "dist_direta": 62.4721840752496,
-          "dist_media": 62.3271861606174,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 76.25
-        },
-        {
-          "comprimento": 42.1421353816986,
-          "dist_direta": 33.5578813552856,
-          "dist_media": 36.9880704879761,
-          "exposto": 0,
-          "exposto_direta": 0.25,
-          "rodada": 1,
-          "t": 340.25
-        }
-      ],
-      "granadas": 13,
-      "mapa": 200,
-      "ms_planejando": 194,
-      "ms_por_passo": 1.839,
-      "ms_total": 4584,
-      "quentes": 6,
-      "replanos": 2,
-      "rodada": 1,
-      "tempo_s": 623.3,
-      "tiros": [
-        969,
-        729
+        1186,
+        1005
       ]
     },
     {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 7,
-      "baixas_nos_quentes": 10,
-      "baixas_verm": 8,
-      "cob_azul": 40.4,
-      "cob_verm": 69.7,
-      "combate": 5001,
-      "controle_sem_memoria_baixas_azul": 8,
-      "controle_sem_memoria_baixas_nos_quentes": 11,
-      "controle_sem_memoria_fim": "vermelho",
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 174.083260297775,
-          "dist_direta": 41.9804458618164,
-          "dist_media": 67.453385591507,
-          "exposto": 0,
-          "exposto_direta": 0.272727272727273,
-          "rodada": 2,
-          "t": 108.25
-        },
-        {
-          "comprimento": 133.798989534378,
-          "dist_direta": 22.1380545298258,
-          "dist_media": 47.6855192918044,
-          "exposto": 0.153846153846154,
-          "exposto_direta": 0.5,
-          "rodada": 2,
-          "t": 354.25
-        }
-      ],
-      "granadas": 12,
-      "mapa": 200,
-      "ms_planejando": 318,
-      "ms_por_passo": 2.195,
-      "ms_total": 5577,
-      "replanos": 2,
-      "rodada": 2,
-      "tempo_s": 635.3,
-      "tiros": [
-        845,
-        865
-      ]
-    },
-    {
+      "acertos_amigos": 21,
       "assaltos": 1,
       "assaltos_coord": 0,
-      "baixas_azul": 6,
-      "baixas_nos_quentes": 4,
-      "baixas_verm": 9,
-      "cob_azul": 77.9,
-      "cob_verm": 67.3,
-      "combate": 5002,
-      "controle_sem_memoria_baixas_azul": 10,
-      "controle_sem_memoria_baixas_nos_quentes": 1,
-      "controle_sem_memoria_fim": "vermelho",
+      "baixas_azul": 11,
+      "baixas_verm": 4,
+      "cob_azul": 63.2,
+      "cob_verm": 84.4,
+      "combate": 1008,
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 117.455843687057,
-          "dist_direta": 81.9468631744385,
-          "dist_media": 85.9129479726156,
+          "comprimento": 98.9705624580383,
+          "dist_direta": 79.8363464355469,
+          "dist_media": 79.933455657959,
           "exposto": 0,
           "exposto_direta": 0,
-          "rodada": 3,
-          "t": 108.25
-        },
-        {
-          "comprimento": 162.627416610718,
-          "dist_direta": 52.4744370200417,
-          "dist_media": 84.2846696376801,
-          "exposto": 0.125,
-          "exposto_direta": 0.636363636363636,
-          "rodada": 3,
-          "t": 208.25
-        },
-        {
-          "comprimento": 110.627416610718,
-          "dist_direta": 57.8969389597575,
-          "dist_media": 73.4209598194469,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 3,
-          "t": 308.25
-        }
-      ],
-      "granadas": 15,
-      "mapa": 200,
-      "ms_planejando": 462,
-      "ms_por_passo": 2.562,
-      "ms_total": 5403,
-      "replanos": 5,
-      "rodada": 3,
-      "tempo_s": 527.3,
-      "tiros": [
-        863,
-        1180
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 10,
-      "baixas_nos_quentes": 17,
-      "baixas_verm": 9,
-      "cob_azul": 55.9,
-      "cob_verm": 80,
-      "combate": 5010,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 59.3137083053589,
-          "dist_direta": 44.3421465555827,
-          "dist_media": 56.5232474009196,
-          "exposto": 0,
-          "exposto_direta": 0.666666666666667,
-          "rodada": 1,
-          "t": 68.25
-        },
-        {
-          "comprimento": 146.970562458038,
-          "dist_direta": 34.9236075083415,
-          "dist_media": 46.7791076660156,
-          "exposto": 0.2,
-          "exposto_direta": 0.25,
           "rodada": 1,
           "t": 146.25
         }
       ],
       "granadas": 18,
-      "mapa": 201,
-      "ms_planejando": 310,
-      "ms_por_passo": 2.712,
-      "ms_total": 4341,
-      "quentes": 6,
-      "replanos": 4,
+      "mapa": 102,
+      "ms_planejando": 202,
+      "ms_por_passo": 2.546,
+      "ms_total": 3127,
+      "replanos": 2,
       "rodada": 1,
-      "tempo_s": 400.3,
+      "tempo_s": 307,
       "tiros": [
-        1170,
-        1083
+        611,
+        807
       ]
     },
     {
-      "assaltos": 3,
+      "acertos_amigos": 11,
+      "assaltos": 1,
       "assaltos_coord": 1,
-      "baixas_azul": 6,
-      "baixas_nos_quentes": 1,
-      "baixas_verm": 11,
-      "cob_azul": 45.2,
-      "cob_verm": 68.5,
-      "combate": 5011,
-      "controle_sem_memoria_baixas_azul": 8,
-      "controle_sem_memoria_baixas_nos_quentes": 2,
-      "controle_sem_memoria_fim": "vermelho",
-      "fim": "empate",
-      "flancos": [
-        {
-          "comprimento": 109.455843687057,
-          "dist_direta": 117.130194230513,
-          "dist_media": 116.860016562722,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 2,
-          "t": 40.25
-        },
-        {
-          "comprimento": 99.2548332214355,
-          "dist_direta": 47.2583209143745,
-          "dist_media": 53.3828389909532,
-          "exposto": 0.222222222222222,
-          "exposto_direta": 0.555555555555556,
-          "rodada": 2,
-          "t": 290.25
-        },
-        {
-          "comprimento": 202.225395679474,
-          "dist_direta": 53.2598061561584,
-          "dist_media": 77.0130304035387,
-          "exposto": 0,
-          "exposto_direta": 0.125,
-          "rodada": 2,
-          "t": 718.25
-        },
-        {
-          "comprimento": 66.911687374115,
-          "dist_direta": 56.6122055053711,
-          "dist_media": 57.2459081013997,
-          "exposto": 0.333333333333333,
-          "exposto_direta": 0.333333333333333,
-          "rodada": 2,
-          "t": 1146.25
-        }
-      ],
-      "granadas": 13,
-      "mapa": 201,
-      "ms_planejando": 666,
-      "ms_por_passo": 1.975,
-      "ms_total": 9478,
-      "replanos": 6,
-      "rodada": 2,
-      "tempo_s": 1200,
-      "tiros": [
-        1046,
-        1387
-      ]
-    },
-    {
-      "assaltos": 2,
-      "assaltos_coord": 1,
-      "baixas_azul": 8,
-      "baixas_nos_quentes": 1,
-      "baixas_verm": 11,
-      "cob_azul": 50.3,
-      "cob_verm": 58.5,
-      "combate": 5012,
-      "controle_sem_memoria_baixas_azul": 6,
-      "controle_sem_memoria_baixas_nos_quentes": 10,
-      "controle_sem_memoria_fim": "vermelho",
+      "baixas_azul": 10,
+      "baixas_verm": 7,
+      "cob_azul": 78.9,
+      "cob_verm": 91.9,
+      "combate": 1009,
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 87.3137083053589,
-          "dist_direta": 120.262464735243,
-          "dist_media": 120.391760084364,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 3,
-          "t": 46.25
-        },
-        {
-          "comprimento": 96.9705624580383,
-          "dist_direta": 61.0848456488715,
-          "dist_media": 59.0969123840332,
-          "exposto": 0.2,
-          "exposto_direta": 0.111111111111111,
-          "rodada": 3,
-          "t": 202.25
-        },
-        {
-          "comprimento": 111.941124916077,
-          "dist_direta": 33.7677749633789,
-          "dist_media": 35.1638096896085,
-          "exposto": 0.545454545454545,
-          "exposto_direta": 0.7,
-          "rodada": 3,
-          "t": 302.25
-        },
-        {
-          "comprimento": 46.1421353816986,
-          "dist_direta": 80.2280712127686,
-          "dist_media": 81.3350891113281,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 3,
-          "t": 404.25
-        }
-      ],
-      "granadas": 15,
-      "mapa": 201,
-      "ms_planejando": 739,
-      "ms_por_passo": 2.719,
-      "ms_total": 5246,
-      "replanos": 6,
-      "rodada": 3,
-      "tempo_s": 482.3,
-      "tiros": [
-        986,
-        1180
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 6,
-      "baixas_nos_quentes": 10,
-      "baixas_verm": 12,
-      "cob_azul": 59.2,
-      "cob_verm": 76,
-      "combate": 5020,
-      "fim": "azul",
-      "flancos": [
-        {
-          "comprimento": 101.597979068756,
-          "dist_direta": 40.7525305747986,
-          "dist_media": 50.3722705841064,
-          "exposto": 0.6,
-          "exposto_direta": 0.875,
+          "comprimento": 88.2842707633972,
+          "dist_direta": 32.9896275997162,
+          "dist_media": 34.5890724658966,
+          "exposto": 0.25,
+          "exposto_direta": 0.125,
           "rodada": 1,
-          "t": 118.25
-        }
-      ],
-      "granadas": 14,
-      "mapa": 202,
-      "ms_planejando": 185,
-      "ms_por_passo": 2.599,
-      "ms_total": 3511,
-      "quentes": 6,
-      "replanos": 3,
-      "rodada": 1,
-      "tempo_s": 337.8,
-      "tiros": [
-        664,
-        1128
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 1,
-      "baixas_azul": 5,
-      "baixas_nos_quentes": 1,
-      "baixas_verm": 12,
-      "cob_azul": 44.4,
-      "cob_verm": 96.3,
-      "combate": 5021,
-      "controle_sem_memoria_baixas_azul": 10,
-      "controle_sem_memoria_baixas_nos_quentes": 8,
-      "controle_sem_memoria_fim": "vermelho",
-      "fim": "azul",
-      "flancos": [
-        {
-          "comprimento": 164.083260297775,
-          "dist_direta": 45.3520889282227,
-          "dist_media": 64.7239483594894,
-          "exposto": 0.1875,
-          "exposto_direta": 0.714285714285714,
-          "rodada": 2,
-          "t": 150.25
+          "t": 408.25
         },
         {
-          "comprimento": 39.6568541526794,
-          "dist_direta": 53.1649570465088,
-          "dist_media": 54.729061126709,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 2,
-          "t": 222.25
+          "comprimento": 51.4558436870575,
+          "dist_direta": 25.207592010498,
+          "dist_media": 32.0909862518311,
+          "exposto": 0.4,
+          "exposto_direta": 1,
+          "rodada": 1,
+          "t": 488.25
         }
       ],
-      "granadas": 15,
-      "mapa": 202,
-      "ms_planejando": 281,
-      "ms_por_passo": 3.547,
-      "ms_total": 3618,
-      "replanos": 4,
-      "rodada": 2,
-      "tempo_s": 255,
+      "granadas": 17,
+      "mapa": 103,
+      "ms_planejando": 303,
+      "ms_por_passo": 3.306,
+      "ms_total": 7366,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 557,
       "tiros": [
-        716,
-        1511
+        809,
+        741
       ]
     },
     {
+      "acertos_amigos": 24,
       "assaltos": 0,
       "assaltos_coord": 0,
-      "baixas_azul": 5,
-      "baixas_nos_quentes": 0,
-      "baixas_verm": 12,
-      "cob_azul": 51.1,
-      "cob_verm": 79.7,
-      "combate": 5022,
-      "controle_sem_memoria_baixas_azul": 6,
-      "controle_sem_memoria_baixas_nos_quentes": 0,
-      "controle_sem_memoria_fim": "azul",
-      "fim": "azul",
-      "flancos": [
-        {
-          "comprimento": 143.539103984833,
-          "dist_direta": 55.0125332612258,
-          "dist_media": 58.7750204526461,
-          "exposto": 0.230769230769231,
-          "exposto_direta": 0.384615384615385,
-          "rodada": 3,
-          "t": 108.25
-        }
-      ],
-      "granadas": 8,
-      "mapa": 202,
-      "ms_planejando": 224,
-      "ms_por_passo": 3.516,
-      "ms_total": 3115,
-      "replanos": 3,
-      "rodada": 3,
-      "tempo_s": 221.5,
-      "tiros": [
-        790,
-        1150
-      ]
-    },
-    {
-      "assaltos": 4,
-      "assaltos_coord": 0,
-      "baixas_azul": 4,
-      "baixas_nos_quentes": 9,
-      "baixas_verm": 4,
-      "cob_azul": 60.9,
-      "cob_verm": 83,
-      "combate": 5030,
+      "baixas_azul": 9,
+      "baixas_verm": 5,
+      "cob_azul": 42.8,
+      "cob_verm": 78.4,
+      "combate": 1010,
       "fim": "empate",
       "flancos": [
         {
-          "comprimento": 109.597979068756,
-          "dist_direta": 42.8536105685764,
-          "dist_media": 56.6470035206188,
-          "exposto": 0.181818181818182,
-          "exposto_direta": 0.555555555555556,
+          "comprimento": 79.9411249160767,
+          "dist_direta": 64.448034286499,
+          "dist_media": 67.1004404340472,
+          "exposto": 0.142857142857143,
+          "exposto_direta": 0.375,
           "rodada": 1,
-          "t": 128.25
+          "t": 446.25
+        }
+      ],
+      "granadas": 2,
+      "mapa": 104,
+      "ms_planejando": 169,
+      "ms_por_passo": 1.729,
+      "ms_total": 8302,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        651,
+        625
+      ]
+    },
+    {
+      "acertos_amigos": 13,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 12,
+      "baixas_verm": 1,
+      "cob_azul": 76.6,
+      "cob_verm": 97,
+      "combate": 1011,
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 76.4852812290192,
+          "dist_direta": 50.2104413168771,
+          "dist_media": 50.9010970592499,
+          "exposto": 0.375,
+          "exposto_direta": 0.285714285714286,
+          "rodada": 1,
+          "t": 390.25
         },
         {
-          "comprimento": 51.3137083053589,
-          "dist_direta": 45.3557975769043,
-          "dist_media": 46.5462684631348,
+          "comprimento": 128.769551992416,
+          "dist_direta": 50.0053350660536,
+          "dist_media": 60.641717116038,
+          "exposto": 0.5,
+          "exposto_direta": 0.444444444444444,
+          "rodada": 1,
+          "t": 470.25
+        }
+      ],
+      "granadas": 13,
+      "mapa": 105,
+      "ms_planejando": 575,
+      "ms_por_passo": 3.595,
+      "ms_total": 8092,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 562.8,
+      "tiros": [
+        636,
+        1019
+      ]
+    },
+    {
+      "acertos_amigos": 16,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
+      "baixas_verm": 4,
+      "cob_azul": 71.4,
+      "cob_verm": 95,
+      "combate": 1012,
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 69.4558436870575,
+          "dist_direta": 37.9680788857596,
+          "dist_media": 37.9362888336182,
+          "exposto": 0.428571428571429,
+          "exposto_direta": 0.428571428571429,
+          "rodada": 1,
+          "t": 394.25
+        },
+        {
+          "comprimento": 49.3137083053589,
+          "dist_direta": 71.6455413818359,
+          "dist_media": 73.0042343139648,
+          "exposto": 0.8,
+          "exposto_direta": 1,
+          "rodada": 1,
+          "t": 530.25
+        }
+      ],
+      "granadas": 16,
+      "mapa": 100,
+      "ms_planejando": 319,
+      "ms_por_passo": 3.864,
+      "ms_total": 8954,
+      "replanos": 3,
+      "rodada": 1,
+      "tempo_s": 579.3,
+      "tiros": [
+        923,
+        908
+      ]
+    },
+    {
+      "acertos_amigos": 16,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
+      "baixas_verm": 5,
+      "cob_azul": 59.3,
+      "cob_verm": 83.3,
+      "combate": 1013,
+      "fim": "empate",
+      "flancos": [],
+      "granadas": 8,
+      "mapa": 101,
+      "ms_planejando": 33,
+      "ms_por_passo": 1.67,
+      "ms_total": 8014,
+      "replanos": 9,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        794,
+        943
+      ]
+    },
+    {
+      "acertos_amigos": 26,
+      "assaltos": 1,
+      "assaltos_coord": 0,
+      "baixas_azul": 10,
+      "baixas_verm": 3,
+      "cob_azul": 73.5,
+      "cob_verm": 85.6,
+      "combate": 1014,
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 139.396968603134,
+          "dist_direta": 70.7427034378052,
+          "dist_media": 96.5467250530536,
           "exposto": 0,
-          "exposto_direta": 0,
+          "exposto_direta": 0.125,
           "rodada": 1,
-          "t": 376.25
-        },
+          "t": 168.25
+        }
+      ],
+      "granadas": 14,
+      "mapa": 102,
+      "ms_planejando": 172,
+      "ms_por_passo": 2.64,
+      "ms_total": 4387,
+      "replanos": 1,
+      "rodada": 1,
+      "tempo_s": 415.5,
+      "tiros": [
+        745,
+        650
+      ]
+    },
+    {
+      "acertos_amigos": 20,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
+      "baixas_verm": 3,
+      "cob_azul": 70.5,
+      "cob_verm": 88,
+      "combate": 1015,
+      "fim": "vermelho",
+      "flancos": [
         {
-          "comprimento": 71.4558436870575,
-          "dist_direta": 34.6642843882243,
-          "dist_media": 43.7013767787388,
-          "exposto": 0,
-          "exposto_direta": 0,
+          "comprimento": 72.2842707633972,
+          "dist_direta": 39.3016913277762,
+          "dist_media": 46.7859131949289,
+          "exposto": 0.571428571428571,
+          "exposto_direta": 0.714285714285714,
           "rodada": 1,
-          "t": 618.25
-        },
-        {
-          "comprimento": 57.4558436870575,
-          "dist_direta": 37.5397674560547,
-          "dist_media": 37.4154396057129,
-          "exposto": 0.2,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 1006.25
+          "t": 424.25
         }
       ],
       "granadas": 10,
-      "mapa": 203,
-      "ms_planejando": 597,
-      "ms_por_passo": 2.514,
-      "ms_total": 12068,
+      "mapa": 103,
+      "ms_planejando": 174,
+      "ms_por_passo": 3.405,
+      "ms_total": 7821,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 574.3,
+      "tiros": [
+        619,
+        599
+      ]
+    }
+  ],
+  "resumo": {
+    "assaltos": 13,
+    "assaltos_com_prender_e_flanco": 5,
+    "assaltos_coordenados_%": 38.5,
+    "baixas_azul_media": 10.32,
+    "baixas_verm_media": 4.21,
+    "cobertura_sob_fogo_azul_%": 64.32,
+    "cobertura_sob_fogo_verm_%": 89.14,
+    "combates_total": 34,
+    "duracao_media_s_sem_empates": 385.26,
+    "empates_1200s": 16,
+    "flanco_dist_media_ao_contato_m": 67.37,
+    "flanco_dist_media_rota_direta_m": 57.64,
+    "flanco_trechos_expostos_frac": 0.28,
+    "flanco_trechos_expostos_rota_direta_frac": 0.37,
+    "ms_por_passo_media": 2.28,
+    "n_flancos": 43,
+    "rodadas": {
+      "1": {
+        "controle_sem_memoria_baixas_azul": 0,
+        "controle_sem_memoria_baixas_nos_pontos_quentes": 0,
+        "media_baixas_azul": 10.17,
+        "media_baixas_nos_pontos_quentes": 18,
+        "vitorias_azul": 0
+      },
+      "2": {
+        "controle_sem_memoria_baixas_azul": 11,
+        "controle_sem_memoria_baixas_nos_pontos_quentes": 8.67,
+        "media_baixas_azul": 11.17,
+        "media_baixas_nos_pontos_quentes": 4.5,
+        "vitorias_azul": 0
+      },
+      "3": {
+        "controle_sem_memoria_baixas_azul": 10.67,
+        "controle_sem_memoria_baixas_nos_pontos_quentes": 9.83,
+        "media_baixas_azul": 9.67,
+        "media_baixas_nos_pontos_quentes": 1.17,
+        "vitorias_azul": 1
+      }
+    },
+    "vitorias_azul": 1,
+    "vitorias_azul_%": 2.9,
+    "vitorias_vermelho": 17
+  },
+  "rodadas": [
+    {
+      "acertos_amigos": 20,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 8,
+      "baixas_nos_quentes": 15,
+      "baixas_verm": 5,
+      "cob_azul": 82.6,
+      "cob_verm": 91.3,
+      "combate": 5000,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 92.2842707633972,
+          "dist_direta": 100.419800652398,
+          "dist_media": 100.457618713379,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 1,
+          "t": 78.25
+        },
+        {
+          "comprimento": 108.485281229019,
+          "dist_direta": 35.7739231109619,
+          "dist_media": 39.1123632951216,
+          "exposto": 0.181818181818182,
+          "exposto_direta": 0.3,
+          "rodada": 1,
+          "t": 158.25
+        },
+        {
+          "comprimento": 77.3137083053589,
+          "dist_direta": 34.7633671760559,
+          "dist_media": 36.810357093811,
+          "exposto": 0.375,
+          "exposto_direta": 0.25,
+          "rodada": 1,
+          "t": 238.25
+        }
+      ],
+      "granadas": 10,
+      "mapa": 200,
+      "ms_planejando": 454,
+      "ms_por_passo": 1.699,
+      "ms_total": 8153,
       "quentes": 6,
       "replanos": 5,
       "rodada": 1,
       "tempo_s": 1200,
       "tiros": [
-        1072,
-        1070
+        1113,
+        809
       ]
     },
     {
-      "assaltos": 3,
+      "acertos_amigos": 14,
+      "assaltos": 1,
       "assaltos_coord": 1,
-      "baixas_azul": 6,
-      "baixas_nos_quentes": 9,
-      "baixas_verm": 8,
-      "cob_azul": 58.9,
-      "cob_verm": 74.9,
-      "combate": 5031,
-      "controle_sem_memoria_baixas_azul": 8,
-      "controle_sem_memoria_baixas_nos_quentes": 1,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 14,
+      "baixas_verm": 6,
+      "cob_azul": 62.5,
+      "cob_verm": 92.9,
+      "combate": 5001,
+      "controle_sem_memoria_baixas_azul": 12,
+      "controle_sem_memoria_baixas_nos_quentes": 9,
+      "controle_sem_memoria_fim": "vermelho",
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 139.941124916077,
+          "dist_direta": 77.7355651855469,
+          "dist_media": 88.6352912357875,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 2,
+          "t": 174.25
+        }
+      ],
+      "granadas": 9,
+      "mapa": 200,
+      "ms_planejando": 180,
+      "ms_por_passo": 1.457,
+      "ms_total": 6995,
+      "replanos": 2,
+      "rodada": 2,
+      "tempo_s": 1200,
+      "tiros": [
+        677,
+        685
+      ]
+    },
+    {
+      "acertos_amigos": 21,
+      "assaltos": 1,
+      "assaltos_coord": 0,
+      "baixas_azul": 8,
+      "baixas_nos_quentes": 2,
+      "baixas_verm": 6,
+      "cob_azul": 59,
+      "cob_verm": 78.3,
+      "combate": 5002,
+      "controle_sem_memoria_baixas_azul": 13,
+      "controle_sem_memoria_baixas_nos_quentes": 10,
+      "controle_sem_memoria_fim": "vermelho",
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 142.142135381699,
+          "dist_direta": 81.5787264506022,
+          "dist_media": 97.1136518205915,
+          "exposto": 0,
+          "exposto_direta": 0.0833333333333333,
+          "rodada": 3,
+          "t": 156.25
+        },
+        {
+          "comprimento": 48.4852812290192,
+          "dist_direta": 35.2294449806213,
+          "dist_media": 35.7235301971436,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 3,
+          "t": 286.25
+        },
+        {
+          "comprimento": 179.740114450455,
+          "dist_direta": 32.861305448744,
+          "dist_media": 70.8844054726993,
+          "exposto": 0.235294117647059,
+          "exposto_direta": 0.666666666666667,
+          "rodada": 3,
+          "t": 356.25
+        }
+      ],
+      "granadas": 11,
+      "mapa": 200,
+      "ms_planejando": 496,
+      "ms_por_passo": 1.496,
+      "ms_total": 7183,
+      "replanos": 3,
+      "rodada": 3,
+      "tempo_s": 1200,
+      "tiros": [
+        714,
+        638
+      ]
+    },
+    {
+      "acertos_amigos": 18,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 7,
+      "baixas_nos_quentes": 15,
+      "baixas_verm": 4,
+      "cob_azul": 57.8,
+      "cob_verm": 90.8,
+      "combate": 5010,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 57.3137083053589,
+          "dist_direta": 54.0691070556641,
+          "dist_media": 54.0691070556641,
+          "exposto": 0.833333333333333,
+          "exposto_direta": 0.833333333333333,
+          "rodada": 1,
+          "t": 68.25
+        },
+        {
+          "comprimento": 49.7989895343781,
+          "dist_direta": 54.4767547607422,
+          "dist_media": 54.9974838256836,
+          "exposto": 0.8,
+          "exposto_direta": 0.8,
+          "rodada": 1,
+          "t": 118.25
+        }
+      ],
+      "granadas": 13,
+      "mapa": 201,
+      "ms_planejando": 407,
+      "ms_por_passo": 1.429,
+      "ms_total": 6860,
+      "quentes": 6,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        600,
+        622
+      ]
+    },
+    {
+      "acertos_amigos": 18,
+      "assaltos": 2,
+      "assaltos_coord": 0,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 0,
+      "baixas_verm": 5,
+      "cob_azul": 74.7,
+      "cob_verm": 90.4,
+      "combate": 5011,
+      "controle_sem_memoria_baixas_azul": 11,
+      "controle_sem_memoria_baixas_nos_quentes": 3,
       "controle_sem_memoria_fim": "vermelho",
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 82.9705624580383,
-          "dist_direta": 67.1772947311401,
-          "dist_media": 67.1772947311401,
-          "exposto": 0,
-          "exposto_direta": 0,
+          "comprimento": 81.1126978397369,
+          "dist_direta": 47.0158982276917,
+          "dist_media": 46.1404671669006,
+          "exposto": 0.875,
+          "exposto_direta": 0.875,
           "rodada": 2,
-          "t": 34.25
+          "t": 52.25
         },
         {
-          "comprimento": 142.769551992416,
-          "dist_direta": 66.3014526367188,
-          "dist_media": 77.4957065582275,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 2,
-          "t": 132.25
-        },
-        {
-          "comprimento": 14,
-          "dist_direta": 26.0655183792114,
-          "dist_media": 26.0655183792114,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 2,
-          "t": 396.25
-        }
-      ],
-      "granadas": 14,
-      "mapa": 203,
-      "ms_planejando": 474,
-      "ms_por_passo": 2.937,
-      "ms_total": 6194,
-      "replanos": 2,
-      "rodada": 2,
-      "tempo_s": 527.3,
-      "tiros": [
-        1031,
-        749
-      ]
-    },
-    {
-      "assaltos": 0,
-      "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_nos_quentes": 6,
-      "baixas_verm": 6,
-      "cob_azul": 55.6,
-      "cob_verm": 82.2,
-      "combate": 5032,
-      "controle_sem_memoria_baixas_azul": 5,
-      "controle_sem_memoria_baixas_nos_quentes": 0,
-      "controle_sem_memoria_fim": "azul",
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 204.083260297775,
-          "dist_direta": 52.924321492513,
-          "dist_media": 73.7136791229248,
-          "exposto": 0,
-          "exposto_direta": 0.4,
-          "rodada": 3,
-          "t": 100.25
-        },
-        {
-          "comprimento": 87.7989895343781,
-          "dist_direta": 69.1825760735406,
-          "dist_media": 70.9537595113118,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 3,
-          "t": 330.25
-        }
-      ],
-      "granadas": 9,
-      "mapa": 203,
-      "ms_planejando": 332,
-      "ms_por_passo": 2.771,
-      "ms_total": 4892,
-      "replanos": 7,
-      "rodada": 3,
-      "tempo_s": 441.3,
-      "tiros": [
-        765,
-        940
-      ]
-    },
-    {
-      "assaltos": 2,
-      "assaltos_coord": 0,
-      "baixas_azul": 8,
-      "baixas_nos_quentes": 15,
-      "baixas_verm": 11,
-      "cob_azul": 43,
-      "cob_verm": 74.9,
-      "combate": 5040,
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 114.627416610718,
-          "dist_direta": 61.1911392211914,
-          "dist_media": 63.4919825467196,
+          "comprimento": 209.740114450455,
+          "dist_direta": 68.5720893859863,
+          "dist_media": 107.430163192749,
           "exposto": 0,
           "exposto_direta": 0.2,
-          "rodada": 1,
-          "t": 100.25
+          "rodada": 2,
+          "t": 134.25
         },
         {
-          "comprimento": 38.1421353816986,
-          "dist_direta": 62.680365562439,
-          "dist_media": 62.680365562439,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 1,
-          "t": 248.25
+          "comprimento": 2.82842707633972,
+          "dist_direta": 56.3205108642578,
+          "dist_media": 56.3205108642578,
+          "exposto": 1,
+          "exposto_direta": 1,
+          "rodada": 2,
+          "t": 258.25
         }
       ],
-      "granadas": 11,
-      "mapa": 204,
-      "ms_planejando": 372,
-      "ms_por_passo": 2.419,
-      "ms_total": 5624,
-      "quentes": 6,
-      "replanos": 3,
-      "rodada": 1,
-      "tempo_s": 581.3,
+      "granadas": 15,
+      "mapa": 201,
+      "ms_planejando": 422,
+      "ms_por_passo": 2.959,
+      "ms_total": 3965,
+      "replanos": 2,
+      "rodada": 2,
+      "tempo_s": 335,
       "tiros": [
-        765,
-        1092
+        707,
+        840
       ]
     },
     {
+      "acertos_amigos": 22,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 11,
+      "baixas_nos_quentes": 0,
+      "baixas_verm": 3,
+      "cob_azul": 68.6,
+      "cob_verm": 86.2,
+      "combate": 5012,
+      "controle_sem_memoria_baixas_azul": 10,
+      "controle_sem_memoria_baixas_nos_quentes": 12,
+      "controle_sem_memoria_fim": "empate",
+      "fim": "empate",
+      "flancos": [],
+      "granadas": 13,
+      "mapa": 201,
+      "ms_planejando": 29,
+      "ms_por_passo": 1.232,
+      "ms_total": 5914,
+      "replanos": 2,
+      "rodada": 3,
+      "tempo_s": 1200,
+      "tiros": [
+        696,
+        606
+      ]
+    },
+    {
+      "acertos_amigos": 26,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 13,
+      "baixas_nos_quentes": 23,
+      "baixas_verm": 1,
+      "cob_azul": 44.8,
+      "cob_verm": 80,
+      "combate": 5020,
+      "fim": "vermelho",
+      "flancos": [],
+      "granadas": 0,
+      "mapa": 202,
+      "ms_planejando": 5,
+      "ms_por_passo": 2.561,
+      "ms_total": 1204,
+      "quentes": 6,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 117.5,
+      "tiros": [
+        466,
+        255
+      ]
+    },
+    {
+      "acertos_amigos": 28,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 12,
+      "baixas_nos_quentes": 0,
+      "baixas_verm": 5,
+      "cob_azul": 65.6,
+      "cob_verm": 92.8,
+      "combate": 5021,
+      "controle_sem_memoria_baixas_azul": 13,
+      "controle_sem_memoria_baixas_nos_quentes": 7,
+      "controle_sem_memoria_fim": "vermelho",
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 214.367531061172,
+          "dist_direta": 48.8634372438703,
+          "dist_media": 88.6613433837891,
+          "exposto": 0.05,
+          "exposto_direta": 0.142857142857143,
+          "rodada": 2,
+          "t": 236.25
+        }
+      ],
+      "granadas": 13,
+      "mapa": 202,
+      "ms_planejando": 186,
+      "ms_por_passo": 2.321,
+      "ms_total": 3156,
+      "replanos": 5,
+      "rodada": 2,
+      "tempo_s": 340,
+      "tiros": [
+        840,
+        1100
+      ]
+    },
+    {
+      "acertos_amigos": 21,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 1,
+      "baixas_verm": 4,
+      "cob_azul": 60,
+      "cob_verm": 92.4,
+      "combate": 5022,
+      "controle_sem_memoria_baixas_azul": 12,
+      "controle_sem_memoria_baixas_nos_quentes": 14,
+      "controle_sem_memoria_fim": "vermelho",
+      "fim": "empate",
+      "flancos": [],
+      "granadas": 12,
+      "mapa": 202,
+      "ms_planejando": 36,
+      "ms_por_passo": 1.85,
+      "ms_total": 8880,
+      "replanos": 4,
+      "rodada": 3,
+      "tempo_s": 1200,
+      "tiros": [
+        567,
+        1005
+      ]
+    },
+    {
+      "acertos_amigos": 30,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 14,
+      "baixas_verm": 3,
+      "cob_azul": 68.7,
+      "cob_verm": 95.5,
+      "combate": 5030,
+      "fim": "empate",
+      "flancos": [
+        {
+          "comprimento": 112.970562458038,
+          "dist_direta": 30.7110715345903,
+          "dist_media": 38.0494440252131,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 1,
+          "t": 212.25
+        }
+      ],
+      "granadas": 15,
+      "mapa": 203,
+      "ms_planejando": 167,
+      "ms_por_passo": 1.583,
+      "ms_total": 7599,
+      "quentes": 6,
+      "replanos": 4,
+      "rodada": 1,
+      "tempo_s": 1200,
+      "tiros": [
+        613,
+        618
+      ]
+    },
+    {
+      "acertos_amigos": 25,
+      "assaltos": 1,
+      "assaltos_coord": 1,
+      "baixas_azul": 13,
+      "baixas_nos_quentes": 7,
+      "baixas_verm": 2,
+      "cob_azul": 68.9,
+      "cob_verm": 95.8,
+      "combate": 5031,
+      "controle_sem_memoria_baixas_azul": 12,
+      "controle_sem_memoria_baixas_nos_quentes": 11,
+      "controle_sem_memoria_fim": "vermelho",
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 103.455843687057,
+          "dist_direta": 111.027359008789,
+          "dist_media": 119.946543884277,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 2,
+          "t": 50.25
+        }
+      ],
+      "granadas": 6,
+      "mapa": 203,
+      "ms_planejando": 127,
+      "ms_por_passo": 2.382,
+      "ms_total": 1801,
+      "replanos": 2,
+      "rodada": 2,
+      "tempo_s": 189,
+      "tiros": [
+        696,
+        419
+      ]
+    },
+    {
+      "acertos_amigos": 27,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 12,
+      "baixas_nos_quentes": 0,
+      "baixas_verm": 1,
+      "cob_azul": 54.1,
+      "cob_verm": 91.9,
+      "combate": 5032,
+      "controle_sem_memoria_baixas_azul": 8,
+      "controle_sem_memoria_baixas_nos_quentes": 9,
+      "controle_sem_memoria_fim": "empate",
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 104.284270763397,
+          "dist_direta": 66.0947935921805,
+          "dist_media": 67.52548828125,
+          "exposto": 0.1,
+          "exposto_direta": 0.428571428571429,
+          "rodada": 3,
+          "t": 122.25
+        }
+      ],
+      "granadas": 6,
+      "mapa": 203,
+      "ms_planejando": 135,
+      "ms_por_passo": 2.336,
+      "ms_total": 2070,
+      "replanos": 2,
+      "rodada": 3,
+      "tempo_s": 221.5,
+      "tiros": [
+        354,
+        562
+      ]
+    },
+    {
+      "acertos_amigos": 33,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 13,
+      "baixas_nos_quentes": 24,
+      "baixas_verm": 2,
+      "cob_azul": 52.6,
+      "cob_verm": 92.9,
+      "combate": 5040,
+      "fim": "vermelho",
+      "flancos": [],
+      "granadas": 4,
+      "mapa": 204,
+      "ms_planejando": 5,
+      "ms_por_passo": 2.681,
+      "ms_total": 1437,
+      "quentes": 6,
+      "replanos": 2,
+      "rodada": 1,
+      "tempo_s": 134,
+      "tiros": [
+        460,
+        481
+      ]
+    },
+    {
+      "acertos_amigos": 20,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 12,
+      "baixas_nos_quentes": 2,
+      "baixas_verm": 7,
+      "cob_azul": 58.6,
+      "cob_verm": 87.6,
+      "combate": 5041,
+      "controle_sem_memoria_baixas_azul": 11,
+      "controle_sem_memoria_baixas_nos_quentes": 16,
+      "controle_sem_memoria_fim": "empate",
+      "fim": "vermelho",
+      "flancos": [
+        {
+          "comprimento": 177.597979068756,
+          "dist_direta": 123.137764612834,
+          "dist_media": 138.311142865349,
+          "exposto": 0,
+          "exposto_direta": 0,
+          "rodada": 2,
+          "t": 178.25
+        }
+      ],
+      "granadas": 12,
+      "mapa": 204,
+      "ms_planejando": 231,
+      "ms_por_passo": 2.183,
+      "ms_total": 3158,
+      "replanos": 7,
+      "rodada": 2,
+      "tempo_s": 361.8,
+      "tiros": [
+        884,
+        1050
+      ]
+    },
+    {
+      "acertos_amigos": 13,
       "assaltos": 1,
       "assaltos_coord": 0,
-      "baixas_azul": 3,
+      "baixas_azul": 5,
       "baixas_nos_quentes": 2,
-      "baixas_verm": 12,
-      "cob_azul": 40.7,
-      "cob_verm": 66.1,
-      "combate": 5041,
-      "controle_sem_memoria_baixas_azul": 8,
-      "controle_sem_memoria_baixas_nos_quentes": 0,
+      "baixas_verm": 8,
+      "cob_azul": 51.7,
+      "cob_verm": 84.8,
+      "combate": 5042,
+      "controle_sem_memoria_baixas_azul": 13,
+      "controle_sem_memoria_baixas_nos_quentes": 9,
       "controle_sem_memoria_fim": "vermelho",
       "fim": "azul",
       "flancos": [
         {
-          "comprimento": 81.1126978397369,
-          "dist_direta": 76.733090536935,
-          "dist_media": 71.5152635574341,
-          "exposto": 0.125,
-          "exposto_direta": 0.142857142857143,
-          "rodada": 2,
-          "t": 56.25
+          "comprimento": 117.941124916077,
+          "dist_direta": 50.3964071273804,
+          "dist_media": 70.5206288424405,
+          "exposto": 0.181818181818182,
+          "exposto_direta": 0.75,
+          "rodada": 3,
+          "t": 208.25
         },
         {
-          "comprimento": 83.7989895343781,
-          "dist_direta": 50.6111917495728,
-          "dist_media": 56.3233199119568,
-          "exposto": 0.25,
-          "exposto_direta": 0.375,
-          "rodada": 2,
-          "t": 228.25
-        }
-      ],
-      "granadas": 15,
-      "mapa": 204,
-      "ms_planejando": 283,
-      "ms_por_passo": 2.943,
-      "ms_total": 3202,
-      "replanos": 3,
-      "rodada": 2,
-      "tempo_s": 272,
-      "tiros": [
-        954,
-        888
-      ]
-    },
-    {
-      "assaltos": 1,
-      "assaltos_coord": 0,
-      "baixas_azul": 6,
-      "baixas_nos_quentes": 4,
-      "baixas_verm": 11,
-      "cob_azul": 38.9,
-      "cob_verm": 81.8,
-      "combate": 5042,
-      "controle_sem_memoria_baixas_azul": 3,
-      "controle_sem_memoria_baixas_nos_quentes": 0,
-      "controle_sem_memoria_fim": "azul",
-      "fim": "vermelho",
-      "flancos": [
-        {
-          "comprimento": 128.970562458038,
-          "dist_direta": 68.0280588590182,
-          "dist_media": 71.8672212453989,
-          "exposto": 0.0769230769230769,
-          "exposto_direta": 0.230769230769231,
+          "comprimento": 113.254833221436,
+          "dist_direta": 60.2841589791434,
+          "dist_media": 70.9657693342729,
+          "exposto": 0.181818181818182,
+          "exposto_direta": 0.285714285714286,
           "rodada": 3,
-          "t": 48.25
-        },
-        {
-          "comprimento": 110.568541526794,
-          "dist_direta": 43.529610104031,
-          "dist_media": 61.0025840759277,
-          "exposto": 0.3,
-          "exposto_direta": 0.777777777777778,
-          "rodada": 3,
-          "t": 184.25
-        },
-        {
-          "comprimento": 188.911687374115,
-          "dist_direta": 35.9743100679838,
-          "dist_media": 70.5047109391954,
-          "exposto": 0.0555555555555556,
-          "exposto_direta": 0.846153846153846,
-          "rodada": 3,
-          "t": 290.25
+          "t": 294.25
         }
       ],
       "granadas": 20,
       "mapa": 204,
-      "ms_planejando": 578,
-      "ms_por_passo": 3.042,
-      "ms_total": 8314,
+      "ms_planejando": 415,
+      "ms_por_passo": 2.203,
+      "ms_total": 5960,
       "replanos": 6,
       "rodada": 3,
-      "tempo_s": 683.3,
+      "tempo_s": 676.3,
       "tiros": [
-        1021,
-        1731
+        1232,
+        1179
       ]
     },
     {
+      "acertos_amigos": 23,
       "assaltos": 0,
       "assaltos_coord": 0,
-      "baixas_azul": 5,
-      "baixas_nos_quentes": 14,
-      "baixas_verm": 12,
-      "cob_azul": 56.7,
-      "cob_verm": 78.6,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 17,
+      "baixas_verm": 4,
+      "cob_azul": 60.2,
+      "cob_verm": 91,
       "combate": 5050,
-      "fim": "azul",
+      "fim": "empate",
       "flancos": [
         {
-          "comprimento": 153.941124916077,
-          "dist_direta": 33.9683691263199,
-          "dist_media": 44.6443444569906,
-          "exposto": 0.266666666666667,
-          "exposto_direta": 0.416666666666667,
+          "comprimento": 178.769551992416,
+          "dist_direta": 62.7664945390489,
+          "dist_media": 88.457665050731,
+          "exposto": 0,
+          "exposto_direta": 0,
           "rodada": 1,
-          "t": 368.25
+          "t": 92.25
+        },
+        {
+          "comprimento": 220.083260297775,
+          "dist_direta": 50.0606105804443,
+          "dist_media": 88.0666013445173,
+          "exposto": 0.0952380952380952,
+          "exposto_direta": 0.2,
+          "rodada": 1,
+          "t": 248.25
         }
       ],
-      "granadas": 10,
+      "granadas": 6,
       "mapa": 205,
-      "ms_planejando": 152,
-      "ms_por_passo": 2.62,
-      "ms_total": 4368,
+      "ms_planejando": 331,
+      "ms_por_passo": 1.345,
+      "ms_total": 6454,
       "quentes": 6,
-      "replanos": 8,
+      "replanos": 5,
       "rodada": 1,
-      "tempo_s": 416.8,
+      "tempo_s": 1200,
       "tiros": [
-        998,
-        1099
+        800,
+        569
       ]
     },
     {
-      "assaltos": 2,
+      "acertos_amigos": 12,
+      "assaltos": 1,
       "assaltos_coord": 1,
-      "baixas_azul": 9,
-      "baixas_nos_quentes": 15,
-      "baixas_verm": 11,
-      "cob_azul": 42.1,
-      "cob_verm": 75.9,
+      "baixas_azul": 10,
+      "baixas_nos_quentes": 4,
+      "baixas_verm": 3,
+      "cob_azul": 45.5,
+      "cob_verm": 83.5,
       "combate": 5051,
       "controle_sem_memoria_baixas_azul": 7,
-      "controle_sem_memoria_baixas_nos_quentes": 15,
-      "controle_sem_memoria_fim": "vermelho",
+      "controle_sem_memoria_baixas_nos_quentes": 6,
+      "controle_sem_memoria_fim": "empate",
       "fim": "vermelho",
       "flancos": [
         {
-          "comprimento": 100.426406145096,
-          "dist_direta": 56.9691062927246,
-          "dist_media": 62.3131709628635,
+          "comprimento": 205.941124916077,
+          "dist_direta": 98.2189055548774,
+          "dist_media": 106.238353538513,
+          "exposto": 0.1,
+          "exposto_direta": 0.111111111111111,
+          "rodada": 2,
+          "t": 76.25
+        },
+        {
+          "comprimento": 52.1421353816986,
+          "dist_direta": 53.2303169250488,
+          "dist_media": 54.4196640014648,
           "exposto": 0,
           "exposto_direta": 0,
           "rodada": 2,
-          "t": 38.25
-        },
-        {
-          "comprimento": 44.1421353816986,
-          "dist_direta": 107.867607116699,
-          "dist_media": 118.711389541626,
-          "exposto": 0,
-          "exposto_direta": 0,
-          "rodada": 2,
-          "t": 122.25
-        },
-        {
-          "comprimento": 146.083260297775,
-          "dist_direta": 53.2652082443237,
-          "dist_media": 68.5601308005197,
-          "exposto": 0.142857142857143,
-          "exposto_direta": 0.333333333333333,
-          "rodada": 2,
-          "t": 230.25
+          "t": 228.25
         }
       ],
-      "granadas": 7,
+      "granadas": 11,
       "mapa": 205,
-      "ms_planejando": 512,
-      "ms_por_passo": 4.115,
-      "ms_total": 10160,
-      "replanos": 4,
+      "ms_planejando": 356,
+      "ms_por_passo": 2.85,
+      "ms_total": 3536,
+      "replanos": 5,
       "rodada": 2,
-      "tempo_s": 617.3,
+      "tempo_s": 310.3,
       "tiros": [
-        1252,
-        1092
+        886,
+        828
       ]
     },
     {
-      "assaltos": 2,
-      "assaltos_coord": 1,
-      "baixas_azul": 9,
-      "baixas_nos_quentes": 8,
-      "baixas_verm": 11,
-      "cob_azul": 14,
-      "cob_verm": 81.2,
+      "acertos_amigos": 28,
+      "assaltos": 0,
+      "assaltos_coord": 0,
+      "baixas_azul": 12,
+      "baixas_nos_quentes": 2,
+      "baixas_verm": 2,
+      "cob_azul": 62.3,
+      "cob_verm": 79.9,
       "combate": 5052,
-      "controle_sem_memoria_baixas_azul": 3,
-      "controle_sem_memoria_baixas_nos_quentes": 9,
-      "controle_sem_memoria_fim": "azul",
-      "fim": "vermelho",
+      "controle_sem_memoria_baixas_azul": 8,
+      "controle_sem_memoria_baixas_nos_quentes": 5,
+      "controle_sem_memoria_fim": "empate",
+      "fim": "empate",
       "flancos": [
         {
-          "comprimento": 62.1421353816986,
-          "dist_direta": 126.069160461426,
-          "dist_media": 126.324142456055,
-          "exposto": 0,
-          "exposto_direta": 0,
+          "comprimento": 104.284270763397,
+          "dist_direta": 55.2763175964355,
+          "dist_media": 61.2856826782227,
+          "exposto": 0.2,
+          "exposto_direta": 0.333333333333333,
           "rodada": 3,
-          "t": 32.25
-        },
-        {
-          "comprimento": 219.053822755814,
-          "dist_direta": 77.3188910484314,
-          "dist_media": 102.903314136323,
-          "exposto": 0.0952380952380952,
-          "exposto_direta": 0.125,
-          "rodada": 3,
-          "t": 180.25
+          "t": 74.25
         }
       ],
-      "granadas": 9,
+      "granadas": 11,
       "mapa": 205,
-      "ms_planejando": 302,
-      "ms_por_passo": 2.561,
-      "ms_total": 3560,
-      "replanos": 4,
+      "ms_planejando": 138,
+      "ms_por_passo": 1.291,
+      "ms_total": 6196,
+      "replanos": 5,
       "rodada": 3,
-      "tempo_s": 347.5,
+      "tempo_s": 1200,
       "tiros": [
-        826,
-        1061
+        487,
+        716
       ]
     }
   ]

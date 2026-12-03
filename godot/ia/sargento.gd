@@ -232,6 +232,16 @@ static func _lances(m, e, vivos: Array, metas: Dictionary) -> void:
 	e.tomadas = {}
 	var c: Vector2 = e.centro()
 	var ameaca = _ameaca(m, e, c)
+	# fumaça para cruzar terreno aberto: o granadeiro joga entre o esquadrão e a ameaça conhecida
+	if ameaca != null and e.pedido_fumaca == null and m.t - e.t_fumaca > 35.0:
+		var dam: float = ameaca.distance_to(c)
+		var tem := false
+		for s0 in e.soldados:
+			if s0.vivo and s0.fumacas > 0: tem = true
+		if tem and dam >= 35.0 and dam <= 110.0:
+			e.pedido_fumaca = c + (ameaca - c).normalized() * 18.0
+			e.t_fumaca = m.t
+			m.ev({"t": "texto", "msg": "%s pede fumaça para cruzar o terreno aberto." % e.nome})
 	var tgt := Vector2.ZERO
 	if metas.is_empty():
 		var i: int = mini(e.via_i + 2, e.via.size() - 1)

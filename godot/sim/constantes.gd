@@ -94,7 +94,7 @@ const DISP_FERIDO := 1.5
 const DISP_ANDANDO := 2.5
 const DISP_AGACHADO := 0.9
 const DISP_DEITADO := 0.8
-const DISP_SUPRESSAO_TIRO := 0.02   # erro extra de quem atira só para suprimir
+const DISP_SUPRESSAO_TIRO := 0.035   # erro extra de quem atira só para suprimir
 const ALT_DE_PE := 1.75
 const ALT_AGACHADO := 1.15
 const ALT_DEITADO := 0.5
@@ -102,7 +102,7 @@ const ALT_ESCONDIDO := 0.5     # soldado abrigado que não está atirando
 const OLHO_DE_PE := 1.5
 const OLHO_DEITADO := 0.35
 const RAIO_CORPO := 0.3
-const EXPOE_DEPOIS := 0.6      # s de exposição depois de um disparo (cabeça/ombros acima da cobertura)
+const EXPOE_DEPOIS := 1.0      # s de exposição depois de um disparo (cabeça/ombros acima da cobertura)
 const SUP_RAIO_BALA := 3.0     # bala que passa a menos disso suprime
 
 # --- resistência de paredes/coberturas (passo 2b; provisório) ---

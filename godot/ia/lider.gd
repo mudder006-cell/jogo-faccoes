@@ -262,13 +262,15 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 	plano.papeis = {}
 	t_ult_plano = m.t
 	var dir_base: Vector2 = (m.BASE_AZUL - c).normalized()
+	# com 3 esquadrões em condição, DOIS prendem (mais fogo de supressão) e o terceiro flanqueia; com 2, um prende e um flanqueia
+	var n_prender := 2 if rank.size() >= 3 else 1
 	for i in rank.size():
 		var e = rank[i]
 		seq += 1
-		if i == 0:
+		if i < n_prender:
 			e.papel = "prender"
 			e.ordem = {"tipo": "prender", "alvo": c, "id": seq}
-		elif i == 1:
+		elif i == n_prender:
 			e.papel = "manobrar"
 			e.ordem = {"tipo": "segurar", "id": seq, "centro": e.centro(), "raio": 18.0, "texto": "em cobertura, esperando a ordem de flanquear"}
 		else:
@@ -281,7 +283,9 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 			e.papel = "reserva"
 			e.ordem = {"tipo": "segurar", "id": seq, "centro": e.centro(), "raio": 12.0, "texto": "sem condição de luta; refazendo-se na retaguarda"}
 			plano.papeis[e.id] = "reserva"
-	_log("Fase 2: %s. %s prende %s." % [motivo, rank[0].nome, plano.alvo_nome])
+	var nomes_p: Array = []
+	for i in n_prender: nomes_p.append(rank[i].nome)
+	_log("Fase 2: %s. %s prende %s." % [motivo, " e ".join(nomes_p), plano.alvo_nome])
 
 func _fracasso() -> void:
 	if plano.fase == 5: return
@@ -515,10 +519,10 @@ func _fase_assaltar(fresco: Array) -> void:
 				plano.alvo_nome = m.mapa.nome_lugar(cc)
 				seq += 1
 				man.ordem = {"tipo": "assaltar", "id": seq, "alvo": cc}
-				var prender = _esq_do_papel("prender")
-				if prender != null:
-					seq += 1
-					prender.ordem = {"tipo": "prender", "alvo": cc, "id": seq}
+				for pe in esquadroes_azuis():
+					if plano.papeis.get(pe.id, "") == "prender" and _eficaz(pe):
+						seq += 1
+						pe.ordem = {"tipo": "prender", "alvo": cc, "id": seq}
 				t_ult_plano = m.t
 				_log("O inimigo está agora em %s; o assalto e o fogo de apoio mudam de alvo." % plano.alvo_nome)
 

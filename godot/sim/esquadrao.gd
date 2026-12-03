@@ -67,3 +67,4 @@ func forca() -> float:
 var alvo_rpg = null
 var pedido_fumaca = null
 var pontos_sup: Array = []
+var t_fumaca := -99.0
