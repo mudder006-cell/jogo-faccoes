@@ -86,7 +86,7 @@ static func perceber(m, s) -> void:
 		var fresco: bool = s.vistos.has(a.id) and m.t - s.vistos[a.id].t < 2.0
 		var para = (a.pos - s.pos) / maxf(d, 0.01)
 		if not fresco and s.dir.dot(para) < K.CONE_VISAO and d > 12.0: continue
-		if m.mapa.vista(s.pos, a.pos) == 2: continue
+		if not m.ve(s, a): continue
 		var p := 1.0
 		if not fresco:
 			p = (0.5 + 0.5 * s.reacao) * (1.0 - 0.5 * d / K.VISAO)
@@ -214,7 +214,7 @@ static func _escolhe_alvo(m, s):
 		var sc := d - (15.0 if a.id == s.ultimo_agressor else 0.0)
 		if sc < md:
 			md = sc; melhor = a
-	if melhor != null and m.mapa.vista(s.pos, melhor.pos) == 2:
+	if melhor != null and not m.ve(s, melhor):
 		return null
 	return melhor
 

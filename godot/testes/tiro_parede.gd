@@ -19,11 +19,26 @@ func _init() -> void:
 	var alvo = m.soldados[20]
 	atirador.pos = a_pos; alvo.pos = b_pos
 	alvo.postura = 0
-	var feridas := 0
-	for i in 300:
-		alvo.vida = 100.0; alvo.ferido = false; alvo.vivo = true
-		atirador.municao = 30
-		m.dispara(atirador, alvo, alvo.pos)
-		if alvo.vida < 100.0: feridas += 1
-	print("TESTE parede entre eles: achou=", achou, " tiros=300 acertos=", feridas, " -> ", "OK" if achou and feridas == 0 else "FALHOU")
+	var cel_a: Vector2i = m.mapa.cel(a_pos)
+	var cel_b: Vector2i = m.mapa.cel(b_pos)
+	var ok := achou
+	for mat in [[4, "concreto"], [3, "tijolo duplo"], [1, "madeira"]]:
+		var m2 = Mundo.new(100, 1)
+		m2.gravar_eventos = false
+		var at = m2.soldados[0]; var al = m2.soldados[20]
+		at.pos = a_pos; al.pos = b_pos; al.postura = 0
+		# todas as células de parede entre eles recebem o material
+		for x in range(cel_a.x, cel_b.x + 1):
+			var i: int = cel_a.y * m2.mapa.n + x
+			if m2.mapa.tipo[i] in [2, 5, 4]:
+				m2.mapa.mat_cel[i] = mat[0]; m2.mapa.res_cel[i] = m2.mapa.res_inicial(mat[0])
+		var feridas := 0
+		for k in 300:
+			al.vida = 100.0; al.ferido = false; al.vivo = true
+			at.municao = 30
+			m2.dispara(at, al, al.pos)
+			if al.vida < 100.0: feridas += 1
+		print("TESTE parede de ", mat[1], ": 300 tiros, acertos ", feridas, " (res restante ", snappedf(m2.mapa.res_cel[cel_a.y * m2.mapa.n + cel_a.x + 3], 0.1), ")")
+		if mat[0] == 4 and feridas > 0: ok = false
+	print("TESTE parede: ", "OK" if ok else "FALHOU")
 	quit()

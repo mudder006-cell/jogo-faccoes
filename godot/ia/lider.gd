@@ -35,7 +35,7 @@ func esquadroes_azuis() -> Array:
 	return r
 
 func _eficaz(e) -> bool:
-	if e.capazes().size() < 3 or e.sem_condicao: return false
+	if e.forca() < 3.0 or e.sem_condicao: return false
 	# recuo curto não derruba o plano: só conta se durar mais de 12 s
 	return not (m.t >= e.ultimo_recuo + 12.0 and m.t < e.recuo_ate)
 

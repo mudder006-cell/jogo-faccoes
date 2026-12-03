@@ -33,8 +33,8 @@ const MORAL_RECUPERA := 0.01
 
 # --- armas: rajada = tiros por disparo; cd = segundos entre disparos ---
 const ARMAS := {
-	"fuzil": {"dano": 32.0, "dano_var": 12.0, "cd": 1.0, "rajada": 1, "pente": 30, "recarga": 3.5, "pentes": 4, "prec": 1.0},
-	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.5, "rajada": 3, "pente": 100, "recarga": 6.0, "pentes": 2, "prec": 0.45},
+	"fuzil": {"dano": 32.0, "dano_var": 12.0, "cd": 1.0, "rajada": 1, "pente": 30, "recarga": 3.5, "pentes": 4, "prec": 1.0, "disp": 1.0},
+	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.5, "rajada": 3, "pente": 100, "recarga": 6.0, "pentes": 2, "prec": 0.45, "disp": 1.6},
 }
 const GRANADAS := 4
 const GRANADA_CD := 12.0
@@ -84,3 +84,35 @@ const MEM_DECAI_SEG := 0.99985 # por passo da simulação
 
 # --- vitória ---
 const TEMPO_CONSOLIDAR := 15.0
+
+# --- bala de verdade (passo 2) ---
+const DISP_BASE := 0.028       # erro angular (rad, desvio-padrão) com pontaria 0
+const DISP_PONT := 0.022       # quanto a pontaria 1,0 reduz o erro
+const DISP_SUP := 1.5          # erro x (1 + isto * supressão)
+const DISP_FERIDO := 1.5
+const DISP_ANDANDO := 2.5
+const DISP_AGACHADO := 0.9
+const DISP_DEITADO := 0.8
+const DISP_SUPRESSAO_TIRO := 0.02   # erro extra de quem atira só para suprimir
+const ALT_DE_PE := 1.75
+const ALT_AGACHADO := 1.15
+const ALT_DEITADO := 0.5
+const ALT_ESCONDIDO := 0.5     # soldado abrigado que não está atirando
+const OLHO_DE_PE := 1.5
+const OLHO_DEITADO := 0.35
+const RAIO_CORPO := 0.3
+const EXPOE_DEPOIS := 0.6      # s de exposição depois de um disparo (cabeça/ombros acima da cobertura)
+const SUP_RAIO_BALA := 3.0     # bala que passa a menos disso suprime
+
+# --- resistência de paredes/coberturas (passo 2b; provisório) ---
+# resistência inicial (0-100): madeira/porta/chapa/lataria 30, bloco 60, tijolo duplo 100, concreto 100.
+const ABSORVE_BLOCO := 0.8     # fração da resistência que a bala gasta (bloco)
+const ABSORVE_TIJOLO := 0.35   # tijolo duplo aguenta rajada longa
+const ABSORVE_CONCRETO := 0.08 # concreto: quase só explosivo abre
+const RES_BALA := {"fuzil": 1.5, "metralhadora": 1.2}   # resistência gasta por bala
+const PEN_MG_BONUS := 0.15     # metralhadora atravessa com mais facilidade
+const PEN_DANO := 0.5          # dano que sobra depois de atravessar
+const RES_RPG := 120.0         # explosivos gastam resistência de uma vez
+const RES_GRANADA := 25.0
+const RAIO_BURACO_RPG := 3.0
+const RAIO_BURACO_GRANADA := 2.2

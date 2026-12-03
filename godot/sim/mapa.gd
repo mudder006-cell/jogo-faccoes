@@ -11,6 +11,14 @@ const JANELA := 5
 const MURO := 6
 const CARRO := 7
 const ENTULHO := 8
+const ESCOMBRO := 9      # buraco aberto por tiro/explosivo: anda-se por cima, protege só deitado
+
+const MAT_NENHUM := 0
+const MAT_MADEIRA := 1   # madeira, porta, chapa: fraco
+const MAT_BLOCO := 2     # muro de bloco: médio
+const MAT_TIJOLO := 3    # tijolo duplo: forte
+const MAT_CONCRETO := 4  # concreto: muito forte
+const MAT_LATARIA := 5   # carro: fraco
 
 const CORES := ["amarela", "azul", "verde", "branca", "rosa", "cinza", "laranja", "marrom"]
 
@@ -18,6 +26,12 @@ var n: int = K.N
 var tipo := PackedByteArray()
 var predio := PackedInt32Array()
 var altura_cel := PackedFloat32Array()   # altura visual da célula (m)
+var mat_cel := PackedByteArray()          # material da célula sólida
+var res_cel := PackedFloat32Array()      # resistência 0..100 (como vida); 0 = buraco
+var versao := 0                           # sobe a cada mudança no mapa (a tela redesenha)
+var grades: Array = []                    # grades A* extras a manter em dia
+var ult_bloqueio := -1                    # célula onde o último raio3 parou
+var andares_cel := PackedByteArray()     # andares do prédio na célula (0 = nenhum)
 var edificios: Array = []
 var quarteiroes: Array = []     # Rect2i em células (área interna do quarteirão)
 var covers: Array = []          # {c:Vector2i, pos:Vector2, dir:Vector2, tipo:String}
@@ -49,7 +63,7 @@ func tipo_em(c: Vector2i) -> int:
 func anda(c: Vector2i) -> bool:
 	if not dentro(c): return false
 	var t := tipo[c.y * n + c.x]
-	return t == CHAO or t == RUA or t == PISO or t == PORTA
+	return t == CHAO or t == RUA or t == PISO or t == PORTA or t == ESCOMBRO
 
 func _poe(x: int, y: int, t: int) -> void:
 	if x >= 0 and y >= 0 and x < n and y < n:
@@ -60,6 +74,10 @@ func gerar(sem: int) -> void:
 	tipo.resize(n * n); tipo.fill(CHAO)
 	predio.resize(n * n); predio.fill(-1)
 	altura_cel.resize(n * n); altura_cel.fill(0.0)
+	andares_cel.resize(n * n); andares_cel.fill(0)
+	mat_cel.resize(n * n); mat_cel.fill(0)
+	res_cel.resize(n * n); res_cel.fill(0.0)
+	versao = 0
 	edificios.clear(); quarteiroes.clear(); covers.clear(); cover_em.clear(); cover_bucket.clear()
 	var passo := K.QUARTEIRAO_CEL + K.RUA_CEL
 	for y in n:
@@ -74,6 +92,7 @@ func gerar(sem: int) -> void:
 			_gera_quarteirao(r)
 	_gera_carros()
 	_gera_entulho()
+	_gera_materiais()
 	_gera_covers()
 	_gera_astar()
 
@@ -130,7 +149,9 @@ func _gera_lote(lote: Rect2i, lx: int, ly: int, bloco: Rect2i) -> void:
 	var id := edificios.size()
 	var andares: int = [1, 1, 2, 2, 3][rng.randi_range(0, 4)]
 	var alt: float = 3.2 * andares
-	var ed := {"id": id, "rect": Rect2i(hx, hy, hw, hh), "andares": andares, "cor": rng.randi_range(0, CORES.size() - 1),
+	var rm := rng.randf()
+	var mat_ed: int = MAT_MADEIRA if rm < 0.3 else (MAT_TIJOLO if rm < 0.85 else MAT_CONCRETO)
+	var ed := {"mat": mat_ed, "id": id, "rect": Rect2i(hx, hy, hw, hh), "andares": andares, "cor": rng.randi_range(0, CORES.size() - 1),
 		"portas": [], "janelas": [], "lote": lote}
 	for y in range(hy, hy + hh):
 		for x in range(hx, hx + hw):
@@ -138,6 +159,7 @@ func _gera_lote(lote: Rect2i, lx: int, ly: int, bloco: Rect2i) -> void:
 			tipo[y * n + x] = PAREDE if borda else PISO
 			predio[y * n + x] = id
 			altura_cel[y * n + x] = alt
+			andares_cel[y * n + x] = andares
 	# porta voltada para a rua
 	var pc := Vector2i()
 	if porta_para_x:
@@ -201,6 +223,93 @@ func _gera_entulho() -> void:
 
 const VIZ := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
+func res_inicial(m: int) -> float:
+	match m:
+		MAT_MADEIRA, MAT_LATARIA: return 30.0
+		MAT_BLOCO: return 60.0
+	return 100.0
+
+func _gera_materiais() -> void:
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var t := tipo[i]
+			var m := MAT_NENHUM
+			match t:
+				PAREDE, JANELA: m = edificios[predio[i]].mat
+				PORTA: m = MAT_MADEIRA
+				MURO: m = MAT_MADEIRA if ((x * 7 + y * 3) % 4 == 0) else MAT_BLOCO
+				CARRO: m = MAT_LATARIA
+				ENTULHO: m = MAT_CONCRETO
+			mat_cel[i] = m
+			res_cel[i] = res_inicial(m) if m != MAT_NENHUM else 0.0
+
+# gasta resistência da célula; explosivo gasta tudo, bala é amortecida pelo material. Devolve true se abriu buraco.
+func desgasta(i: int, quanto: float, explosivo: bool) -> bool:
+	var m: int = mat_cel[i]
+	if m == MAT_NENHUM: return false
+	var eff := quanto
+	if not explosivo:
+		match m:
+			MAT_TIJOLO: eff *= K.ABSORVE_TIJOLO
+			MAT_CONCRETO: eff *= K.ABSORVE_CONCRETO
+			MAT_BLOCO: eff *= K.ABSORVE_BLOCO
+	elif m == MAT_CONCRETO:
+		eff *= 0.8
+	var antes := res_cel[i]
+	res_cel[i] = maxf(0.0, antes - eff)
+	if int(antes / 10.0) != int(res_cel[i] / 10.0): versao += 1     # desgaste visível
+	if res_cel[i] <= 0.0:
+		destroi(i)
+		return true
+	return false
+
+# chance de a bala atravessar: cresce quando a resistência cai
+func pen_chance(i: int, mg: bool) -> float:
+	var m: int = mat_cel[i]
+	if m == MAT_NENHUM: return 0.0
+	var p: float = 1.0 - res_cel[i] / 100.0
+	if m == MAT_CONCRETO: p *= 0.6
+	return clampf(p + (K.PEN_MG_BONUS if mg else 0.0) * (1.0 if p > 0.0 else 0.0), 0.0, 0.95)
+
+func res_frac_cel(i: int) -> float:
+	var m: int = mat_cel[i]
+	if m == MAT_NENHUM: return 1.0
+	return res_cel[i] / res_inicial(m)
+
+func res_frac_cover(ci: int) -> float:
+	var cp: Dictionary = covers[ci]
+	var d: Vector2i = cp.c + Vector2i(cp.dir)
+	if not dentro(d): return 1.0
+	return res_frac_cel(d.y * n + d.x)
+
+func destroi(i: int) -> void:
+	var t := tipo[i]
+	var c := Vector2i(i % n, i / n)
+	if t == CARRO:
+		tipo[i] = ENTULHO
+		mat_cel[i] = MAT_CONCRETO
+		res_cel[i] = 100.0
+		altura_cel[i] = 0.8
+	else:
+		tipo[i] = ESCOMBRO
+		mat_cel[i] = MAT_NENHUM
+		res_cel[i] = 0.0
+		altura_cel[i] = 0.4
+	versao += 1
+	var livre := anda(c)
+	for g in grades:
+		g.set_point_solid(c, not livre)
+	# coberturas que dependiam desta célula deixam de valer
+	for v in VIZ:
+		var d: Vector2i = c + v
+		if not dentro(d): continue
+		var l = cover_em.get(d.y * n + d.x)
+		if l == null: continue
+		for ci in l:
+			var cp: Dictionary = covers[ci]
+			if cp.c + Vector2i(cp.dir) == c: cp["valido"] = false
+
 func _gera_covers() -> void:
 	for y in n:
 		for x in n:
@@ -238,12 +347,13 @@ func covers_perto(p: Vector2, raio: float) -> Array:
 			var l = cover_bucket.get(Vector2i(bx, by))
 			if l == null: continue
 			for i in l:
-				if covers[i].pos.distance_to(p) <= raio:
+				if covers[i].pos.distance_to(p) <= raio and covers[i].get("valido", true):
 					r.append(i)
 	return r
 
 # a cobertura protege de um atirador na direção `d` (vetor unitário, da cobertura para o atirador)?
 func protege(cp: Dictionary, d: Vector2) -> bool:
+	if not cp.get("valido", true): return false
 	var dt: float = cp.dir.dot(d)
 	if cp.tipo == "janela":
 		return true
@@ -257,6 +367,7 @@ func mult_cobertura(cp: Dictionary) -> float:
 
 func _gera_astar() -> void:
 	astar = _novo_astar()
+	grades = [astar]
 
 func _novo_astar() -> AStarGrid2D:
 	var a := AStarGrid2D.new()
@@ -307,6 +418,76 @@ func _raio(a: Vector2, b: Vector2) -> Array:
 		if t == PAREDE: return [2, t_ent]
 		if t == MURO or t == CARRO or t == ENTULHO: res = 1
 	return [res, 1.0]
+
+const PE := 3.2   # pé-direito: altura de um andar (m)
+
+# A faixa de alturas [z0, z1] do raio dentro da célula bate em algo sólido?
+func _bloqueia(i: int, t: int, z0: float, z1: float) -> bool:
+	match t:
+		PAREDE:
+			return z0 < andares_cel[i] * PE
+		JANELA:
+			var h: float = andares_cel[i] * PE
+			if z0 >= h: return false
+			var k: float = floorf(maxf(z0, 0.0) / PE)
+			return not (z0 >= k * PE + 0.9 and z1 <= k * PE + 2.1)   # só passa pelo vão da janela
+		PORTA:
+			var h2: float = andares_cel[i] * PE
+			if z0 >= h2: return false
+			return z1 > 2.4
+		MURO: return z0 < 1.2
+		CARRO: return z0 < 1.5
+		ENTULHO: return z0 < 0.8
+		ESCOMBRO: return z0 < 0.4
+		PISO:
+			var na: int = andares_cel[i]
+			for k in range(1, na):
+				if z1 > PE * k - 0.3 and z0 < PE * k: return true
+	return false
+
+# Raio 3D de (a, za) até (b, zb) contra a geometria do mapa (paredes por andar, janelas, portas,
+# muros baixos, carros, entulho, lajes). Devolve o parâmetro t (0..1) onde para; 1.0 = livre.
+func raio3(a: Vector2, za: float, b: Vector2, zb: float) -> float:
+	var ax := a.x / K.CELULA
+	var ay := a.y / K.CELULA
+	var bx := b.x / K.CELULA
+	var by := b.y / K.CELULA
+	var x := clampi(int(ax), 0, n - 1)
+	var y := clampi(int(ay), 0, n - 1)
+	var ex := int(bx)
+	var ey := int(by)
+	var dx := bx - ax
+	var dy := by - ay
+	var sx := 1 if dx > 0.0 else -1
+	var sy := 1 if dy > 0.0 else -1
+	var tdx := absf(1.0 / dx) if absf(dx) > 0.000001 else 1e30
+	var tdy := absf(1.0 / dy) if absf(dy) > 0.000001 else 1e30
+	var tmx := (((x + 1) - ax) if sx > 0 else (ax - x)) * tdx
+	var tmy := (((y + 1) - ay) if sy > 0 else (ay - y)) * tdy
+	var dz := zb - za
+	var guarda := 0
+	while (x != ex or y != ey) and guarda < 500:
+		guarda += 1
+		var t_ent := 0.0
+		if tmx < tmy:
+			t_ent = tmx; tmx += tdx; x += sx
+		else:
+			t_ent = tmy; tmy += tdy; y += sy
+		if t_ent >= 1.0: break
+		if x < 0 or y < 0 or x >= n or y >= n:
+			ult_bloqueio = -1
+			return t_ent
+		if x == ex and y == ey: break
+		var i := y * n + x
+		var t := tipo[i]
+		if t != CHAO and t != RUA:
+			var t_sai := minf(minf(tmx, tmy), 1.0)
+			var z_a := za + dz * t_ent
+			var z_b := za + dz * t_sai
+			if _bloqueia(i, t, minf(z_a, z_b), maxf(z_a, z_b)):
+				ult_bloqueio = i
+				return t_ent
+	return 1.0
 
 func vista(a: Vector2, b: Vector2) -> int:
 	return _raio(a, b)[0]

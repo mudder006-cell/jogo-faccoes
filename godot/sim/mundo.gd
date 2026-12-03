@@ -49,7 +49,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "baixas_pos": [], "tiros": [0, 0], "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
@@ -205,7 +205,7 @@ func _confere_fim() -> void:
 		# os azuis estão sem condição de luta?
 		var eficazes := 0
 		for e in esquadroes:
-			if e.lado == 0 and e.capazes().size() >= 3: eficazes += 1
+			if e.lado == 0 and e.forca() >= 3.0: eficazes += 1
 		if eficazes == 0: fim = "vermelho"
 	if lider_azul.plano.get("fase", 0) == 5:
 		t_retirada += K.DT
@@ -249,19 +249,38 @@ func mult_protecao(a, de: Vector2) -> float:
 func protegido(a, de: Vector2) -> bool:
 	return mult_protecao(a, de) < 1.0
 
-func prob_acerto(s, a, d: float) -> float:
-	var arma: Dictionary = K.ARMAS[s.arma]
-	var p: float = K.PREC_BASE * exp(-d / K.PREC_DIST) * (0.4 + 0.8 * s.pontaria) * arma.prec
-	p *= (1.0 - 0.6 * s.sup)
-	if s.ferido: p *= 0.6
-	if s.movendo: p *= K.MULT_ATIRA_ANDANDO
-	var mc := mult_protecao(a, s.pos)
-	p *= mc
-	if mc >= 1.0:
-		if a.postura == 2: p *= K.MULT_DEITADO
-		elif a.postura == 1: p *= K.MULT_AGACHADO
-	if a.correndo: p *= K.MULT_ALVO_CORRENDO
-	return clampf(p, 0.01, 0.9)
+# altura do corpo para o raio: quem só se abriga fica baixo; quem atira se expõe (de pé) por um instante
+func altura_corpo(a) -> float:
+	if a.postura == 2 and not a.movendo: return K.ALT_DEITADO
+	var c = mapa.cel(a.pos)
+	var em_cob: bool = mapa.cover_em.has(c.y * mapa.n + c.x)
+	var exposto: bool = t < a.exposto_ate
+	if exposto: return K.ALT_DE_PE
+	if em_cob and not a.movendo: return K.ALT_ESCONDIDO
+	return K.ALT_DE_PE if a.postura == 0 else K.ALT_AGACHADO
+
+func z_olho(s) -> float:
+	var z: float = s.andar * mapa.PE
+	if s.postura == 2 and t >= s.exposto_ate: return z + K.OLHO_DEITADO
+	return z + K.OLHO_DE_PE
+
+# `s` enxerga `a`? (raio da cabeça e do peito, considerando andares, janelas, muros e carros)
+func ve(s, a) -> bool:
+	var ze := z_olho(s)
+	var h := altura_corpo(a)
+	var base: float = a.andar * mapa.PE
+	if mapa.raio3(s.pos, ze, a.pos, base + h * 0.95) >= 1.0: return true
+	return mapa.raio3(s.pos, ze, a.pos, base + h * 0.55) >= 1.0
+
+func _sigma(s, arma: Dictionary, so_suprimir: bool) -> float:
+	var sg: float = (K.DISP_BASE - K.DISP_PONT * s.pontaria) * arma.disp
+	sg *= (1.0 + K.DISP_SUP * s.sup)
+	if s.ferido: sg *= K.DISP_FERIDO
+	if s.movendo: sg *= K.DISP_ANDANDO
+	if s.postura == 1: sg *= K.DISP_AGACHADO
+	elif s.postura == 2: sg *= K.DISP_DEITADO
+	if so_suprimir: sg += K.DISP_SUPRESSAO_TIRO
+	return sg
 
 func _suprime(a, quanto: float, de: Vector2) -> void:
 	var f = 1.3 - a.coragem * 0.6
@@ -269,62 +288,107 @@ func _suprime(a, quanto: float, de: Vector2) -> void:
 	a.tiro_de = de + Vector2(rng.randf_range(-6, 6), rng.randf_range(-6, 6))
 	a.tiro_de_t = t
 
-# um disparo (rajada). `a` = alvo visto (ou null para tiro de supressão em `ponto`)
+# Um disparo (rajada). `a` = alvo visto (ou null: tiro de supressão em `ponto`).
+# Cada bala é um raio 3D com erro angular (rng da simulação) que segue até bater na geometria
+# (parede, janela, muro, carro, entulho, laje) ou num corpo (altura conforme postura/exposição).
 func dispara(s, a, ponto: Vector2) -> void:
 	var arma: Dictionary = K.ARMAS[s.arma]
 	var rajada: int = arma.rajada
 	esquadroes[s.esq].disparou_t = t
 	s.municao = maxi(0, s.municao - rajada)
 	stats.tiros[s.lado] += rajada
-	var fim_tiro := ponto
-	var acertou := false
+	s.exposto_ate = t + K.EXPOE_DEPOIS
+	var o: Vector2 = s.pos
+	var oz := z_olho(s)
+	var alvo2: Vector2 = ponto
+	var alvoz := 1.0
 	if a != null:
-		var d = s.pos.distance_to(a.pos)
-		fim_tiro = a.pos
-		s.dir = (a.pos - s.pos).normalized()
-		# 1) onde a bala para? Se bate na parede antes do alvo, nada de dano.
-		var imp: Vector2 = mapa.ponto_de_impacto(s.pos, a.pos)
-		var chega: bool = imp == a.pos
-		if not chega: fim_tiro = imp
-		for r in rajada:
-			if not a.vivo: break
-			if chega:
-				var p := prob_acerto(s, a, d)
-				if rng.randf() < p:
-					acertou = true
-					_dano(a, s, arma)
-				else:
-					_suprime(a, K.SUP_TIRO * (1.0 if rajada == 1 else 0.4), s.pos)
-			elif imp.distance_to(a.pos) < K.RAIO_SUPRESSAO:
-				_suprime(a, K.SUP_TIRO * 0.5, s.pos)
-		if chega:
+		alvo2 = a.pos
+		alvoz = a.andar * mapa.PE + 0.7 * maxf(altura_corpo(a), K.ALT_AGACHADO)
+	var d2 := o.distance_to(alvo2)
+	if d2 < 0.5: return
+	var dir2: Vector2 = (alvo2 - o) / d2
+	s.dir = dir2
+	var slope0 := (alvoz - oz) / d2
+	var sg := _sigma(s, arma, a == null)
+	var comp := minf(d2 + 40.0, 320.0)
+	var acertou := false
+	var fim_tiro := alvo2
+	var escala_sup := 1.0 if rajada == 1 else 0.45
+	var mg: bool = s.arma == "metralhadora"
+	for r in rajada:
+		var yaw := rng.randfn(0.0, sg)
+		var dd := dir2.rotated(yaw)
+		var slope := tan(atan(slope0) + rng.randfn(0.0, sg * 0.7))
+		var fim_x := o + dd * comp
+		var fim_z := oz + slope * comp
+		var s_ini := 0.0
+		var mult := 1.0
+		var barreiras := 0
+		var s_fim := comp
+		var vitima = null
+		var s_vit := 0.0
+		while true:
+			var o_s := o + dd * s_ini
+			var rem := comp - s_ini
+			if rem < 1.0: break
+			var tb = mapa.raio3(o_s, oz + slope * s_ini, fim_x, fim_z)
+			var alc = s_ini + tb * rem
+			s_vit = alc
 			for e in soldados:
-				if e.vivo and e.lado != s.lado and e != a and e.pos.distance_squared_to(a.pos) < 16.0:
-					_suprime(e, K.SUP_TIRO * 0.5, s.pos)
-	else:
-		var ang := rng.randf() * TAU
-		fim_tiro = ponto + Vector2(cos(ang), sin(ang)) * rng.randf_range(0.0, 3.5)
-		s.dir = (fim_tiro - s.pos).normalized() if s.pos.distance_to(fim_tiro) > 0.1 else s.dir
-		fim_tiro = mapa.ponto_de_impacto(s.pos, fim_tiro)
-		var escala := 1.0 if rajada == 1 else 1.6
+				if not e.vivo or e == s: continue
+				var w: Vector2 = e.pos - o
+				var s2 := w.dot(dd)
+				if s2 < maxf(0.5, s_ini - 0.1) or s2 > alc: continue
+				if absf(w.x * dd.y - w.y * dd.x) > K.RAIO_CORPO: continue
+				if s2 >= s_vit: continue
+				var zr := oz + slope * s2
+				var base: float = e.andar * mapa.PE
+				if zr >= base and zr <= base + altura_corpo(e):
+					vitima = e
+					s_vit = s2
+			if vitima != null:
+				s_fim = s_vit
+				break
+			s_fim = alc
+			if tb >= 1.0: break
+			var ci: int = mapa.ult_bloqueio
+			if ci < 0: break
+			var rompeu: bool = mapa.desgasta(ci, K.RES_BALA[s.arma], false)
+			if rompeu:
+				s_ini = alc + 0.4
+				continue
+			if barreiras < 2 and rng.randf() < mapa.pen_chance(ci, mg):
+				barreiras += 1
+				mult *= K.PEN_DANO
+				s_ini = alc + K.CELULA * 1.1
+				continue
+			break
+		var fim := o + dd * s_fim
+		# supressão: quem está perto da trajetória (ou do ponto onde parou)
 		for e in soldados:
-			if not e.vivo or e.lado == s.lado: continue
-			var dd = e.pos.distance_to(fim_tiro)
-			if dd < K.RAIO_SUPRESSAO:
-				_suprime(e, K.SUP_TIRO * escala * (1.0 - dd / K.RAIO_SUPRESSAO), s.pos)
-				if dd < 1.5 and rng.randf() < K.CHANCE_ACERTO_SUPRESSAO * rajada and mult_protecao(e, s.pos) >= 1.0:
-					_dano(e, s, arma)
-					acertou = true
-	ev({"t": "tiro", "de": s.pos, "para": fim_tiro, "arma": s.arma, "acerto": acertou, "lado": s.lado, "id": s.id})
+			if not e.vivo or e.lado == s.lado or e == vitima: continue
+			var w2: Vector2 = e.pos - o
+			var s3 := clampf(w2.dot(dd), 0.0, s_fim)
+			if s3 < 0.5 and w2.length() > K.SUP_RAIO_BALA: continue
+			var q = e.pos.distance_to(o + dd * s3)
+			if q < K.SUP_RAIO_BALA:
+				_suprime(e, K.SUP_TIRO * escala_sup * (1.0 - q / K.SUP_RAIO_BALA), o)
+		if vitima != null:
+			if vitima.lado != s.lado: acertou = true
+			_dano(vitima, s, arma, mult)
+		if r == 0: fim_tiro = fim
+	ev({"t": "tiro", "de": o, "para": fim_tiro, "arma": s.arma, "acerto": acertou, "lado": s.lado, "id": s.id, "z": oz})
 	_revela(s)
 
-func _dano(a, s, arma: Dictionary) -> void:
-	var dano: float = arma.dano + rng.randf_range(-arma.dano_var, arma.dano_var)
+func _dano(a, s, arma: Dictionary, mult: float = 1.0) -> void:
+	var dano: float = (arma.dano + rng.randf_range(-arma.dano_var, arma.dano_var)) * mult
 	_aplica_dano(a, s, dano)
 
 func _aplica_dano(a, s, dano: float) -> void:
 	if not a.vivo: return
 	var tinha_ferido: bool = a.ferido
+	stats.acertos[s.lado] += 1
 	a.vida -= dano
 	a.moral = maxf(0.0, a.moral - 0.08)
 	_suprime(a, 0.3, s.pos)
@@ -333,6 +397,7 @@ func _aplica_dano(a, s, dano: float) -> void:
 	if a.vida <= 0.0:
 		_mata(a, s)
 	elif a.vida < K.LIMITE_FERIDO and not tinha_ferido:
+		stats.feridos[a.lado] += 1
 		a.ferido = true
 		a.postura = 2
 		a.abrigo_t = -99.0

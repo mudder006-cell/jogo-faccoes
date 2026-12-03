@@ -43,3 +43,6 @@ var acao := "parado"
 var scan_revela := -99.0
 var t_atirou := -99.0
 var abrigo_t := -99.0
+var andar := 0
+var exposto_ate := -99.0
+var sobe_t := -1.0
