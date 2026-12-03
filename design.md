@@ -231,6 +231,13 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 - **Só para o jogador neste protótipo.** A IA rival com névoa (decidindo só com o que vê) vem no passo seguinte, com teste próprio.
 - Ideias do Renan para o futuro: espionagem, construções novas que dão visão, e outras "coisas novas". Em aberto: quanto "mais longe" vê um prédio alto (número provisório abaixo).
 
+### Visão do jogo e motor (aprovado pelo Renan em 03/12/2026)
+- Documento: `propostas/2026-12-03-visao-e-motor.md`. Toda decisão nova passa a ser conferida contra ele.
+- Três níveis: o jogador (estratégia, economia, diplomacia, caixas); o líder de batalhão **fica na base** e planeja com a visão do combate que tem (posição dos esquadrões e o que se sabe do inimigo, com névoa), dá papéis aos esquadrões, replaneja e distribui as caixas; o sargento **vai à luta**, comanda a tática do esquadrão e luta junto.
+- Combate com cobertura, supressão, avanço em lances e flanco; memória de experiências por lugar e situação.
+- Economia por caixas e saque (o jogador manda caixas ao líder de batalhão, que distribui); detalhes depois.
+- Motor: recomendado Godot 4 (grátis, .exe para Windows); primeiro uma prova de combate jogável. O protótipo HTML fica congelado como referência de regras.
+
 ## Em aberto
 - Valores dos bônus do controle total.
 - Vantagem inicial de cada tipo de edifício.
