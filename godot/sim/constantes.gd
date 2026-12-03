@@ -18,7 +18,7 @@ const VIDA := 100.0
 const LIMITE_FERIDO := 45.0
 const VEL_CORRER := 4.2
 const VEL_MARCHA := 2.6
-const VEL_FERIDO := 1.2
+const VEL_FERIDO := 2.0
 const VEL_AGACHADO := 1.8
 const VISAO := 160.0           # alcance de visão (m)
 const CONE_VISAO := 0.0        # cos do meio-ângulo (0 = 180 graus de frente)
@@ -133,5 +133,22 @@ const GRANADA_DISP := 0.03
 const RAIO_MESMO_PREDIO := 1.3 # quem está no prédio do impacto sente a explosão num raio maior
 const PROTEGIDO_EXPLOSAO := 0.25   # dano que sobra com parede entre o soldado e a explosão
 const FOGO_AMIGO_MARGEM := 2.0
-const DISP_VERMELHO := 2.0  # milícia defensora atira pior que o batalhão regular
-const DISP_AZUL := 0.7      # batalhão regular treinado atira melhor
+
+# --- tática (rodada de adaptação ao tiro 3D) ---
+const SUP_AGACHADO_NAO_ATIRA := 0.5   # abrigado com supressão acima disto não se levanta para atirar (salvo alvo a menos de 25 m)
+const SUP_ATIRA_POUCO := 0.3          # entre isto e o limite acima atira com 50% de chance
+const FUMACA_RAIO := 7.0       # m
+const FUMACA_DUR := 25.0       # s de fumaça densa (visão bloqueada)
+const FUMACA_ATRASO := 1.0     # s até a fumaça formar
+const FUMACA_N := 2            # granadas de fumaça por granadeiro
+const FUMACA_ALC_MIN := 20.0
+const FUMACA_ALC_MAX := 100.0
+const ESPERA_ASSALTO := 30.0   # s que o líder espera o alvo ficar suprimido/enfumaçado antes de assaltar mesmo assim
+const SUPRIMIDO_FRACAO := 0.5  # fração dos inimigos perto do alvo com supressão alta para liberar o assalto
+const SUPRIMIDO_NIVEL := 0.35
+const EXPOSTO_RAIO := 100.0    # raio (m) do mapa de exposição da rota de flanco (visão 3D, amostra a cada 2 células)
+const EXPOSTO_ALTURA := 2.5    # altura (m) do olho do observador suposto (janela de cima)
+const EXPOE_CABECA := 0.25     # m acima do topo da cobertura ao espiar (alvo pequeno)
+const EXPOE_OMBROS := 0.55     # m acima do topo da cobertura ao atirar (cabeça e ombros)
+const PEEK_TEMPO := 0.3        # s de exposição ao espiar
+const SUP_COM_COBERTURA := 0.4 # fração da supressão que sobra para quem está em cobertura válida contra a direção do tiro

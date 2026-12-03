@@ -33,12 +33,20 @@ func _init() -> void:
 			if m2.mapa.tipo[i] in [2, 5, 4]:
 				m2.mapa.mat_cel[i] = mat[0]; m2.mapa.res_cel[i] = m2.mapa.res_inicial(mat[0])
 		var feridas := 0
+		var primeiros := 0     # acertos nos 30 primeiros tiros (parede ainda inteira)
+		var abriu_em := -1
 		for k in 300:
 			al.vida = 100.0; al.ferido = false; al.vivo = true
 			at.municao = 30
 			m2.dispara(at, al, al.pos)
-			if al.vida < 100.0: feridas += 1
-		print("TESTE parede de ", mat[1], ": 300 tiros, acertos ", feridas, " (res restante ", snappedf(m2.mapa.res_cel[cel_a.y * m2.mapa.n + cel_a.x + 3], 0.1), ")")
+			if al.vida < 100.0:
+				feridas += 1
+				if k < 30: primeiros += 1
+			if abriu_em < 0 and m2.mapa.tipo[cel_a.y * m2.mapa.n + cel_a.x + 3] == 9 and false: abriu_em = k
+		print("TESTE parede de ", mat[1], ": 300 tiros, acertos ", feridas, " (30 primeiros: ", primeiros, ")")
+		# esperado: concreto nenhum em 300; tijolo duplo nenhum nos 30 primeiros e alguns depois de desgastar (cai com ~190 balas); madeira já passa nos 30 primeiros
 		if mat[0] == 4 and feridas > 0: ok = false
+		if mat[0] == 3 and (primeiros > 0 or feridas == 0): ok = false
+		if mat[0] == 1 and primeiros < 8: ok = false
 	print("TESTE parede: ", "OK" if ok else "FALHOU")
 	quit()

@@ -25,6 +25,7 @@ var contatos := [{}, {}]            # por lado: id -> {pos, t, esq}
 var eventos: Array = []             # para a tela (tiros, mortes, explosões...)
 var lider_azul
 var lider_verm
+var fumacas: Array = []             # {pos, t_ini, t_fim}
 var objetivo := -1                  # quarteirão ordenado
 var fim := ""                       # "", "azul", "vermelho", "empate"
 var t_consolidado := 0.0
@@ -35,7 +36,13 @@ var stats := {}
 var ultimo_sargento_t := 0.0
 var gravar_eventos := true
 
-func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = null) -> void:
+var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão de reserva?
+var inicial := [0, 0]
+var bonus_qualidade := [0.0, 0.0]   # parâmetro do cenário: soma à pontaria/reação do lado (padrão 0 = iguais)
+
+func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = null, opcoes: Dictionary = {}) -> void:
+	reserva_vermelha = opcoes.get("reserva_vermelha", false)
+	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
 	mapa = mapa_pronto if mapa_pronto != null else Mapa.new(sem_mapa)
 	memoria = mem if mem != null else Memoria.new()
 	semente_combate = sem_combate
@@ -43,13 +50,14 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 	_zera_stats()
 	_monta()
 	rng.seed = sem_combate
+	for so in soldados: inicial[so.lado] += 1
 	lider_azul = LiderAzul.new(self)
 	lider_verm = LiderVerm.new(self)
 
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "acertos": [0, 0], "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
@@ -78,12 +86,9 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 		s.pentes = a.pentes
 		s.granadas = K.GRANADAS if s.papel == "granadeiro" else 0
 		s.foguetes = K.FOGUETES if s.papel == "antitanque" else 0
-		if lado == 0:      # batalhão regular: mais treinado
-			s.pontaria = rng.randf_range(0.45, 0.85)
-			s.reacao = rng.randf_range(0.4, 0.85)
-		else:              # milícia defensora
-			s.pontaria = rng.randf_range(0.25, 0.6)
-			s.reacao = rng.randf_range(0.2, 0.65)
+		s.fumacas = K.FUMACA_N if s.papel == "granadeiro" else 0
+		s.pontaria = clampf(rng.randf_range(0.35, 0.75) + bonus_qualidade[lado], 0.05, 1.0)   # mesma faixa para os dois lados
+		s.reacao = clampf(rng.randf_range(0.3, 0.8) + bonus_qualidade[lado], 0.05, 1.0)
 		s.coragem = rng.randf_range(0.3, 0.85)
 		s.lideranca = rng.randf_range(0.7, 0.95) if i == 0 else rng.randf_range(0.2, 0.7)
 		s.moral = 0.7 + s.coragem * 0.3
@@ -110,7 +115,7 @@ func _monta() -> void:
 	# vermelho: 2 esquadrões espalhados e 1 de reserva
 	var zonas := [35, 27, 36]
 	var nomes := ["Def. 1", "Def. 2", "Def. R"]
-	for k in 3:
+	for k in (3 if reserva_vermelha else 2):
 		var e := _cria_esquadrao(1, nomes[k], mapa.centro_quarteirao(zonas[k]))
 		e.papel = "defender" if k < 2 else "reserva"
 		_posta_defensores(e, zonas[k], k == 2)
@@ -175,6 +180,8 @@ func passo() -> void:
 	lider_verm.passo()
 	stats.tempo_planejando_ms += (Time.get_ticks_usec() - t0) / 1000.0
 	memoria.tempo_passa()
+	for i in range(fumacas.size() - 1, -1, -1):
+		if t >= fumacas[i].t_fim: fumacas.remove_at(i)
 	_confere_fim()
 
 func _confere_fim() -> void:
@@ -200,23 +207,21 @@ func _confere_fim() -> void:
 				if s.lado == 1: verm_dentro += 1
 				else: azul_dentro += 1
 		# poucos defensores sobrando (até 3) já não seguram o quarteirão: contam como retirados
-		if (verm_dentro == 0 or vm <= 3) and azul_dentro >= 3:
+		if verm_dentro == 0 and azul_dentro >= 3:
 			t_consolidado += K.DT
 			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = "azul"
 		else:
 			t_consolidado = 0.0
-		# os azuis estão sem condição de luta?
-		var eficazes := 0
+		# lado sem nenhum esquadrão em condição de luta perde (igual para os dois)
+		var ef := [0, 0]
 		for e in esquadroes:
-			if e.lado == 0 and e.forca() >= lider_azul.limiar(): eficazes += 1
-		if eficazes == 0: fim = "vermelho"
-	# colapso por moral: o lado que sobra com 6 ou menos contra o dobro (ou mais) desiste
+			if e.forca() >= 2.5: ef[e.lado] += 1
+		if ef[0] == 0: fim = "vermelho"
+		elif ef[1] == 0: fim = "azul"
+	# colapso por moral, igual para os dois lados: quem sobra com 1/3 ou menos do efetivo contra o dobro desiste
 	if t > 60.0 and objetivo >= 0 and fim == "":
-		if vm <= 6 and az >= 2 * vm: fim = "azul"
-		elif az <= 6 and vm >= 2 * az: fim = "vermelho"
-	if lider_azul.plano.get("fase", 0) == 5:
-		t_retirada += K.DT
-		if t_retirada > 25.0: fim = "vermelho"      # o batalhão desistiu e voltou à base
+		if vm * 3 <= inicial[1] and az >= 2 * vm: fim = "azul"
+		elif az * 3 <= inicial[0] and vm >= 2 * az: fim = "vermelho"
 	if t >= K.TEMPO_MAX and fim == "": fim = "empate"
 	if fim != "":
 		eventos.append({"t": "fim", "quem": fim})
@@ -256,25 +261,90 @@ func mult_protecao(a, de: Vector2) -> float:
 func protegido(a, de: Vector2) -> bool:
 	return mult_protecao(a, de) < 1.0
 
-# altura do corpo para o raio: quem só se abriga fica baixo; quem atira se expõe (de pé) por um instante
-func altura_corpo(a) -> float:
-	if a.postura == 2 and not a.movendo: return K.ALT_DEITADO
+# Altura do obstáculo da cobertura VÁLIDA que protege `a` de um atirador em `desde` (-1 = nenhuma).
+func cobertura_contra(a, desde: Vector2) -> float:
 	var c = mapa.cel(a.pos)
-	var em_cob: bool = mapa.cover_em.has(c.y * mapa.n + c.x)
-	var exposto: bool = t < a.exposto_ate
-	if exposto: return K.ALT_DE_PE
-	if em_cob and not a.movendo: return K.ALT_ESCONDIDO
-	return K.ALT_DE_PE if a.postura == 0 else K.ALT_AGACHADO
+	var l = mapa.cover_em.get(c.y * mapa.n + c.x)
+	if l == null: return -1.0
+	var d: Vector2 = desde - a.pos
+	if d.length() < 0.01: return -1.0
+	d = d.normalized()
+	var topo := -1.0
+	for i in l:
+		var cp: Dictionary = mapa.covers[i]
+		if cp.get("andar", 0) != a.andar: continue
+		if not mapa.protege(cp, d): continue      # só vale se válida e se protege DESTA direção
+		var h := 1.75
+		match cp.tipo:
+			"baixa":
+				var o: Vector2i = cp.c + Vector2i(cp.dir)
+				h = mapa.altura_cel[o.y * mapa.n + o.x]
+			"janela": h = 0.9
+		topo = maxf(topo, h)
+	return topo
 
-func z_olho(s) -> float:
+# Regra única de exposição (provisória, constantes.gd): escondido = 0,5 m e não enxerga por cima da cobertura;
+# olhar por cima expõe só a cabeça (0,25 m acima do topo); atirar expõe cabeça e ombros (0,55 m acima do topo).
+# Sem cobertura que proteja daquela direção vale a postura real.
+func altura_corpo(a, desde: Vector2) -> float:
+	var postura_h: float = K.ALT_DE_PE if (a.postura == 0 or a.movendo) else (K.ALT_AGACHADO if a.postura == 1 else K.ALT_DEITADO)
+	if not a.movendo:
+		var topo := cobertura_contra(a, desde)
+		if topo >= 0.0:
+			if t < a.exposto_ate: return minf(K.ALT_DE_PE, topo + K.EXPOE_OMBROS)
+			if t < a.peek_ate: return minf(K.ALT_DE_PE, topo + K.EXPOE_CABECA)
+			return K.ALT_ESCONDIDO
+	if a.postura == 2 and not a.movendo and t < a.exposto_ate: return K.ALT_DEITADO + 0.35
+	return postura_h
+
+# altura do olho/cano: com cobertura (qualquer direção), espiando ou atirando fica pouco acima do topo; escondido, a 0,5 m
+func z_olho(s, exposto: bool = true) -> float:
 	var z: float = s.andar * mapa.PE
-	if s.postura == 2 and t >= s.exposto_ate: return z + K.OLHO_DEITADO
-	return z + K.OLHO_DE_PE
+	var c = mapa.cel(s.pos)
+	var l = mapa.cover_em.get(c.y * mapa.n + c.x)
+	var topo := -1.0
+	if l != null and not s.movendo:
+		for i in l:
+			var cp: Dictionary = mapa.covers[i]
+			if cp.get("andar", 0) != s.andar or not cp.get("valido", true): continue
+			var h := 1.75
+			match cp.tipo:
+				"baixa":
+					var o: Vector2i = cp.c + Vector2i(cp.dir)
+					h = mapa.altura_cel[o.y * mapa.n + o.x]
+				"janela": h = 0.9
+			topo = maxf(topo, h)
+	if topo >= 0.0:
+		return z + (minf(K.OLHO_DE_PE, topo + K.EXPOE_CABECA) if exposto else K.ALT_ESCONDIDO)
+	if s.postura == 2 and not s.movendo: return z + (K.OLHO_DEITADO + 0.25 if t < s.exposto_ate else K.OLHO_DEITADO)
+	return z + (K.OLHO_DE_PE if s.postura == 0 or s.movendo else 1.0)
 
-# `s` enxerga `a`? (raio da cabeça e do peito, considerando andares, janelas, muros e carros)
+func fumaca_bloqueia(p1: Vector2, p2: Vector2) -> bool:
+	for f in fumacas:
+		if t < f.t_ini: continue
+		var seg := p2 - p1
+		var l2 := seg.length_squared()
+		var u := 0.0 if l2 < 0.0001 else clampf((f.pos - p1).dot(seg) / l2, 0.0, 1.0)
+		if (p1 + seg * u).distance_to(f.pos) < K.FUMACA_RAIO: return true
+	return false
+
+func fumaca_em(p: Vector2) -> bool:
+	for f in fumacas:
+		if t >= f.t_ini and f.pos.distance_to(p) < K.FUMACA_RAIO: return true
+	return false
+
+func lanca_fumaca(s, ponto: Vector2) -> void:
+	s.fumacas -= 1
+	var pos: Vector2 = ponto + Vector2(rng.randfn(0.0, 2.0), rng.randfn(0.0, 2.0))
+	fumacas.append({"pos": pos, "t_ini": t + K.FUMACA_ATRASO, "t_fim": t + K.FUMACA_ATRASO + K.FUMACA_DUR})
+	ev({"t": "fumaca", "de": s.pos, "para": pos, "dur": K.FUMACA_DUR})
+
 func ve(s, a) -> bool:
+	if not fumacas.is_empty() and fumaca_bloqueia(s.pos, a.pos): return false
+	if s.sup > K.SUP_AGACHADO_NAO_ATIRA and cobertura_contra(s, a.pos) >= 0.0 and t >= s.exposto_ate and t >= s.peek_ate:
+		return false      # cabeça baixa sob fogo pesado: não enxerga
 	var ze := z_olho(s)
-	var h := altura_corpo(a)
+	var h := altura_corpo(a, s.pos)
 	var base: float = a.andar * mapa.PE
 	if mapa.raio3(s.pos, ze, a.pos, base + h * 0.95) >= 1.0: return true
 	return mapa.raio3(s.pos, ze, a.pos, base + h * 0.55) >= 1.0
@@ -287,7 +357,6 @@ func _sigma(s, arma: Dictionary, so_suprimir: bool) -> float:
 	if s.postura == 1: sg *= K.DISP_AGACHADO
 	elif s.postura == 2: sg *= K.DISP_DEITADO
 	if so_suprimir: sg += K.DISP_SUPRESSAO_TIRO
-	sg *= K.DISP_VERMELHO if s.lado == 1 else K.DISP_AZUL
 	return sg
 
 func _suprime(a, quanto: float, de: Vector2) -> void:
@@ -312,7 +381,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 	var alvoz := 1.0
 	if a != null:
 		alvo2 = a.pos
-		alvoz = a.andar * mapa.PE + 0.7 * maxf(altura_corpo(a), K.ALT_AGACHADO)
+		alvoz = a.andar * mapa.PE + 0.7 * maxf(altura_corpo(a, s.pos), K.ALT_AGACHADO)
 	var d2 := o.distance_to(alvo2)
 	if d2 < 0.5: return
 	var dir2: Vector2 = (alvo2 - o) / d2
@@ -353,7 +422,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 				if s2 >= s_vit: continue
 				var zr := oz + slope * s2
 				var base: float = e.andar * mapa.PE
-				if zr >= base and zr <= base + altura_corpo(e):
+				if zr >= base and zr <= base + altura_corpo(e, o):
 					vitima = e
 					s_vit = s2
 			if vitima != null:
@@ -365,12 +434,12 @@ func dispara(s, a, ponto: Vector2) -> void:
 			if ci < 0: break
 			var rompeu: bool = mapa.desgasta(ci, K.RES_BALA[s.arma], false)
 			if rompeu:
-				s_ini = alc + 0.4
+				s_ini = alc - 0.05
 				continue
 			if barreiras < 2 and rng.randf() < mapa.pen_chance(ci, mg):
 				barreiras += 1
 				mult *= K.PEN_DANO
-				s_ini = alc + K.CELULA * 1.1
+				s_ini = s_ini + mapa.ult_saida * rem + 0.05      # só o mínimo para sair da célula atravessada
 				continue
 			break
 		var fim := o + dd * s_fim
@@ -399,7 +468,8 @@ func _dano(a, s, arma: Dictionary, mult: float = 1.0) -> void:
 func _aplica_dano(a, s, dano: float) -> void:
 	if not a.vivo: return
 	var tinha_ferido: bool = a.ferido
-	stats.acertos[s.lado] += 1
+	if a.lado != s.lado: stats.acertos[s.lado] += 1
+	else: stats.acertos_amigos += 1
 	a.vida -= dano
 	a.moral = maxf(0.0, a.moral - 0.08)
 	_suprime(a, 0.3, s.pos)
@@ -496,7 +566,7 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 		if absf(w.x * dd.y - w.y * dd.x) > K.RAIO_CORPO: continue
 		var zr := oz + slope * s2
 		var base: float = e.andar * mapa.PE
-		if zr >= base and zr <= base + altura_corpo(e): vit_s = s2
+		if zr >= base and zr <= base + altura_corpo(e, o): vit_s = s2
 	alc = maxf(0.5, vit_s - 0.4)
 	var pos = o + dd * alc
 	var zpos := clampf(oz + slope * alc, 0.3, 40.0)

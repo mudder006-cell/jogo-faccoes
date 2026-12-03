@@ -15,6 +15,7 @@ static func passo(m, e) -> void:
 		if s.sup > 0.5: n_sup += 1
 	e.sob_fogo = float(n_sup) / vivos.size()
 	e.supressar = _ponto_supressao(m, e, vivos)
+	e.pontos_sup = _pontos_sup(m, e)
 	e.alvo_rpg = _escolhe_alvo_rpg(m, e)
 	var tipo: String = e.ordem.get("tipo", "segurar")
 	if tipo == "defender" and e.ordem.get("id", -1) != e.ordem_id:
@@ -75,7 +76,7 @@ static func _troca_cobertura(m, e, vivos: Array) -> void:
 		if s.movendo or s.ferido or s.cp < 0 or s.ordem.get("tipo", "") == "ir": continue
 		if m.t - s.tiro_de_t > 5.0: continue
 		var cp0: Dictionary = m.mapa.covers[s.cp]
-		if cp0.get("valido", true) and m.mapa.res_frac_cover(s.cp) >= 0.25: continue
+		if cp0.get("valido", true) and (m.mapa.res_frac_cover(s.cp) >= 0.25 or e.ordem.get("tipo", "") == "prender"): continue
 		var ame = s.tiro_de
 		var melhor := -1
 		var ms := 1e9
@@ -108,11 +109,36 @@ static func _escolhe_alvo_rpg(m, e):
 		if d < K.RPG_ALC_MIN or d > K.RPG_ALC_MAX: continue
 		var sc := 0.0
 		if m.mapa.edificio_em(k.pos) >= 0 or m.mapa.tipo_em(m.mapa.cel(k.pos)) == 3: sc += 3.0
+		var cck: Vector2i = m.mapa.cel(k.pos)
+		if m.mapa.cover_em.has(cck.y * m.mapa.n + cck.x): sc += 2.0     # posição que segura o avanço (janela, muro)
 		for id2 in e.conhecidos:
 			if id2 != id and e.conhecidos[id2].pos.distance_to(k.pos) < 5.0 and m.t - e.conhecidos[id2].t < 8.0: sc += 1.0
 		if sc >= 2.0 and sc > ms:
 			ms = sc; melhor = k.pos
 	return melhor
+
+# fogo concentrado nas posições conhecidas (janelas, muros), uma por atirador; o alvo do "prender" sempre entra
+static func _pontos_sup(m, e) -> Array:
+	var c: Vector2 = e.centro()
+	var r: Array = []
+	var alvo = e.ordem.get("alvo") if e.ordem.get("tipo", "") == "prender" else null
+	if alvo != null: r.append(alvo)
+	var lista: Array = []
+	for id in e.conhecidos:
+		var k = e.conhecidos[id]
+		if m.t - k.t > 20.0: continue
+		var d: float = k.pos.distance_to(c)
+		if d > K.VISAO: continue
+		if alvo != null and k.pos.distance_to(alvo) > 45.0: continue
+		lista.append([d, k.pos])
+	lista.sort_custom(func(a, b): return a[0] < b[0])
+	for it in lista:
+		if r.size() >= 6: break
+		var novo := true
+		for p in r:
+			if p.distance_to(it[1]) < 3.0: novo = false
+		if novo: r.append(it[1])
+	return r
 
 static func _alerta(m, e) -> bool:
 	if e.sob_fogo > 0.2: return true

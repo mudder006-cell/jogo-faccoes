@@ -30,6 +30,7 @@ var mat_cel := PackedByteArray()          # material da célula sólida
 var res_cel := PackedFloat32Array()      # resistência 0..100 (como vida); 0 = buraco
 var versao := 0                           # sobe a cada mudança no mapa (a tela redesenha)
 var grades: Array = []                    # grades A* extras a manter em dia
+var ult_saida := 1.0                      # t (0..1) em que o raio sai da célula que bloqueou
 var ult_bloqueio := -1                    # célula onde o último raio3 parou
 var andares_cel := PackedByteArray()     # andares do prédio na célula (0 = nenhum)
 var edificios: Array = []
@@ -448,7 +449,7 @@ func _bloqueia(i: int, t: int, z0: float, z1: float) -> bool:
 
 # Raio 3D de (a, za) até (b, zb) contra a geometria do mapa (paredes por andar, janelas, portas,
 # muros baixos, carros, entulho, lajes). Devolve o parâmetro t (0..1) onde para; 1.0 = livre.
-func raio3(a: Vector2, za: float, b: Vector2, zb: float) -> float:
+func raio3(a: Vector2, za: float, b: Vector2, zb: float, testa_inicio: bool = false) -> float:
 	var ax := a.x / K.CELULA
 	var ay := a.y / K.CELULA
 	var bx := b.x / K.CELULA
@@ -466,6 +467,15 @@ func raio3(a: Vector2, za: float, b: Vector2, zb: float) -> float:
 	var tmx := (((x + 1) - ax) if sx > 0 else (ax - x)) * tdx
 	var tmy := (((y + 1) - ay) if sy > 0 else (ay - y)) * tdy
 	var dz := zb - za
+	if testa_inicio:
+		var i0 := y * n + x
+		var t0 := tipo[i0]
+		if t0 != CHAO and t0 != RUA:
+			var t_sai0 := minf(minf(tmx, tmy), 1.0)
+			if _bloqueia(i0, t0, minf(za, za + dz * t_sai0), maxf(za, za + dz * t_sai0)):
+				ult_bloqueio = i0
+				ult_saida = t_sai0
+				return 0.0
 	var guarda := 0
 	while (x != ex or y != ey) and guarda < 500:
 		guarda += 1
@@ -487,6 +497,7 @@ func raio3(a: Vector2, za: float, b: Vector2, zb: float) -> float:
 			var z_b := za + dz * t_sai
 			if _bloqueia(i, t, minf(z_a, z_b), maxf(z_a, z_b)):
 				ult_bloqueio = i
+				ult_saida = t_sai
 				return t_ent
 	return 1.0
 

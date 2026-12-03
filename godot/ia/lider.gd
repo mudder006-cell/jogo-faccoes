@@ -36,10 +36,7 @@ func esquadroes_azuis() -> Array:
 
 # Com superioridade numérica estimada (soldados abatidos são contados), até remanescentes continuam lutando.
 func limiar() -> float:
-	var forca := 0.0
-	for e in esquadroes_azuis(): forca += e.forca()
-	var inimigos_est: float = maxf(0.0, 18.0 - m.stats.baixas[1])
-	return 1.0 if forca >= 1.2 * inimigos_est and forca >= 3.0 else 2.5
+	return 2.5
 
 func _eficaz(e) -> bool:
 	if e.forca() < limiar() or e.sem_condicao: return false
@@ -84,20 +81,24 @@ func _prepara_pesos(expostos: Array) -> void:
 				if not mp.cover_em.has(i): w = K.W_RUA_ABERTA
 			w += K.W_PERIGO * minf(mem.perigo_em(Vector2(x * 2.0 + 1, y * 2.0 + 1)), 4.0) * 0.5
 			astar_plan.set_point_weight_scale(Vector2i(x, y), w)
-	# linhas de tiro conhecidas
+	# linhas de tiro conhecidas: visibilidade 3D (raio contra paredes por andar, janelas altas, muros), alcance da visão
+	var R := int(K.EXPOSTO_RAIO / K.CELULA)
 	for ex in expostos:
 		var p: Vector2 = ex
 		var c: Vector2i = mp.cel(p)
-		for dy in range(-30, 31):
-			for dx in range(-30, 31):
+		for dy in range(-R, R + 1, 2):
+			for dx in range(-R, R + 1, 2):
 				var cc := Vector2i(c.x + dx, c.y + dy)
-				if not mp.anda(cc): continue
+				if not mp.dentro(cc): continue
 				var d := sqrt(float(dx * dx + dy * dy)) * K.CELULA
-				if d > 60.0: continue
+				if d > K.EXPOSTO_RAIO: continue
 				var pc: Vector2 = mp.centro(cc)
-				if mp.vista(p, pc) != 2:
-					var w0 := astar_plan.get_point_weight_scale(cc)
-					astar_plan.set_point_weight_scale(cc, w0 + K.W_EXPOSTO * (1.0 - d / 65.0))
+				if mp.raio3(p, K.EXPOSTO_ALTURA, pc, 1.2) >= 1.0:
+					var extra: float = K.W_EXPOSTO * (1.0 - d / (K.EXPOSTO_RAIO + 5.0))
+					for off in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+						var c2: Vector2i = cc + off
+						if mp.anda(c2):
+							astar_plan.set_point_weight_scale(c2, astar_plan.get_point_weight_scale(c2) + extra)
 
 func _origens_conhecidas() -> Array:
 	# lugares de onde saiu tiro em rodadas anteriores (memória) perto do objetivo
@@ -171,6 +172,8 @@ func passo() -> void:
 	if m.t < prox: return
 	prox = m.t + K.LIDER_PASSO
 	var fresco := contatos_frescos(K.CONTATO_VELHO)
+	m.stats.fase_t[plano.fase] += K.LIDER_PASSO
+	if m.stats.t_contato < 0.0 and not fresco.is_empty(): m.stats.t_contato = m.t
 	match plano.fase:
 		0: _fase_aproximar(fresco)
 		1: _fase_prender(fresco)
@@ -311,6 +314,7 @@ func _fase_prender(fresco: Array) -> void:
 	if prender.em_posicao:
 		if plano.t_posicao < 0.0:
 			plano.t_posicao = m.t
+			if m.stats.t_posicao < 0.0: m.stats.t_posicao = m.t
 			_log("%s está em posição e começou a prender o inimigo." % prender.nome)
 		var tem_manobra = _esq_do_papel("manobrar") != null
 		if tem_manobra and m.t - plano.t_posicao >= K.PRENDER_ANTES_FLANCO:
@@ -342,12 +346,14 @@ func _entra_flanquear() -> void:
 		return
 	var C: Vector2 = plano.alvo
 	var f := _calcula_flanco(prender, man, C)
+	if m.stats.t_flanco < 0.0: m.stats.t_flanco = m.t
 	plano.fase = 2
 	plano.t_fase = m.t
 	plano.rota = f.rota
 	plano.rota_valida = f.rota.size() > 1
 	plano.flanco_ponto = f.ponto
 	plano.flanco_perdas_ini = man.perdas
+	plano.t_espera = -1.0
 	t_ult_plano = m.t
 	seq += 1
 	man.papel = "manobrar"
@@ -390,7 +396,7 @@ func _calcula_flanco(prender, man, C: Vector2) -> Dictionary:
 			var cc: Vector2i = m.mapa.cel(cam[i])
 			custo += cam[i - 1].distance_to(cam[i]) * astar_plan.get_point_weight_scale(cc)
 		var score := custo
-		if m.mapa.vista(q, C) != 2 and C.distance_to(q) < 30.0: score += 10.0
+		if m.mapa.raio3(q, 1.5, C, 1.2) >= 1.0 and C.distance_to(q) < 30.0: score += 10.0
 		score += 25.0 * minf(m.memoria.tiro_em(q), 3.0)
 		score -= 30.0 * clampf(m.memoria.flanco_ok_em(q), -3.0, 3.0)
 		if score < melhor.score:
@@ -422,7 +428,7 @@ func _metrica_rota(rota: Array, conhecidos: Array) -> Dictionary:
 		for c in conhecidos:
 			var d: float = p.distance_to(c)
 			dmin = minf(dmin, d)
-			if d < 60.0 and m.mapa.vista(p, c) != 2: visto = true
+			if d < K.VISAO and m.mapa.raio3(c, K.EXPOSTO_ALTURA, p, 1.2) >= 1.0: visto = true
 		soma += dmin
 		if visto: exp += 1
 	return {"dist": soma / rota.size(), "exposto": float(exp) / rota.size()}
@@ -434,19 +440,40 @@ func _fase_flanquear(fresco: Array) -> void:
 		_replaneja("um dos esquadrões do flanco ficou sem condição")
 		return
 	if man.chegou:
-		_entra_assaltar(true)
+		# assalto final só com o alvo suprimido ou enfumaçado
+		if _neutralizado(plano.alvo):
+			_entra_assaltar(true)
+		elif plano.get("t_espera", -1.0) < 0.0:
+			plano.t_espera = m.t
+			if prender != null: prender.pedido_fumaca = plano.alvo
+			_log("%s chegou ao flanco; espero o alvo ficar suprimido ou enfumaçado (fumaça pedida a %s)." % [man.nome, prender.nome])
+		elif m.t - plano.t_espera > K.ESPERA_ASSALTO:
+			_log("O alvo não ficou suprimido a tempo; assalto assim mesmo.")
+			_entra_assaltar(true)
 	elif m.t - plano.t_fase > K.FASE_TRAVADA:
 		_log("O flanco demorou demais; assalto com o que tenho.")
 		_entra_assaltar(false)
 
 # ---------- assalto ----------
+# o alvo está enfumaçado ou com a maioria dos defensores perto dele suprimida? (relato dos observadores)
+func _neutralizado(C: Vector2) -> bool:
+	if m.fumaca_em(C): return true
+	var n := 0
+	var sup := 0
+	for e in m.soldados:
+		if e.vivo and e.lado == 1 and e.pos.distance_to(C) < 25.0:
+			n += 1
+			if e.sup >= K.SUPRIMIDO_NIVEL: sup += 1
+	return n == 0 or float(sup) / n >= K.SUPRIMIDO_FRACAO
+
 func _entra_assaltar(flanco_ok: bool) -> void:
 	var prender = _esq_do_papel("prender")
 	var man = _esq_do_papel("manobrar")
 	if man == null: return
 	var C: Vector2 = plano.alvo
-	var coord: bool = prender != null and prender.em_posicao and (m.t - prender.disparou_t) < 15.0 and plano.rota_valida and flanco_ok
+	var coord: bool = prender != null and prender.em_posicao and (m.t - prender.disparou_t) < 30.0 and plano.rota_valida and flanco_ok
 	m.stats.assaltos += 1
+	if m.stats.t_assalto < 0.0: m.stats.t_assalto = m.t
 	if coord: m.stats.assaltos_coord += 1
 	plano.coord = coord
 	# lição de flanco
@@ -537,6 +564,8 @@ func _confere_replanejo(fresco: Array) -> void:
 
 func _replaneja(motivo: String, trocar: bool = false, novo_alvo = null) -> void:
 	m.stats.replanos += 1
+	var chave: String = motivo.substr(0, 22)
+	m.stats.motivos[chave] = m.stats.motivos.get(chave, 0) + 1
 	var c: Vector2 = novo_alvo if novo_alvo != null else plano.alvo
 	_log("Replanejando: %s." % motivo)
 	_entra_prender(c, motivo, trocar)

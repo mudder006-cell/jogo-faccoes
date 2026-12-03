@@ -48,3 +48,5 @@ var exposto_ate := -99.0
 var sobe_t := -1.0
 var foguetes := 0
 var cd_rpg := 0.0
+var fumacas := 0
+var peek_ate := -99.0

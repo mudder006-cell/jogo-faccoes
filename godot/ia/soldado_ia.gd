@@ -19,11 +19,33 @@ static func passo(m, s) -> void:
 	s.scan -= dt
 	if s.scan <= 0.0:
 		s.scan = 0.5 + 0.3 * (1.0 - s.reacao)
-		perceber(m, s)
+		if s.sup <= K.SUP_AGACHADO_NAO_ATIRA or s.movendo:
+			# quem está abrigado precisa espiar por cima da cobertura: expõe a cabeça por um instante
+			if not s.movendo and m.cobertura_contra(s, s.tiro_de if m.t - s.tiro_de_t < 6.0 else s.pos + s.dir * 10.0) >= 0.0:
+				s.peek_ate = m.t + K.PEEK_TEMPO
+			perceber(m, s)
 	var protegido := _protegido(m, s)
 	if s.sup > 0.25:
 		m.stats.sob_fogo[s.lado] += dt
 		s.t_sob_fogo += dt
+		var cat := "protegido"
+		if not protegido:
+			var cc: Vector2i = m.mapa.cel(s.pos)
+			var tem_cel: bool = m.mapa.cover_em.has(cc.y * m.mapa.n + cc.x)
+			if s.ferido:
+				cat = "ferido_andando_para_abrigo" if s.movendo else "ferido_sem_abrigo_a_12m"
+				var am = _ameaca(m, s)
+				if am != null and not s.movendo:
+					for ci in m.mapa.covers_perto(s.pos, 12.0):
+						var cpx: Dictionary = m.mapa.covers[ci]
+						if cpx.tipo != "parede" and m.mapa.protege(cpx, (am - cpx.pos).normalized()):
+							cat = "ferido_com_abrigo_a_12m_mas_exposto"
+							break
+			elif s.movendo: cat = "movendo"
+			elif tem_cel and m.t < s.exposto_ate: cat = "exposto_ao_atirar"
+			elif tem_cel: cat = "celula_nao_protege_da_direcao"
+			else: cat = "sem_celula_de_cobertura"
+		m.stats.cat[s.lado][cat] = m.stats.cat[s.lado].get(cat, 0.0) + dt
 		if protegido:
 			m.stats.sob_fogo_cob[s.lado] += dt
 			s.t_sob_fogo_cob += dt
@@ -41,11 +63,12 @@ static func passo(m, s) -> void:
 	# iniciativa: sob fogo ou abalado, procura abrigo
 	var abalado: bool = s.moral < K.MORAL_ABALADO
 	var assalto: bool = s.ordem.get("assalto", false)
-	if s.ferido and not protegido and m.t - s.abrigo_t > 3.0 and s.sup > 0.0:
+	var indo_abrigo: bool = s.ordem.get("tipo", "") == "ir" and s.ordem.get("auto", false)
+	if s.ferido and not protegido and not indo_abrigo and m.t - s.abrigo_t > 3.0 and s.sup > 0.0:
 		s.abrigo_t = m.t
 		_procura_abrigo(m, s)
 	var corajoso: bool = s.coragem > 0.75 or (assalto and s.sup < 0.8 and s.coragem > 0.45)
-	if (s.sup > 0.3 or abalado) and not protegido and not corajoso and m.t - s.abrigo_t > 3.0:
+	if (s.sup > 0.3 or abalado) and not protegido and not corajoso and not indo_abrigo and m.t - s.abrigo_t > 3.0:
 		s.abrigo_t = m.t
 		_procura_abrigo(m, s)
 	# anda
@@ -178,7 +201,9 @@ static func _anda(m, s, dt: float) -> void:
 
 # ---------- tiro ----------
 static func _atira(m, s, e, abalado: bool) -> void:
-	if s.sup > 0.75 and m.rng.randf() < 0.7: return          # cabeça baixa
+	# sob supressão o abrigado não se levanta para atirar (só de muito perto), ou atira pouco
+	if s.sup > K.SUP_AGACHADO_NAO_ATIRA and not _perto_inimigo(m, s, 25.0): return
+	if s.sup > K.SUP_ATIRA_POUCO and m.rng.randf() < 0.5: return
 	if abalado and m.rng.randf() < 0.6: return
 	var arma: Dictionary = K.ARMAS[s.arma]
 	if s.municao <= 0:
@@ -194,6 +219,17 @@ static func _atira(m, s, e, abalado: bool) -> void:
 			s.cd = 1.5
 			s.t_atirou = m.t
 			return
+	# fumaça pedida pelo líder (cobrir o assalto)
+	if s.fumacas > 0 and e.pedido_fumaca != null and s.cd_granada <= 0.0 and not s.movendo:
+		var pf: Vector2 = e.pedido_fumaca
+		var df: float = pf.distance_to(s.pos)
+		if df >= K.FUMACA_ALC_MIN and df <= K.FUMACA_ALC_MAX:
+			m.lanca_fumaca(s, pf)
+			e.pedido_fumaca = null
+			s.cd_granada = 4.0
+			s.cd = 1.0
+			s.t_atirou = m.t
+			return
 	# granadeiro: contra quem está em prédio ou em grupo
 	if s.granadas > 0 and s.cd_granada <= 0.0 and not s.movendo:
 		var pg = _alvo_granada(m, s, e)
@@ -203,6 +239,8 @@ static func _atira(m, s, e, abalado: bool) -> void:
 			s.cd = 1.2
 			s.t_atirou = m.t
 			return
+	if alvo != null and _amigo_na_linha(m, s, alvo):
+		alvo = null
 	if alvo != null:
 		m.dispara(s, alvo, alvo.pos)
 		s.t_atirou = m.t
@@ -212,6 +250,7 @@ static func _atira(m, s, e, abalado: bool) -> void:
 	# supressão contra onde se sabe que o inimigo está
 	if e.supressar != null and not s.movendo:
 		var pt: Vector2 = e.supressar
+		if not e.pontos_sup.is_empty(): pt = e.pontos_sup[s.slot % e.pontos_sup.size()]
 		var d := pt.distance_to(s.pos)
 		if d < 90.0 and d > 8.0 and s.municao > arma.pente * 0.2:
 			var topa: bool = s.papel == "metralhador" or m.rng.randf() < 0.55
@@ -247,14 +286,16 @@ static func _alvo_granada(m, s, e):
 		var c = e.conhecidos[id]
 		if m.t - c.t > 8.0: continue
 		var d: float = c.pos.distance_to(s.pos)
-		if d < K.GRANADA_ALC_MIN or d > K.GRANADA_ALC_MAX: continue
+		if d < 15.0 or d > K.GRANADA_ALC_MAX: continue
 		var em_predio: bool = m.mapa.edificio_em(c.pos) >= 0
 		var vizinhos := 0
 		for id2 in e.conhecidos:
 			if id2 != id and e.conhecidos[id2].pos.distance_to(c.pos) < 6.0 and m.t - e.conhecidos[id2].t < 8.0: vizinhos += 1
-		var sc := (2.0 if em_predio else 0.0) + vizinhos
+		var cc: Vector2i = m.mapa.cel(c.pos)
+		var em_cob: bool = m.mapa.cover_em.has(cc.y * m.mapa.n + cc.x)
+		var sc := (2.0 if em_predio else 0.0) + (1.5 if em_cob else 0.0) + vizinhos
 		if sc < 1.0: continue
-		if m.mapa.vista(s.pos, c.pos) == 2 and not em_predio: continue
+		if m.mapa.raio3(s.pos, m.z_olho(s), c.pos, 1.0) < 1.0 and not em_predio: continue
 		if sc > ms: ms = sc; melhor = c.pos
 	return melhor
 
@@ -270,3 +311,22 @@ static func _alvo_rpg(m, s, e):
 		var d: float = a.distance_to(s.pos)
 		if d >= K.RPG_ALC_MIN and d <= K.RPG_ALC_MAX: return a
 	return null
+
+static func _perto_inimigo(m, s, raio: float) -> bool:
+	for a in m.soldados:
+		if a.vivo and a.lado != s.lado and a.pos.distance_squared_to(s.pos) < raio * raio: return true
+	return false
+
+# fogo amigo: há companheiro na linha de tiro até o alvo?
+static func _amigo_na_linha(m, s, alvo) -> bool:
+	var d: Vector2 = alvo.pos - s.pos
+	var dist := d.length()
+	if dist < 3.0: return false
+	var dir := d / dist
+	for f in m.soldados:
+		if not f.vivo or f.lado != s.lado or f == s: continue
+		var w: Vector2 = f.pos - s.pos
+		var along := w.dot(dir)
+		if along < 1.0 or along > dist - 1.0: continue
+		if absf(w.x * dir.y - w.y * dir.x) < 1.0: return true
+	return false

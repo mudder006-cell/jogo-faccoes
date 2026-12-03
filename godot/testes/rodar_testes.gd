@@ -27,7 +27,7 @@ func roda(sem_mapa: int, sem_combate: int, mem, mapa, rodada: int) -> Dictionary
 		"cob_azul": snappedf(m.porcentagem_cobertura(0), 0.1), "cob_verm": snappedf(m.porcentagem_cobertura(1), 0.1),
 		"assaltos": m.stats.assaltos, "assaltos_coord": m.stats.assaltos_coord, "replanos": m.stats.replanos,
 		"flancos": m.stats.flancos, "ms_total": snappedf(ms, 1.0), "ms_por_passo": snappedf(ms / maxf(1.0, m.stats.ticks), 0.001),
-		"ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0),
+		"ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0), "acertos_amigos": m.stats.acertos_amigos,
 		"baixas_pos": m.stats.baixas_pos, "granadas": m.stats.granadas, "tiros": m.stats.tiros,
 	}
 	return r
@@ -44,12 +44,10 @@ func _init() -> void:
 	# 2) rodadas seguidas no mesmo mapa (memória)
 	for mp in int(a.mapas):
 		var mem = Memoria.new()
-		var mapa = null
 		var quentes: Array = []
 		for r in int(a.rodadas):
-			var m0 := Mundo.new(200 + mp, 5000 + mp * 10 + r, mem, mapa)
-			mapa = m0.mapa
-			var c := roda(200 + mp, 5000 + mp * 10 + r, mem, mapa, r + 1)
+			# cada rodada e cada controle partem de um mapa INTACTO (mesma semente), pois o mapa muda durante a batalha
+			var c := roda(200 + mp, 5000 + mp * 10 + r, mem, null, r + 1)
 			if r == 0:
 				quentes = mem.pontos_quentes(6, 0.7)
 				c["quentes"] = quentes.size()
@@ -62,7 +60,7 @@ func _init() -> void:
 			c["baixas_nos_quentes"] = perto
 			# controle: mesma semente de combate, mas sem memória (mede o efeito da lição, sem o viés de ter escolhido os pontos na rodada 1)
 			if r > 0:
-				var ctl := roda(200 + mp, 5000 + mp * 10 + r, null, mapa, r + 1)
+				var ctl := roda(200 + mp, 5000 + mp * 10 + r, null, null, r + 1)
 				var perto_c := 0
 				for b in ctl.baixas_pos:
 					for q in quentes:
@@ -105,13 +103,16 @@ func _resumo(res: Dictionary) -> Dictionary:
 	var bz: Array = []
 	var bv: Array = []
 	var tem: Array = []
+	var empates := 0
 	for c in cs + res.rodadas:
 		if c.fim == "azul": vit += 1
 		cob_a.append(c.cob_azul); cob_v.append(c.cob_verm)
 		ass += c.assaltos; coord += c.assaltos_coord
 		for f in c.flancos:
 			dist.append(f.dist_media); dist_d.append(f.dist_direta); exp.append(f.exposto); exp_d.append(f.exposto_direta)
-		ms.append(c.ms_por_passo); bz.append(c.baixas_azul); bv.append(c.baixas_verm); tem.append(c.tempo_s)
+		ms.append(c.ms_por_passo); bz.append(c.baixas_azul); bv.append(c.baixas_verm)
+		if c.fim == "empate": empates += 1
+		else: tem.append(c.tempo_s)
 	var todos: Array = cs + res.rodadas
 	# rodada 2 contra rodada 1
 	var por_rodada := {}
@@ -129,14 +130,14 @@ func _resumo(res: Dictionary) -> Dictionary:
 		pr[k] = {"media_baixas_nos_pontos_quentes": _media(por_rodada[k].quentes), "media_baixas_azul": _media(por_rodada[k].baixas_azul), "vitorias_azul": por_rodada[k].vitorias,
 			"controle_sem_memoria_baixas_nos_pontos_quentes": _media(por_rodada[k].controle), "controle_sem_memoria_baixas_azul": _media(por_rodada[k].controle_baixas)}
 	return {
-		"combates_total": todos.size(), "vitorias_azul": vit,
+		"combates_total": todos.size(), "vitorias_azul": vit, "vitorias_azul_%": snappedf(100.0 * vit / maxf(1.0, cs.size() + res.rodadas.size()), 0.1),
 		"cobertura_sob_fogo_azul_%": _media(cob_a), "cobertura_sob_fogo_verm_%": _media(cob_v),
 		"assaltos": ass, "assaltos_com_prender_e_flanco": coord,
 		"assaltos_coordenados_%": snappedf(100.0 * coord / maxf(1.0, ass), 0.1),
 		"flanco_dist_media_ao_contato_m": _media(dist), "flanco_dist_media_rota_direta_m": _media(dist_d),
 		"flanco_trechos_expostos_frac": _media(exp), "flanco_trechos_expostos_rota_direta_frac": _media(exp_d),
 		"n_flancos": dist.size(),
-		"baixas_azul_media": _media(bz), "baixas_verm_media": _media(bv), "duracao_media_s": _media(tem),
+		"baixas_azul_media": _media(bz), "baixas_verm_media": _media(bv), "duracao_media_s_sem_empates": _media(tem), "empates_1200s": empates, "vitorias_vermelho": todos.size() - vit - empates,
 		"ms_por_passo_media": _media(ms),
 		"rodadas": pr,
 	}

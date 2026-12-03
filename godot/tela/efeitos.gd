@@ -8,6 +8,8 @@ var tracantes: Array = []       # {no, vida}
 var clarões: Array = []
 var pool_audio: Array = []
 var granadas: Array = []        # explosões agendadas
+var fumaca_agenda: Array = []
+var nuvens: Array = []          # fumaça longa: {nos, t}
 var ativos_t: Array = []
 var _mat_tr: StandardMaterial3D
 var _mat_flash: StandardMaterial3D
@@ -135,6 +137,11 @@ func evento(e: Dictionary) -> void:
 			var mg: bool = e.arma == "metralhadora"
 			var nome := ("mg_" if mg else "fuzil_") + ("perto" if d < 70.0 else "longe")
 			_toca(nome, a, -4.0 if d < 70.0 else 0.0)
+		"fumaca":
+			var pf: Vector2 = e["para"]
+			var de3: Vector2 = e.de
+			_toca("lanca", Vector3(de3.x, 1.3, de3.y), -3.0)
+			fumaca_agenda.append({"t": 1.0, "pos": Vector3(pf.x, 0.3, pf.y), "dur": e.dur})
 		"explosivo":
 			var de2: Vector2 = e.de
 			var pa2: Vector2 = e["para"]
@@ -211,6 +218,27 @@ func _process(delta: float) -> void:
 			b.no.scale = Vector3.ONE * lerpf(0.8, 5.0, u) * b.get("tam", 1.0)
 			(b.no.material_override as StandardMaterial3D).albedo_color = Color(1, 0.6 - 0.3 * u, 0.2, 1.0 - u)
 			if b.vida <= 0.0: b.no.visible = false
+	for f in fumaca_agenda.duplicate():
+		f.t -= delta
+		if f.t <= 0.0:
+			fumaca_agenda.erase(f)
+			var grupo: Array = []
+			for k in 5:
+				var pm := _particulas(Color(0.82, 0.82, 0.82, 0.85), 40, f.dur * 0.5, 1.2, 4.5)
+				pm.one_shot = false
+				pm.explosiveness = 0.0
+				pm.spread = 180.0
+				pm.gravity = Vector3(0, 0.15, 0)
+				add_child(pm)
+				pm.global_position = f.pos + Vector3(randf_range(-2.5, 2.5), 0.5, randf_range(-2.5, 2.5))
+				pm.emitting = true
+				grupo.append(pm)
+			nuvens.append({"nos": grupo, "t": f.dur})
+	for nv in nuvens.duplicate():
+		nv.t -= delta
+		if nv.t <= 0.0:
+			for pm in nv.nos: pm.queue_free()
+			nuvens.erase(nv)
 	for g in granadas.duplicate():
 		g.t -= delta
 		if g.t <= 0.0:

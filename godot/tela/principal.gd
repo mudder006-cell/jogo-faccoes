@@ -3,6 +3,7 @@ extends Node3D
 const K = preload("res://sim/constantes.gd")
 const Mundo = preload("res://sim/mundo.gd")
 const Memoria = preload("res://sim/memoria.gd")
+const Mapa = preload("res://sim/mapa.gd")
 const MundoVisual = preload("res://tela/mundo_visual.gd")
 const SoldadoVisual = preload("res://tela/soldado_visual.gd")
 const CameraRTS = preload("res://tela/camera_rts.gd")
@@ -72,7 +73,10 @@ func nova_partida(novo_mapa: bool) -> void:
 	else:
 		memoria.fim_de_rodada()
 		rodada += 1
-		var mapa = m.mapa
+		# nova rodada = mapa restaurado (paredes e muros intactos), para a lição ser comparável
+		var mapa = Mapa.new(semente_mapa)
+		visual_mundo.construir(mapa)
+		camera.mapa = mapa
 		m = Mundo.new(semente_mapa, semente_combate + rodada * 17, memoria, mapa)
 	m.rodada = rodada
 	for s in m.soldados:
@@ -211,7 +215,7 @@ func _atualiza_hud() -> void:
 			if s.lado == 0: az += 1
 			else: vm += 1
 	var vel := "PAUSADO" if pausado else "%dx" % int(velocidade)
-	hud.lbl_tempo.text = "Rodada %d | %s | %s | Azul %d/18  Vermelho %d/18" % [rodada, _tempo_txt(), vel, az, vm]
+	hud.lbl_tempo.text = "Rodada %d | %s | %s | Azul %d/%d  Vermelho %d/%d" % [rodada, _tempo_txt(), vel, az, m.inicial[0], vm, m.inicial[1]]
 	var l: Array = []
 	l.append("[b][color=#8ab4ff]PLANO DO LÍDER[/color][/b]")
 	l.append(m.lider_azul.texto_plano())
