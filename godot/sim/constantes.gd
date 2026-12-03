@@ -80,7 +80,7 @@ const W_RUA_ABERTA := 1.35
 # --- memória ---
 const MEM_CEL := 10.0          # metros por célula de lição
 const MEM_DECAI_RODADA := 0.85
-const MEM_DECAI_SEG := 0.9995  # por passo da simulação
+const MEM_DECAI_SEG := 0.99985 # por passo da simulação
 
 # --- vitória ---
 const TEMPO_CONSOLIDAR := 15.0

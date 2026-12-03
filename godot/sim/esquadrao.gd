@@ -51,3 +51,16 @@ var texto_lance := ""
 var postos_pos := {}
 var postos_base := {}
 var t_supr_alta := 0.0
+
+func capazes() -> Array:
+	var r: Array = []
+	for s in soldados:
+		if s.vivo and not s.ferido: r.append(s)
+	return r
+
+# força efetiva: feridos valem metade
+func forca() -> float:
+	var f := 0.0
+	for s in soldados:
+		if s.vivo: f += 0.5 if s.ferido else 1.0
+	return f

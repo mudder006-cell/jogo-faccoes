@@ -60,6 +60,17 @@ func _init() -> void:
 					if b.pos.distance_to(q) < 15.0:
 						perto += 1; break
 			c["baixas_nos_quentes"] = perto
+			# controle: mesma semente de combate, mas sem memória (mede o efeito da lição, sem o viés de ter escolhido os pontos na rodada 1)
+			if r > 0:
+				var ctl := roda(200 + mp, 5000 + mp * 10 + r, null, mapa, r + 1)
+				var perto_c := 0
+				for b in ctl.baixas_pos:
+					for q in quentes:
+						if b.pos.distance_to(q) < 15.0:
+							perto_c += 1; break
+				c["controle_sem_memoria_baixas_nos_quentes"] = perto_c
+				c["controle_sem_memoria_baixas_azul"] = ctl.baixas_azul
+				c["controle_sem_memoria_fim"] = ctl.fim
 			mem.fim_de_rodada()
 			c.erase("baixas_pos")
 			res.rodadas.append(c)
@@ -106,13 +117,17 @@ func _resumo(res: Dictionary) -> Dictionary:
 	var por_rodada := {}
 	for c in res.rodadas:
 		var k := str(c.rodada)
-		if not por_rodada.has(k): por_rodada[k] = {"quentes": [], "baixas_azul": [], "vitorias": 0}
+		if not por_rodada.has(k): por_rodada[k] = {"quentes": [], "baixas_azul": [], "vitorias": 0, "controle": [], "controle_baixas": []}
 		por_rodada[k].quentes.append(c.baixas_nos_quentes)
+		if c.has("controle_sem_memoria_baixas_nos_quentes"):
+			por_rodada[k].controle.append(c.controle_sem_memoria_baixas_nos_quentes)
+			por_rodada[k].controle_baixas.append(c.controle_sem_memoria_baixas_azul)
 		por_rodada[k].baixas_azul.append(c.baixas_azul)
 		if c.fim == "azul": por_rodada[k].vitorias += 1
 	var pr := {}
 	for k in por_rodada:
-		pr[k] = {"media_baixas_nos_pontos_quentes": _media(por_rodada[k].quentes), "media_baixas_azul": _media(por_rodada[k].baixas_azul), "vitorias_azul": por_rodada[k].vitorias}
+		pr[k] = {"media_baixas_nos_pontos_quentes": _media(por_rodada[k].quentes), "media_baixas_azul": _media(por_rodada[k].baixas_azul), "vitorias_azul": por_rodada[k].vitorias,
+			"controle_sem_memoria_baixas_nos_pontos_quentes": _media(por_rodada[k].controle), "controle_sem_memoria_baixas_azul": _media(por_rodada[k].controle_baixas)}
 	return {
 		"combates_total": todos.size(), "vitorias_azul": vit,
 		"cobertura_sob_fogo_azul_%": _media(cob_a), "cobertura_sob_fogo_verm_%": _media(cob_v),

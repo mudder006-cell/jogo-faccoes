@@ -35,7 +35,7 @@ func esquadroes_azuis() -> Array:
 	return r
 
 func _eficaz(e) -> bool:
-	if e.vivos().size() < 3 or e.sem_condicao: return false
+	if e.capazes().size() < 3 or e.sem_condicao: return false
 	# recuo curto não derruba o plano: só conta se durar mais de 12 s
 	return not (m.t >= e.ultimo_recuo + 12.0 and m.t < e.recuo_ate)
 
@@ -310,7 +310,7 @@ func _fase_prender(fresco: Array) -> void:
 			_entra_flanquear()
 		elif not tem_manobra and m.t - plano.t_posicao > 40.0:
 			# um esquadrão só: se está inteiro, assalta de frente sob o próprio fogo; senão desiste
-			if prender.vivos().size() >= 5:
+			if prender.capazes().size() >= 5:
 				_log("Só resta %s em condição; assalto frontal." % prender.nome)
 				_assalto_frontal(prender)
 			else:

@@ -9,7 +9,7 @@ static func passo(m, e) -> void:
 	var vivos: Array = e.vivos()
 	if vivos.is_empty(): return
 	_limpa(m, e)
-	e.sem_condicao = vivos.size() <= 2
+	e.sem_condicao = e.capazes().size() <= 2
 	var n_sup := 0
 	for s in vivos:
 		if s.sup > 0.5: n_sup += 1

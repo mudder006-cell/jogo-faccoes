@@ -81,8 +81,8 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 			s.pontaria = rng.randf_range(0.45, 0.85)
 			s.reacao = rng.randf_range(0.4, 0.85)
 		else:              # milícia defensora
-			s.pontaria = rng.randf_range(0.3, 0.65)
-			s.reacao = rng.randf_range(0.25, 0.7)
+			s.pontaria = rng.randf_range(0.25, 0.6)
+			s.reacao = rng.randf_range(0.2, 0.65)
 		s.coragem = rng.randf_range(0.3, 0.85)
 		s.lideranca = rng.randf_range(0.7, 0.95) if i == 0 else rng.randf_range(0.2, 0.7)
 		s.moral = 0.7 + s.coragem * 0.3
@@ -205,7 +205,7 @@ func _confere_fim() -> void:
 		# os azuis estão sem condição de luta?
 		var eficazes := 0
 		for e in esquadroes:
-			if e.lado == 0 and e.vivos().size() >= 3: eficazes += 1
+			if e.lado == 0 and e.capazes().size() >= 3: eficazes += 1
 		if eficazes == 0: fim = "vermelho"
 	if lider_azul.plano.get("fase", 0) == 5:
 		t_retirada += K.DT
