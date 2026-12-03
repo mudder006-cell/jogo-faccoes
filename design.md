@@ -224,6 +224,13 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
   - Mesma regra para todos (Renan, 01/12/2026): a milícia só é recrutada sozinha com caixa acima de $ 450 **e** renda acima de $ 5/h, para rivais e jogador; o jogador pode recrutar miliciano à mão quando quiser.
 - **Reação do governo só quando atacado (Renan, 02/12/2026, depois de jogar: "na cidade o governo ainda ataca no começo do jogo"):** a reação rápida do governo deixa de disparar porque um esquadrão passou a até 320 m de um ponto dele. Ela só sai quando um prédio do governo está sendo atacado ou tomado, ou quando um soldado do governo está em combate. Vale o jogo todo, contra todas as facções.
 
+### Visão do jogo e motor (aprovado pelo Renan em 03/12/2026)
+- Documento: `propostas/2026-12-03-visao-e-motor.md`. Toda decisão nova passa a ser conferida contra ele.
+- Três níveis: o jogador (estratégia, economia, diplomacia, caixas); o líder de batalhão **fica na base** e planeja com a visão do combate que tem (posição dos esquadrões e o que se sabe do inimigo, com névoa), dá papéis aos esquadrões, replaneja e distribui as caixas; o sargento **vai à luta**, comanda a tática do esquadrão e luta junto.
+- Combate com cobertura, supressão, avanço em lances e flanco; memória de experiências por lugar e situação.
+- Economia por caixas e saque (o jogador manda caixas ao líder de batalhão, que distribui); detalhes depois.
+- Motor: recomendado Godot 4 (grátis, .exe para Windows); primeiro uma prova de combate jogável. O protótipo HTML fica congelado como referência de regras.
+
 ## Em aberto
 - Valores dos bônus do controle total.
 - Vantagem inicial de cada tipo de edifício.
