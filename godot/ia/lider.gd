@@ -34,8 +34,15 @@ func esquadroes_azuis() -> Array:
 		if e.lado == 0: r.append(e)
 	return r
 
+# Com superioridade numérica estimada (soldados abatidos são contados), até remanescentes continuam lutando.
+func limiar() -> float:
+	var forca := 0.0
+	for e in esquadroes_azuis(): forca += e.forca()
+	var inimigos_est: float = maxf(0.0, 18.0 - m.stats.baixas[1])
+	return 1.0 if forca >= 1.2 * inimigos_est and forca >= 3.0 else 2.5
+
 func _eficaz(e) -> bool:
-	if e.forca() < 3.0 or e.sem_condicao: return false
+	if e.forca() < limiar() or e.sem_condicao: return false
 	# recuo curto não derruba o plano: só conta se durar mais de 12 s
 	return not (m.t >= e.ultimo_recuo + 12.0 and m.t < e.recuo_ate)
 

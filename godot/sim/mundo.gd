@@ -199,7 +199,8 @@ func _confere_fim() -> void:
 			if r.has_point(mapa.cel(s.pos)):
 				if s.lado == 1: verm_dentro += 1
 				else: azul_dentro += 1
-		if verm_dentro == 0 and azul_dentro >= 3:
+		# poucos defensores sobrando (até 3) já não seguram o quarteirão: contam como retirados
+		if (verm_dentro == 0 or vm <= 3) and azul_dentro >= 3:
 			t_consolidado += K.DT
 			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = "azul"
 		else:
@@ -207,8 +208,12 @@ func _confere_fim() -> void:
 		# os azuis estão sem condição de luta?
 		var eficazes := 0
 		for e in esquadroes:
-			if e.lado == 0 and e.forca() >= 3.0: eficazes += 1
+			if e.lado == 0 and e.forca() >= lider_azul.limiar(): eficazes += 1
 		if eficazes == 0: fim = "vermelho"
+	# colapso por moral: o lado que sobra com 6 ou menos contra o dobro (ou mais) desiste
+	if t > 60.0 and objetivo >= 0 and fim == "":
+		if vm <= 6 and az >= 2 * vm: fim = "azul"
+		elif az <= 6 and vm >= 2 * az: fim = "vermelho"
 	if lider_azul.plano.get("fase", 0) == 5:
 		t_retirada += K.DT
 		if t_retirada > 25.0: fim = "vermelho"      # o batalhão desistiu e voltou à base
@@ -282,6 +287,7 @@ func _sigma(s, arma: Dictionary, so_suprimir: bool) -> float:
 	if s.postura == 1: sg *= K.DISP_AGACHADO
 	elif s.postura == 2: sg *= K.DISP_DEITADO
 	if so_suprimir: sg += K.DISP_SUPRESSAO_TIRO
+	sg *= K.DISP_VERMELHO if s.lado == 1 else K.DISP_AZUL
 	return sg
 
 func _suprime(a, quanto: float, de: Vector2) -> void:
@@ -316,6 +322,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 	var comp := minf(d2 + 40.0, 320.0)
 	var acertou := false
 	var fim_tiro := alvo2
+	var fim_zz := alvoz
 	var escala_sup := 1.0 if rajada == 1 else 0.45
 	var mg: bool = s.arma == "metralhadora"
 	for r in rajada:
@@ -323,7 +330,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 		var dd := dir2.rotated(yaw)
 		var slope := tan(atan(slope0) + rng.randfn(0.0, sg * 0.7))
 		var fim_x := o + dd * comp
-		var fim_z := oz + slope * comp
+		var far_z := oz + slope * comp
 		var s_ini := 0.0
 		var mult := 1.0
 		var barreiras := 0
@@ -334,7 +341,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 			var o_s := o + dd * s_ini
 			var rem := comp - s_ini
 			if rem < 1.0: break
-			var tb = mapa.raio3(o_s, oz + slope * s_ini, fim_x, fim_z)
+			var tb = mapa.raio3(o_s, oz + slope * s_ini, fim_x, far_z)
 			var alc = s_ini + tb * rem
 			s_vit = alc
 			for e in soldados:
@@ -379,8 +386,10 @@ func dispara(s, a, ponto: Vector2) -> void:
 		if vitima != null:
 			if vitima.lado != s.lado: acertou = true
 			_dano(vitima, s, arma, mult)
-		if r == 0: fim_tiro = fim
-	ev({"t": "tiro", "de": o, "para": fim_tiro, "arma": s.arma, "acerto": acertou, "lado": s.lado, "id": s.id, "z": oz})
+		if r == 0:
+			fim_tiro = fim
+			fim_zz = oz + slope * s_fim
+	ev({"t": "tiro", "de": o, "para": fim_tiro, "arma": s.arma, "acerto": acertou, "lado": s.lado, "id": s.id, "z": oz, "fz": fim_zz})
 	_revela(s)
 
 func _dano(a, s, arma: Dictionary, mult: float = 1.0) -> void:

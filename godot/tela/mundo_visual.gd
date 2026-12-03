@@ -9,64 +9,18 @@ var mapa
 var telhados: MultiMeshInstance3D
 var realce: MeshInstance3D
 
+var casas: MultiMeshInstance3D
+var versao_vista := -1
+var t_rebuild := 0.0
+
 func construir(m) -> void:
 	mapa = m
 	for c in get_children(): c.queue_free()
+	casas = null
+	telhados = null
+	versao_vista = -1
 	_chao()
-	var caixas: Array = []      # [centro, tamanho, cor]
-	var tetos: Array = []
-	var n: int = mapa.n
-	var C := K.CELULA
-	for y in n:
-		for x in n:
-			var t: int = mapa.tipo[y * n + x]
-			var cx := x * C + C * 0.5
-			var cz := y * C + C * 0.5
-			match t:
-				2:   # parede
-					var ed = mapa.edificios[mapa.predio[y * n + x]]
-					var h: float = 3.2 * ed.andares
-					caixas.append([Vector3(cx, h * 0.5, cz), Vector3(C, h, C), COR_CASA[ed.cor]])
-				5:   # janela: peitoril + verga + vidro nos andares de cima
-					var ed2 = mapa.edificios[mapa.predio[y * n + x]]
-					var h2: float = 3.2 * ed2.andares
-					var cor: Color = COR_CASA[ed2.cor]
-					caixas.append([Vector3(cx, 0.45, cz), Vector3(C, 0.9, C), cor])
-					caixas.append([Vector3(cx, (2.1 + h2) * 0.5, cz), Vector3(C, h2 - 2.1, C), cor])
-					for k in range(1, ed2.andares):
-						caixas.append([Vector3(cx, 3.2 * k + 1.5, cz), Vector3(C + 0.1, 1.1, C + 0.1), Color(0.12, 0.16, 0.22)])
-				4:   # porta: só a verga
-					var ed3 = mapa.edificios[mapa.predio[y * n + x]]
-					var h3: float = 3.2 * ed3.andares
-					caixas.append([Vector3(cx, (2.4 + h3) * 0.5, cz), Vector3(C, h3 - 2.4, C), COR_CASA[ed3.cor]])
-				6:
-					caixas.append([Vector3(cx, 0.6, cz), Vector3(C, 1.2, C), Color(0.78, 0.74, 0.66)])
-				8:
-					var h4 := 0.5 + float((x * 7 + y * 13) % 5) * 0.12
-					caixas.append([Vector3(cx, h4 * 0.5, cz), Vector3(C * 0.9, h4, C * 0.8), Color(0.45, 0.4, 0.36)])
-	# carros: pares de células
-	var visto := {}
-	for y in n:
-		for x in n:
-			if mapa.tipo[y * n + x] != 7 or visto.has(y * n + x): continue
-			var horiz: bool = x + 1 < n and mapa.tipo[y * n + x + 1] == 7
-			var c2 := Vector2i(x + 1, y) if horiz else Vector2i(x, y + 1)
-			visto[y * n + x] = true
-			visto[c2.y * n + c2.x] = true
-			var centro := Vector3((x + c2.x) * 0.5 * C + C * 0.5, 0, (y + c2.y) * 0.5 * C + C * 0.5)
-			var cores := [Color(0.7, 0.15, 0.15), Color(0.2, 0.3, 0.5), Color(0.75, 0.75, 0.7), Color(0.15, 0.15, 0.17), Color(0.6, 0.5, 0.2)]
-			var cor2: Color = cores[(x * 3 + y * 5) % cores.size()]
-			var corpo := Vector3(3.8, 0.9, 1.6) if horiz else Vector3(1.6, 0.9, 3.8)
-			var cab := Vector3(2.0, 0.7, 1.5) if horiz else Vector3(1.5, 0.7, 2.0)
-			caixas.append([centro + Vector3(0, 0.65, 0), corpo, cor2])
-			caixas.append([centro + Vector3(0, 1.3, 0), cab, cor2.darkened(0.25)])
-	for ed in mapa.edificios:
-		var r: Rect2i = ed.rect
-		var h5: float = 3.2 * ed.andares
-		tetos.append([Vector3((r.position.x + r.size.x * 0.5) * C, h5 + 0.2, (r.position.y + r.size.y * 0.5) * C), Vector3(r.size.x * C + 0.5, 0.4, r.size.y * C + 0.5), COR_CASA[ed.cor].darkened(0.45)])
-	_multimesh(caixas, "Casas")
-	telhados = _multimesh(tetos, "Telhados")
-	telhados.visible = false
+	_constroi_caixas()
 	# realce do quarteirão sob o mouse
 	realce = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -79,6 +33,94 @@ func construir(m) -> void:
 	realce.material_override = mat
 	realce.visible = false
 	add_child(realce)
+
+# redesenha paredes quando o mapa mudou (desgaste escurece; buraco vira escombro); no máximo 1x por segundo
+func _process(delta: float) -> void:
+	if mapa == null: return
+	t_rebuild -= delta
+	if mapa.versao != versao_vista and t_rebuild <= 0.0:
+		var tv := telhados.visible if telhados != null else false
+		_constroi_caixas()
+		telhados.visible = tv
+		t_rebuild = 1.0
+
+func _constroi_caixas() -> void:
+	versao_vista = mapa.versao
+	var caixas: Array = []      # [centro, tamanho, cor]
+	var tetos: Array = []
+	var n: int = mapa.n
+	var C := K.CELULA
+	for y in n:
+		for x in n:
+			var i: int = y * n + x
+			var t: int = mapa.tipo[i]
+			if t == 0 or t == 1 or t == 3 or t == 7: 
+				if t != 7: continue
+			var cx := x * C + C * 0.5
+			var cz := y * C + C * 0.5
+			var desgaste: float = 1.0 - mapa.res_frac_cel(i)    # 0 novo .. 1 acabando
+			match t:
+				2:   # parede
+					var ed = mapa.edificios[mapa.predio[i]]
+					var h: float = 3.2 * ed.andares
+					caixas.append([Vector3(cx, h * 0.5, cz), Vector3(C, h, C), COR_CASA[ed.cor].darkened(desgaste * 0.55)])
+				5:   # janela: peitoril + verga + vidro nos andares de cima
+					var ed2 = mapa.edificios[mapa.predio[i]]
+					var h2: float = 3.2 * ed2.andares
+					var cor: Color = COR_CASA[ed2.cor].darkened(desgaste * 0.55)
+					caixas.append([Vector3(cx, 0.45, cz), Vector3(C, 0.9, C), cor])
+					for k in ed2.andares:
+						if k > 0:
+							caixas.append([Vector3(cx, 3.2 * k + 0.45, cz), Vector3(C, 0.9, C), cor])
+						var topo: float = 3.2 * (k + 1)
+						caixas.append([Vector3(cx, (3.2 * k + 2.1 + topo) * 0.5, cz), Vector3(C, topo - (3.2 * k + 2.1), C), cor])
+						if k > 0:
+							caixas.append([Vector3(cx, 3.2 * k + 1.5, cz), Vector3(C + 0.1, 1.1, C + 0.1), Color(0.12, 0.16, 0.22)])
+				4:   # porta: só a verga
+					var ed3 = mapa.edificios[mapa.predio[i]]
+					var h3: float = 3.2 * ed3.andares
+					caixas.append([Vector3(cx, (2.4 + h3) * 0.5, cz), Vector3(C, h3 - 2.4, C), COR_CASA[ed3.cor].darkened(desgaste * 0.55)])
+				6:
+					caixas.append([Vector3(cx, 0.6, cz), Vector3(C, 1.2, C), Color(0.78, 0.74, 0.66).darkened(desgaste * 0.55)])
+				8:
+					var h4 := 0.5 + float((x * 7 + y * 13) % 5) * 0.12
+					caixas.append([Vector3(cx, h4 * 0.5, cz), Vector3(C * 0.9, h4, C * 0.8), Color(0.45, 0.4, 0.36)])
+				9:   # escombro (buraco aberto)
+					for k in 3:
+						var hh := float(((x * 31 + y * 17 + k * 7) % 5)) * 0.07 + 0.12
+						var ox := (float((x * 13 + k * 29) % 9) - 4.0) * 0.18
+						var oz := (float((y * 11 + k * 23) % 9) - 4.0) * 0.18
+						caixas.append([Vector3(cx + ox, hh * 0.5, cz + oz), Vector3(0.7 + 0.2 * k, hh, 0.6 + 0.15 * k), Color(0.36, 0.33, 0.3)])
+				7:
+					pass
+	# carros: pares de células
+	var visto := {}
+	for y in n:
+		for x in n:
+			if mapa.tipo[y * n + x] != 7 or visto.has(y * n + x): continue
+			var horiz: bool = x + 1 < n and mapa.tipo[y * n + x + 1] == 7
+			var c2 := Vector2i(x + 1, y) if horiz else Vector2i(x, y + 1)
+			visto[y * n + x] = true
+			visto[c2.y * n + c2.x] = true
+			var centro := Vector3((x + c2.x) * 0.5 * C + C * 0.5, 0, (y + c2.y) * 0.5 * C + C * 0.5)
+			var cores := [Color(0.7, 0.15, 0.15), Color(0.2, 0.3, 0.5), Color(0.75, 0.75, 0.7), Color(0.15, 0.15, 0.17), Color(0.6, 0.5, 0.2)]
+			var cor2: Color = cores[(x * 3 + y * 5) % cores.size()].darkened((1.0 - mapa.res_frac_cel(y * n + x)) * 0.55)
+			var corpo := Vector3(3.8, 0.9, 1.6) if horiz else Vector3(1.6, 0.9, 3.8)
+			var cab := Vector3(2.0, 0.7, 1.5) if horiz else Vector3(1.5, 0.7, 2.0)
+			caixas.append([centro + Vector3(0, 0.65, 0), corpo, cor2])
+			caixas.append([centro + Vector3(0, 1.3, 0), cab, cor2.darkened(0.25)])
+	for ed in mapa.edificios:
+		var r: Rect2i = ed.rect
+		var h5: float = 3.2 * ed.andares
+		tetos.append([Vector3((r.position.x + r.size.x * 0.5) * C, h5 + 0.2, (r.position.y + r.size.y * 0.5) * C), Vector3(r.size.x * C + 0.5, 0.4, r.size.y * C + 0.5), COR_CASA[ed.cor].darkened(0.45)])
+		# lajes dos andares (aparecem junto com os telhados, tecla R)
+		for k in range(1, ed.andares):
+			tetos.append([Vector3((r.position.x + r.size.x * 0.5) * C, 3.2 * k - 0.15, (r.position.y + r.size.y * 0.5) * C), Vector3((r.size.x - 2) * C, 0.3, (r.size.y - 2) * C), Color(0.55, 0.5, 0.45)])
+	if casas != null: casas.queue_free()
+	if telhados != null: telhados.queue_free()
+	casas = _multimesh(caixas, "Casas")
+	telhados = _multimesh(tetos, "Telhados")
+	telhados.visible = false
 
 func _multimesh(lista: Array, nome: String) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()

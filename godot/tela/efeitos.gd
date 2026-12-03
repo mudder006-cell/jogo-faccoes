@@ -123,8 +123,8 @@ func evento(e: Dictionary) -> void:
 		"tiro":
 			var de: Vector2 = e.de
 			var pa: Vector2 = e["para"]
-			var a := Vector3(de.x, 1.15, de.y)
-			var b := Vector3(pa.x, 0.9, pa.y)
+			var a := Vector3(de.x, e.get("z", 1.15) - 0.3, de.y)
+			var b := Vector3(pa.x, maxf(0.2, e.get("fz", 0.9)), pa.y)
 			var d := _dist_cam(a)
 			# traçante e clarão só se a câmera está razoavelmente perto
 			if d < 260.0:
@@ -135,11 +135,12 @@ func evento(e: Dictionary) -> void:
 			var mg: bool = e.arma == "metralhadora"
 			var nome := ("mg_" if mg else "fuzil_") + ("perto" if d < 70.0 else "longe")
 			_toca(nome, a, -4.0 if d < 70.0 else 0.0)
-		"granada":
+		"explosivo":
 			var de2: Vector2 = e.de
 			var pa2: Vector2 = e["para"]
-			_toca("lanca", Vector3(de2.x, 1.3, de2.y))
-			granadas.append({"t": 1.1, "pos": Vector3(pa2.x, 0.2, pa2.y)})
+			_toca("lanca", Vector3(de2.x, e.oz, de2.y), 0.0 if not e.rpg else 3.0)
+			_tracante(Vector3(de2.x, e.oz - 0.3, de2.y), Vector3(pa2.x, e.z, pa2.y))
+			granadas.append({"t": 0.35, "pos": Vector3(pa2.x, e.z, pa2.y), "rpg": e.rpg})
 		"acerto":
 			pass
 
@@ -173,7 +174,7 @@ func _poeira(b: Vector3, sangue: bool) -> void:
 	p.restart()
 	p.emitting = true
 
-func _explode(pos: Vector3) -> void:
+func _explode(pos: Vector3, rpg: bool = false) -> void:
 	var d := _dist_cam(pos)
 	_toca("explosao_perto" if d < 100.0 else "explosao_longe", pos, 2.0)
 	var f: CPUParticles3D = fumacas[_fum_i % fumacas.size()]
@@ -190,7 +191,8 @@ func _explode(pos: Vector3) -> void:
 		if b.vida <= 0.0:
 			b.vida = 0.45
 			b.no.visible = true
-			b.no.global_position = pos + Vector3(0, 1.0, 0)
+			b.no.global_position = pos + Vector3(0, 0.3, 0)
+			b.tam = 1.4 if rpg else 1.0
 			break
 
 func _process(delta: float) -> void:
@@ -206,11 +208,11 @@ func _process(delta: float) -> void:
 		if b.vida > 0.0:
 			b.vida -= delta
 			var u = 1.0 - b.vida / 0.45
-			b.no.scale = Vector3.ONE * lerpf(0.8, 5.0, u)
+			b.no.scale = Vector3.ONE * lerpf(0.8, 5.0, u) * b.get("tam", 1.0)
 			(b.no.material_override as StandardMaterial3D).albedo_color = Color(1, 0.6 - 0.3 * u, 0.2, 1.0 - u)
 			if b.vida <= 0.0: b.no.visible = false
 	for g in granadas.duplicate():
 		g.t -= delta
 		if g.t <= 0.0:
-			_explode(g.pos)
+			_explode(g.pos, g.get("rpg", false))
 			granadas.erase(g)

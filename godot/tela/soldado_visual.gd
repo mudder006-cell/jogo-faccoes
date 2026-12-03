@@ -109,7 +109,7 @@ func passo_sim() -> void:
 
 func atualiza(frac: float, dist_camera: float, selecionado: bool) -> void:
 	var p := pos_ant.lerp(pos_atu, clampf(frac, 0.0, 1.0))
-	position = Vector3(p.x, 0, p.y)
+	position = Vector3(p.x, lerpf(position.y, s.andar * 3.2, 0.2), p.y)
 	var alvo_yaw := atan2(-s.dir.x, -s.dir.y)
 	yaw = lerp_angle(yaw, alvo_yaw, 0.25)
 	rotation.y = yaw

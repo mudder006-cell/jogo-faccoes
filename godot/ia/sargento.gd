@@ -9,7 +9,7 @@ static func passo(m, e) -> void:
 	var vivos: Array = e.vivos()
 	if vivos.is_empty(): return
 	_limpa(m, e)
-	e.sem_condicao = e.forca() < 3.0
+	e.sem_condicao = e.forca() < (m.lider_azul.limiar() if e.lado == 0 else 2.5)
 	var n_sup := 0
 	for s in vivos:
 		if s.sup > 0.5: n_sup += 1

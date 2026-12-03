@@ -133,3 +133,5 @@ const GRANADA_DISP := 0.03
 const RAIO_MESMO_PREDIO := 1.3 # quem está no prédio do impacto sente a explosão num raio maior
 const PROTEGIDO_EXPLOSAO := 0.25   # dano que sobra com parede entre o soldado e a explosão
 const FOGO_AMIGO_MARGEM := 2.0
+const DISP_VERMELHO := 2.0  # milícia defensora atira pior que o batalhão regular
+const DISP_AZUL := 0.7      # batalhão regular treinado atira melhor
