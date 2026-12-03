@@ -168,7 +168,7 @@
         -53.68,
         0,
         200,
-        40
+        39.9
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -186,7 +186,7 @@
         -53.68,
         0,
         200,
-        40
+        39.9
       ],
       "entrada": "setas baixo",
       "instavel": false,
@@ -200,7 +200,7 @@
         -53.68,
         0,
         181.3,
-        21.3
+        21.2
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -209,7 +209,7 @@
         -53.68,
         0,
         200,
-        40
+        39.9
       ],
       "depois": [
         40,
@@ -218,7 +218,7 @@
         -53.68,
         0,
         181.3,
-        21.3
+        21.2
       ],
       "entrada": "setas esquerda+direita+cima, Shift",
       "instavel": false,
@@ -232,7 +232,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -241,7 +241,7 @@
         -53.68,
         0,
         181.3,
-        21.3
+        21.2
       ],
       "depois": [
         40,
@@ -250,7 +250,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "entrada": "W+D combinados",
       "instavel": false,
@@ -264,7 +264,7 @@
         -53.68,
         0.44,
         190.6,
-        11.9
+        11.8
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -273,7 +273,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "depois": [
         40,
@@ -282,7 +282,7 @@
         -53.68,
         0.44,
         190.6,
-        11.9
+        11.8
       ],
       "entrada": "segurar Q",
       "instavel": false,
@@ -296,7 +296,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -305,7 +305,7 @@
         -53.68,
         0.44,
         190.6,
-        11.9
+        11.8
       ],
       "depois": [
         40,
@@ -314,7 +314,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "entrada": "segurar E",
       "instavel": false,
@@ -328,7 +328,7 @@
         -53.68,
         0,
         181.8,
-        6.6
+        6.5
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -337,7 +337,7 @@
         -53.68,
         0,
         190.6,
-        11.9
+        11.8
       ],
       "depois": [
         40,
@@ -346,7 +346,7 @@
         -53.68,
         0,
         181.8,
-        6.6
+        6.5
       ],
       "entrada": "arrastar botão direito",
       "instavel": false,
@@ -360,7 +360,7 @@
         -53.68,
         0,
         173,
-        1.4
+        1.3
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -369,7 +369,7 @@
         -53.68,
         0,
         181.8,
-        6.6
+        6.5
       ],
       "depois": [
         40,
@@ -378,7 +378,7 @@
         -53.68,
         0,
         173,
-        1.4
+        1.3
       ],
       "entrada": "arrastar botão do meio",
       "instavel": false,
@@ -392,7 +392,7 @@
         -52.7,
         0,
         173,
-        1.4
+        1.3
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         40,
@@ -401,7 +401,7 @@
         -53.68,
         0,
         173,
-        1.4
+        1.3
       ],
       "depois": [
         35.2,
@@ -410,7 +410,7 @@
         -52.7,
         0,
         173,
-        1.4
+        1.3
       ],
       "entrada": "touchpad: 30 eventos de roda pequenos",
       "instavel": false,
@@ -424,7 +424,7 @@
         -52.7,
         0,
         173,
-        1.4
+        1.3
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         35.2,
@@ -433,7 +433,7 @@
         -52.7,
         0,
         173,
-        1.4
+        1.3
       ],
       "depois": [
         35.2,
@@ -442,7 +442,7 @@
         -52.7,
         0,
         173,
-        1.4
+        1.3
       ],
       "entrada": "pan gesture",
       "instavel": false,
@@ -1128,7 +1128,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         10,
@@ -1146,7 +1146,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "entrada": "W+D combinados",
       "instavel": false,
@@ -1160,7 +1160,7 @@
         -41.7,
         0.44,
         99.9,
-        87.8
+        87.7
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         10,
@@ -1169,7 +1169,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "depois": [
         10,
@@ -1178,7 +1178,7 @@
         -41.7,
         0.44,
         99.9,
-        87.8
+        87.7
       ],
       "entrada": "segurar Q",
       "instavel": false,
@@ -1192,7 +1192,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "antes[alvo_zoom,zoom,altura,incl,yaw,x,z]": [
         10,
@@ -1201,7 +1201,7 @@
         -41.7,
         0.44,
         99.9,
-        87.8
+        87.7
       ],
       "depois": [
         10,
@@ -1210,7 +1210,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "entrada": "segurar E",
       "instavel": false,
@@ -1233,7 +1233,7 @@
         -41.7,
         0,
         99.9,
-        87.8
+        87.7
       ],
       "depois": [
         10,
