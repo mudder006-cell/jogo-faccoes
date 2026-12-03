@@ -6,25 +6,28 @@ const Mundo = preload("res://sim/mundo.gd")
 const Memoria = preload("res://sim/memoria.gd")
 
 func _args() -> Dictionary:
-	var d := {"n": "12", "rodadas": "3", "mapas": "4", "saida": "res://testes/resultado.json", "obj": str(Mundo.OBJ_PADRAO)}
+	var d := {"n": "12", "rodadas": "3", "mapas": "4", "saida": "res://testes/resultado.json", "atacante": "0"}
 	for a in OS.get_cmdline_user_args():
 		var p = a.split("=")
 		if p.size() == 2: d[p[0]] = p[1]
 	return d
 
 func roda(sem_mapa: int, sem_combate: int, mem, mapa, rodada: int) -> Dictionary:
-	var m = Mundo.new(sem_mapa, sem_combate, mem, mapa)
+	var m = Mundo.new(sem_mapa, sem_combate, mem, mapa, {"atacante": int(_args().atacante)})
 	m.gravar_eventos = false
 	m.rodada = rodada
-	m.ordem_do_jogador(int(_args().obj))
+	m.ordem_do_jogador(m.objetivo_padrao())
 	var t0 := Time.get_ticks_usec()
 	while m.fim == "":
 		m.passo()
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	# nas métricas, "azul" = lado ATACANTE e "verm" = lado defensor (no cenário espelhado o atacante é o vermelho)
+	var at: int = m.atacante
+	var fim_rel: String = "azul" if m.fim == m.nome_lado(at) else ("vermelho" if m.fim == m.nome_lado(1 - at) else "empate")
 	var r := {
-		"mapa": sem_mapa, "combate": sem_combate, "rodada": rodada, "fim": m.fim, "tempo_s": snappedf(m.t, 0.1),
-		"baixas_azul": m.stats.baixas[0], "baixas_verm": m.stats.baixas[1],
-		"cob_azul": snappedf(m.porcentagem_cobertura(0), 0.1), "cob_verm": snappedf(m.porcentagem_cobertura(1), 0.1),
+		"mapa": sem_mapa, "combate": sem_combate, "rodada": rodada, "fim": fim_rel, "atacante": m.atacante, "tempo_s": snappedf(m.t, 0.1),
+		"baixas_azul": m.stats.baixas[at], "baixas_verm": m.stats.baixas[1 - at],
+		"cob_azul": snappedf(m.porcentagem_cobertura(at), 0.1), "cob_verm": snappedf(m.porcentagem_cobertura(1 - at), 0.1),
 		"assaltos": m.stats.assaltos, "assaltos_coord": m.stats.assaltos_coord, "replanos": m.stats.replanos,
 		"flancos": m.stats.flancos, "ms_total": snappedf(ms, 1.0), "ms_por_passo": snappedf(ms / maxf(1.0, m.stats.ticks), 0.001),
 		"ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0), "acertos_amigos": m.stats.acertos_amigos,

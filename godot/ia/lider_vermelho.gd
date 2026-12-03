@@ -2,16 +2,18 @@ extends RefCounted
 # Líder do defensor: segura as posições e manda a reserva reforçar o esquadrão em contato.
 const K = preload("res://sim/constantes.gd")
 var m
+var lado := 1
 var prox := 5.0
 var seq := 0
 var reforcando := false
 var alvo_ref := Vector2.ZERO
 var t_ref := 0.0
 
-func _init(mundo) -> void:
+func _init(mundo, lado_: int = 1) -> void:
 	m = mundo
+	lado = lado_
 	for e in m.esquadroes:
-		if e.lado == 1:
+		if e.lado == lado:
 			e.postos_base = e.postos.duplicate()
 			e.ordem = {"tipo": "defender", "id": 0}
 
@@ -21,7 +23,7 @@ func passo() -> void:
 	var reserva = null
 	var em_contato = null
 	for e in m.esquadroes:
-		if e.lado != 1 or e.vivos().is_empty(): continue
+		if e.lado != lado or e.vivos().is_empty(): continue
 		if e.papel == "reserva": reserva = e
 		elif m.t - e.contato_t < 15.0 and em_contato == null: em_contato = e
 	if reserva == null: return

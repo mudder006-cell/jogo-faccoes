@@ -24,7 +24,7 @@ const VISAO := 160.0           # alcance de visão (m)
 const CONE_VISAO := 0.0        # cos do meio-ângulo (0 = 180 graus de frente)
 const AUDICAO := 220.0
 const SUP_DECAI := 0.12        # supressão perdida por segundo
-const SUP_TIRO := 0.12         # supressão por tiro que passa perto
+const SUP_TIRO := 0.2         # supressão por tiro que passa perto
 const SUP_AGACHA := 0.35
 const SUP_DEITA := 0.65
 const MORAL_ABALADO := 0.25
@@ -34,7 +34,7 @@ const MORAL_RECUPERA := 0.01
 # --- armas: rajada = tiros por disparo; cd = segundos entre disparos ---
 const ARMAS := {
 	"fuzil": {"dano": 32.0, "dano_var": 12.0, "cd": 1.0, "rajada": 1, "pente": 30, "recarga": 3.5, "pentes": 4, "prec": 1.0, "disp": 1.0},
-	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.5, "rajada": 3, "pente": 100, "recarga": 6.0, "pentes": 2, "prec": 0.45, "disp": 1.6},
+	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.3, "rajada": 3, "pente": 150, "recarga": 6.0, "pentes": 2, "prec": 0.45, "disp": 1.6},
 }
 const GRANADAS := 4
 const FOGUETES := 3
@@ -42,7 +42,7 @@ const GRANADA_CD := 12.0
 const GRANADA_RAIO := 5.0
 const GRANADA_DANO := 48.0
 const GRANADA_ALC_MIN := 22.0
-const GRANADA_ALC_MAX := 85.0
+const GRANADA_ALC_MAX := 120.0
 
 # --- pontaria ---
 const PREC_BASE := 0.6
@@ -61,7 +61,7 @@ const RAIO_SUPRESSAO := 3.5
 const LANCE_DIST := 20.0       # distância de um lance (m)
 const LANCE_TIMEOUT := 16.0
 const DIST_POSTO_MIN := 22.0   # posição de tiro ao prender: distância do alvo
-const DIST_POSTO_MAX := 90.0
+const DIST_POSTO_MAX := 120.0
 const RECUA_BAIXAS := 0.5      # recua se perdeu essa fração do esquadrão
 const RECUA_SUPRIMIDOS := 0.6
 const RECUO_TEMPO := 25.0
@@ -94,7 +94,7 @@ const DISP_FERIDO := 1.5
 const DISP_ANDANDO := 2.5
 const DISP_AGACHADO := 0.9
 const DISP_DEITADO := 0.8
-const DISP_SUPRESSAO_TIRO := 0.035   # erro extra de quem atira só para suprimir
+const DISP_SUPRESSAO_TIRO := 0.008   # erro extra de quem atira só para suprimir
 const ALT_DE_PE := 1.75
 const ALT_AGACHADO := 1.15
 const ALT_DEITADO := 0.5
@@ -127,7 +127,7 @@ const RPG_DANO := 110.0        # dano no centro
 const RPG_RAIO := 4.0          # raio de dano (m)
 const RPG_CD := 14.0
 const RPG_ALC_MIN := 25.0
-const RPG_ALC_MAX := 150.0     # (HTML: 200 m)
+const RPG_ALC_MAX := 160.0     # (HTML: 200 m)
 const RPG_DISP := 0.012        # erro angular do foguete (rad)
 const GRANADA_DISP := 0.03
 const RAIO_MESMO_PREDIO := 1.3 # quem está no prédio do impacto sente a explosão num raio maior
@@ -151,4 +151,17 @@ const EXPOSTO_ALTURA := 2.5    # altura (m) do olho do observador suposto (janel
 const EXPOE_CABECA := 0.25     # m acima do topo da cobertura ao espiar (alvo pequeno)
 const EXPOE_OMBROS := 0.55     # m acima do topo da cobertura ao atirar (cabeça e ombros)
 const PEEK_TEMPO := 0.3        # s de exposição ao espiar
-const SUP_COM_COBERTURA := 0.4 # fração da supressão que sobra para quem está em cobertura válida contra a direção do tiro
+const SUP_COM_COBERTURA := 0.7 # fração da supressão que sobra para quem está em cobertura válida contra a direção do tiro
+
+# --- superioridade de fogo (rodada 3) ---
+const DISP_MIRADO := 0.5       # vigia já está com a arma apontada: erro angular x0,5
+const VIGIA_REACAO_BASE := 0.2 # s de reação do vigia = base + var x (1 - reação)
+const VIGIA_REACAO_VAR := 0.4
+const VIGIAS_POR_ESQ := 2      # soldados em prontidão por esquadrão
+const DIST_PRENDER_MG_MIN := 70.0   # quem prende com metralhadora e linha de tiro fica entre estas distâncias do alvo
+const DIST_PRENDER_MG_MAX := 120.0
+const CONTATO_PARADO_IDADE := 90.0  # posição conhecida de defensor em prédio/cobertura vale por este tempo (ele não sai do lugar)
+const SUPERIORIDADE_MIN_POSICAO := 25.0   # s em posição antes de avaliar a superioridade de fogo
+const SUPERIORIDADE_FRACAO := 0.4  # fogo inimigo ouvido nos últimos 20 s <= isto do pico = superioridade
+const PRENDER_MAX := 90.0          # s máximos prendendo antes de flanquear mesmo sem superioridade
+const SUP_COM_COBERTURA_NOVO := 0.7

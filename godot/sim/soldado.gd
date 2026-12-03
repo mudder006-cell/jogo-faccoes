@@ -50,3 +50,7 @@ var foguetes := 0
 var cd_rpg := 0.0
 var fumacas := 0
 var peek_ate := -99.0
+var vigia = null              # posição que este soldado vigia (prontidão) ou null
+var vigia_alvo := -1
+var vigia_fogo_t := -1.0
+var mirado := false

@@ -13,7 +13,9 @@ const LiderVerm = preload("res://ia/lider_vermelho.gd")
 const NOMES := ["Karim", "Omar", "Youssef", "Tarek", "Samir", "Nabil", "Hassan", "Idris", "Rami", "Walid",
 	"Farid", "Jamal", "Bilal", "Adel", "Malik", "Nasser", "Zaid", "Anwar", "Salim", "Majid", "Ziad", "Hadi"]
 const OBJ_PADRAO := 35         # quarteirão (3,4)
+const OBJ_ESPELHO := 28        # cenário espelhado (o vermelho ataca): reflexo do (3,4)
 const BASE_AZUL := Vector2(8.0, 354.0)
+const BASE_VERM_ATAQUE := Vector2(354.0, 6.0)   # cenário espelhado: o vermelho ataca vindo do canto oposto
 
 var mapa
 var memoria
@@ -23,9 +25,15 @@ var soldados: Array = []
 var esquadroes: Array = []
 var contatos := [{}, {}]            # por lado: id -> {pos, t, esq}
 var eventos: Array = []             # para a tela (tiros, mortes, explosões...)
-var lider_azul
-var lider_verm
+var lider_atac        # líder do lado que ataca (planeja em fases)
+var lider_azul        # (apelido de lider_atac, por compatibilidade)
+var lider_verm        # líder simples do lado que defende
+var atacante := 0     # lado que ataca (0 = azul, padrão)
+var lider_def_base := Vector2(300.0, 200.0)
+var tiros_t := [[], []]            # instantes dos tiros mirados por lado (o líder "ouve" o fogo)
 var causa := "bala"
+var medir := true                  # liga as medidas de diagnóstico (custam um pouco)
+var pend_expo := {}                # defensor que se levantou para atirar: {t, obs}
 var fumacas: Array = []             # {pos, t_ini, t_fim}
 var objetivo := -1                  # quarteirão ordenado
 var fim := ""                       # "", "azul", "vermelho", "empate"
@@ -43,6 +51,7 @@ var bonus_qualidade := [0.0, 0.0]   # parâmetro do cenário: soma à pontaria/r
 
 func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = null, opcoes: Dictionary = {}) -> void:
 	reserva_vermelha = opcoes.get("reserva_vermelha", false)
+	atacante = opcoes.get("atacante", 0)
 	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
 	mapa = mapa_pronto if mapa_pronto != null else Mapa.new(sem_mapa)
 	memoria = mem if mem != null else Memoria.new()
@@ -52,13 +61,15 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 	_monta()
 	rng.seed = sem_combate
 	for so in soldados: inicial[so.lado] += 1
-	lider_azul = LiderAzul.new(self)
-	lider_verm = LiderVerm.new(self)
+	lider_def_base = mapa.centro_quarteirao(objetivo_padrao())
+	lider_atac = LiderAzul.new(self, atacante, BASE_AZUL if atacante == 0 else BASE_VERM_ATAQUE)
+	lider_azul = lider_atac
+	lider_verm = LiderVerm.new(self, 1 - atacante)
 
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
@@ -102,22 +113,24 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 	return e
 
 func _monta() -> void:
-	# azul: 3 esquadrões na rua da base, líder na base (não luta)
+	# atacante: 3 esquadrões na rua da base, líder na base (não luta); no cenário espelhado o ataque é do vermelho
+	var at := atacante
 	for k in 3:
-		var c := Vector2(30.0 + k * 22.0, 354.0)
-		var e := _cria_esquadrao(0, "Esq. %d" % (k + 1), c)
+		var c := Vector2(30.0 + k * 22.0, 354.0) if at == 0 else Vector2(330.0 - k * 22.0, 6.0)
+		var e := _cria_esquadrao(at, "Esq. %d" % (k + 1), c)
 		var i := 0
 		for s in e.soldados:
 			var cel = mapa.livre_perto(mapa.cel(c + Vector2(i * 2.0 - 5.0, (i % 2) * 2.0 - 1.0)))
 			s.pos = mapa.centro(cel)
 			s.postura = 0
 			s.ordem = {"tipo": "manter"}
+			s.dir = Vector2.RIGHT if at == 0 else Vector2.LEFT
 			i += 1
-	# vermelho: 2 esquadrões espalhados e 1 de reserva
-	var zonas := [35, 27, 36]
+	# defensor: 2 esquadrões espalhados em casas e muros (e, opcional, 1 de reserva)
+	var zonas := [35, 27, 36] if at == 0 else [28, 36, 27]
 	var nomes := ["Def. 1", "Def. 2", "Def. R"]
 	for k in (3 if reserva_vermelha else 2):
-		var e := _cria_esquadrao(1, nomes[k], mapa.centro_quarteirao(zonas[k]))
+		var e := _cria_esquadrao(1 - at, nomes[k], mapa.centro_quarteirao(zonas[k]))
 		e.papel = "defender" if k < 2 else "reserva"
 		_posta_defensores(e, zonas[k], k == 2)
 
@@ -162,9 +175,12 @@ func _embaralha(a: Array) -> void:
 		var tmp = a[i]; a[i] = a[j]; a[j] = tmp
 
 # ---------- ordem do jogador ----------
+func objetivo_padrao() -> int:
+	return OBJ_PADRAO if atacante == 0 else OBJ_ESPELHO
+
 func ordem_do_jogador(quarteirao: int) -> void:
 	objetivo = quarteirao
-	lider_azul.recebe_ordem(quarteirao)
+	lider_atac.recebe_ordem(quarteirao)
 
 # ---------- passo ----------
 func passo() -> void:
@@ -177,54 +193,71 @@ func passo() -> void:
 		if e.vivos().is_empty(): continue
 		Sargento.passo(self, e)
 	var t0 := Time.get_ticks_usec()
-	lider_azul.passo()
+	lider_atac.passo()
 	lider_verm.passo()
 	stats.tempo_planejando_ms += (Time.get_ticks_usec() - t0) / 1000.0
 	memoria.tempo_passa()
+	if medir: _medidas()
 	for i in range(fumacas.size() - 1, -1, -1):
 		if t >= fumacas[i].t_fim: fumacas.remove_at(i)
 	_confere_fim()
 
+func nome_lado(l: int) -> String:
+	return "azul" if l == 0 else "vermelho"
+
+func _medidas() -> void:
+	# (b) supressão dos defensores na fase "prender"
+	if lider_atac.plano.get("fase", -1) == 1:
+		stats.prender.t += K.DT
+		stats.prender.ticks += 1
+		var n_sup := 0
+		var alvo_p: Vector2 = lider_atac.plano.get("alvo", Vector2.ZERO)
+		for s in soldados:
+			if s.vivo and s.lado != atacante and s.pos.distance_to(alvo_p) < 30.0:      # só os defensores do alvo
+				stats.prender.def_ticks += 1
+				if s.sup > 0.5:
+					stats.prender.def_sup += 1
+					n_sup += 1
+		if n_sup >= 2: stats.prender.ge2 += 1
+	# (c) defensor exposto: ninguém atirou nele em 2 s?
+	for id in pend_expo.keys():
+		if t - pend_expo[id].t > 2.0:
+			stats.expo.append({"obs": pend_expo[id].obs, "atraso": -1.0})
+			pend_expo.erase(id)
+
 func _confere_fim() -> void:
-	if objetivo < 0 and t > 5.0 and lider_azul.plano.is_empty():
-		pass
-	var az := 0
-	var vm := 0
+	var at := atacante
+	var df := 1 - at
+	var n := [0, 0]
 	for s in soldados:
-		if not s.vivo: continue
-		if s.lado == 0: az += 1
-		else: vm += 1
-	if az == 0:
-		fim = "vermelho"
-	elif vm == 0 and objetivo >= 0:
-		fim = "azul"
+		if s.vivo: n[s.lado] += 1
+	if n[at] == 0:
+		fim = nome_lado(df)
+	elif n[df] == 0 and objetivo >= 0:
+		fim = nome_lado(at)
 	elif objetivo >= 0:
 		var r: Rect2i = mapa.quarteiroes[objetivo].grow(5)
-		var verm_dentro := 0
-		var azul_dentro := 0
+		var dentro := [0, 0]
 		for s in soldados:
-			if not s.vivo: continue
-			if r.has_point(mapa.cel(s.pos)):
-				if s.lado == 1: verm_dentro += 1
-				else: azul_dentro += 1
-		if verm_dentro == 0 and azul_dentro >= 3:
+			if s.vivo and r.has_point(mapa.cel(s.pos)): dentro[s.lado] += 1
+		if dentro[df] == 0 and dentro[at] >= 3:
 			t_consolidado += K.DT
-			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = "azul"
+			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = nome_lado(at)
 		else:
 			t_consolidado = 0.0
 		# lado sem nenhum esquadrão em condição de luta perde (igual para os dois)
 		var ef := [0, 0]
 		for e in esquadroes:
 			if e.forca() >= 2.5: ef[e.lado] += 1
-		if ef[0] == 0: fim = "vermelho"
-		elif ef[1] == 0: fim = "azul"
+		if ef[at] == 0: fim = nome_lado(df)
+		elif ef[df] == 0: fim = nome_lado(at)
 	# colapso por moral, igual para os dois lados: quem sobra com 1/3 ou menos do efetivo contra o dobro desiste
 	if t > 60.0 and objetivo >= 0 and fim == "":
-		if vm * 3 <= inicial[1] and az >= 2 * vm: fim = "azul"
-		elif az * 3 <= inicial[0] and vm >= 2 * az: fim = "vermelho"
-	if lider_azul.plano.get("fase", 0) == 5:      # o líder desistiu do quarteirão: o ataque fracassou
+		if n[df] * 3 <= inicial[df] and n[at] >= 2 * n[df]: fim = nome_lado(at)
+		elif n[at] * 3 <= inicial[at] and n[df] >= 2 * n[at]: fim = nome_lado(df)
+	if lider_atac.plano.get("fase", 0) == 5:      # o líder desistiu do quarteirão: o ataque fracassou
 		t_retirada += K.DT
-		if t_retirada > 25.0 and fim == "": fim = "vermelho"
+		if t_retirada > 25.0 and fim == "": fim = nome_lado(df)
 	if t >= K.TEMPO_MAX and fim == "": fim = "empate"
 	if fim != "":
 		eventos.append({"t": "fim", "quem": fim})
@@ -369,6 +402,12 @@ func ve(s, a) -> bool:
 	if mapa.raio3(s.pos, ze, a.pos, base + h * 0.95) >= 1.0: return true
 	return mapa.raio3(s.pos, ze, a.pos, base + h * 0.55) >= 1.0
 
+func tiros_recentes(lado: int, janela: float) -> int:
+	var n := 0
+	for x in tiros_t[lado]:
+		if t - x <= janela: n += 1
+	return n
+
 func _sigma(s, arma: Dictionary, so_suprimir: bool) -> float:
 	var sg: float = (K.DISP_BASE - K.DISP_PONT * s.pontaria) * arma.disp
 	sg *= (1.0 + K.DISP_SUP * s.sup)
@@ -377,6 +416,7 @@ func _sigma(s, arma: Dictionary, so_suprimir: bool) -> float:
 	if s.postura == 1: sg *= K.DISP_AGACHADO
 	elif s.postura == 2: sg *= K.DISP_DEITADO
 	if so_suprimir: sg += K.DISP_SUPRESSAO_TIRO
+	if s.mirado: sg *= K.DISP_MIRADO
 	return sg
 
 func _suprime(a, quanto: float, de: Vector2) -> void:
@@ -397,7 +437,21 @@ func dispara(s, a, ponto: Vector2) -> void:
 	stats.tiros[s.lado] += rajada
 	var o: Vector2 = s.pos
 	var oz := z_olho(s)
+	if medir and a != null:
+		if s.lado != atacante and not pend_expo.has(s.id):
+			var obs := 0
+			for f in soldados:
+				if f.vivo and f.lado == atacante and f.pos.distance_to(s.pos) < K.VISAO and ve(f, s): obs += 1
+			pend_expo[s.id] = {"t": t, "obs": obs}
+		elif s.lado == atacante and pend_expo.has(a.id):
+			stats.expo.append({"obs": pend_expo[a.id].obs, "atraso": t - pend_expo[a.id].t})
+			pend_expo.erase(a.id)
+	if a == null: stats.cegas[s.lado] += rajada
+	else: stats.mirados[s.lado] += rajada
+	if s.mirado: stats.vigia_tiros += 1
 	if a != null:
+		tiros_t[s.lado].append(t)
+		if tiros_t[s.lado].size() > 400: tiros_t[s.lado] = tiros_t[s.lado].slice(200)
 		s.exposto_ate = t + K.EXPOE_DEPOIS        # tiro mirado: expõe cabeça e ombros
 	else:
 		# tiro de supressão é "às cegas": a arma sobe por cima da cobertura mas o corpo não se expõe
@@ -505,17 +559,18 @@ func _aplica_dano(a, s, dano: float) -> void:
 		_mata(a, s)
 	elif a.vida < K.LIMITE_FERIDO and not tinha_ferido:
 		stats.feridos[a.lado] += 1
+		if medir and a.lado != atacante and (causa == "rpg" or causa == "granada"): stats.expl.feridos += 1
 		a.ferido = true
 		a.postura = 2
 		a.abrigo_t = -99.0
-		if a.lado == 0:
+		if a.lado == atacante:
 			memoria.baixa(a.pos, s.pos, true)
 			stats.baixas_pos.append({"t": t, "pos": a.pos, "morto": false})
 		ev({"t": "ferido", "pos": a.pos, "id": a.id})
 
 func _mata(a, s) -> void:
 	stats.mortes.append({"lado": a.lado, "t": t, "dist": a.pos.distance_to(s.pos), "movendo": a.movendo, "cob": cobertura_contra(a, s.pos) >= 0.0,
-		"papel": esquadroes[a.esq].papel, "fase": lider_azul.plano.get("fase", -1) if a.lado == 0 else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
+		"papel": esquadroes[a.esq].papel, "fase": lider_atac.plano.get("fase", -1) if a.lado == 0 else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
 		"atirador_exposto": t < s.exposto_ate, "causa": causa, "ferido": a.ferido})
 	a.vivo = false
 	a.vida = 0.0
@@ -523,11 +578,12 @@ func _mata(a, s) -> void:
 	a.movendo = false
 	s.baixas_causadas += 1
 	stats.baixas[a.lado] += 1
+	if medir and a.lado != atacante and (causa == "rpg" or causa == "granada"): stats.expl.mortos += 1
 	esquadroes[a.esq].perdas += 1
 	contatos[1 - a.lado].erase(a.id)
 	for e in esquadroes:
 		e.conhecidos.erase(a.id)
-	if a.lado == 0:
+	if a.lado == atacante:
 		memoria.baixa(a.pos, s.pos, false)
 		stats.baixas_pos.append({"t": t, "pos": a.pos, "morto": true})
 	ev({"t": "morte", "pos": a.pos, "id": a.id, "lado": a.lado})
@@ -553,11 +609,13 @@ func _revela(s) -> void:
 		var d = e.pos.distance_to(s.pos)
 		if d > K.AUDICAO: continue
 		var esq = esquadroes[e.esq]
-		var v = mapa.vista(e.pos, s.pos) if d < 90.0 else 2
-		if v != 2 and rng.randf() < 0.45 * (0.5 + e.reacao):
-			registra_contato(e, s, s.pos)
-		elif d < 85.0:
-			esq.ruidos.append({"pos": s.pos + Vector2(rng.randf_range(-10, 10), rng.randf_range(-10, 10)), "t": t})
+		# clarão e estampido: quem tem linha de visão 3D até o atirador (e não está de cabeça baixa) o localiza
+		if d < K.VISAO * 1.2 and ve(e, s):
+			if rng.randf() < 0.85 * (1.0 - 0.5 * d / K.AUDICAO) * (0.6 + 0.4 * e.reacao):
+				registra_contato(e, s, s.pos)
+				continue
+		if d < 150.0:
+			esq.ruidos.append({"pos": s.pos + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8)), "t": t})
 			if esq.ruidos.size() > 6: esq.ruidos.pop_front()
 
 # `e` avista `s` (relata ao esquadrão e ao líder)
@@ -604,6 +662,12 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 	else:
 		s.granadas -= 1
 		stats.granadas += 1
+	if medir and s.lado == atacante:
+		stats.expl["rpg" if rpg else "granada"] += 1
+		var dmin := 1e9
+		for e in soldados:
+			if e.vivo and e.lado != s.lado: dmin = minf(dmin, e.pos.distance_to(pos))
+		if dmin < 4.0: stats.expl.perto += 1
 	ev({"t": "explosivo", "de": o, "para": pos, "z": zpos, "rpg": rpg, "lado": s.lado, "oz": oz})
 	causa = "rpg" if rpg else "granada"
 	explosao(pos, zpos, s, rpg)

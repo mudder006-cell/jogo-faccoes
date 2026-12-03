@@ -6,6 +6,8 @@ const K = preload("res://sim/constantes.gd")
 const FASES := ["Aproximar", "Prender", "Flanquear", "Assaltar", "Consolidar", "Retirada"]
 
 var m
+var lado := 0              # lado que este líder comanda (0 azul, 1 vermelho)
+var base := Vector2.ZERO   # base do líder (onde ele fica; não luta)
 var plano := {}
 var diario: Array = []
 var astar_plan: AStarGrid2D
@@ -13,8 +15,10 @@ var prox := 0.0
 var seq := 0
 var t_ult_plano := -99.0
 
-func _init(mundo) -> void:
+func _init(mundo, lado_: int = 0, base_: Vector2 = Vector2(8.0, 354.0)) -> void:
 	m = mundo
+	lado = lado_
+	base = base_
 
 # ---------- utilidades ----------
 func _log(msg: String) -> void:
@@ -31,7 +35,7 @@ func _nome_q(q: int) -> String:
 func esquadroes_azuis() -> Array:
 	var r: Array = []
 	for e in m.esquadroes:
-		if e.lado == 0: r.append(e)
+		if e.lado == lado: r.append(e)
 	return r
 
 # Com superioridade numérica estimada (soldados abatidos são contados), até remanescentes continuam lutando.
@@ -45,8 +49,8 @@ func _eficaz(e) -> bool:
 
 func contatos_frescos(idade: float) -> Array:
 	var r: Array = []
-	for id in m.contatos[0]:
-		var c = m.contatos[0][id]
+	for id in m.contatos[lado]:
+		var c = m.contatos[lado][id]
 		if m.t - c.t <= idade and m.soldados[id].vivo:
 			r.append(c)
 	return r
@@ -139,7 +143,7 @@ func recebe_ordem(q: int) -> void:
 
 func _planeja_aproximacao() -> void:
 	var c: Vector2 = plano.centro
-	var base: Vector2 = m.BASE_AZUL
+	var base: Vector2 = base
 	var cam: Array = _caminho_plano(base, c)
 	# ponto de encontro: DIST_APROXIMA antes do fim do caminho
 	var acum := 0.0
@@ -256,12 +260,13 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 	plano.alvo = c
 	plano.alvo_nome = m.mapa.nome_lugar(c)
 	plano.t_posicao = -1.0
+	plano.pico = 0
 	plano.rota = []
 	plano.rota_valida = false
 	plano.motivo = motivo
 	plano.papeis = {}
 	t_ult_plano = m.t
-	var dir_base: Vector2 = (m.BASE_AZUL - c).normalized()
+	var dir_base: Vector2 = (base - c).normalized()
 	# com 3 esquadrões em condição, DOIS prendem (mais fogo de supressão) e o terceiro flanqueia; com 2, um prende e um flanqueia
 	var n_prender := 2 if rank.size() >= 3 else 1
 	for i in rank.size():
@@ -296,7 +301,7 @@ func _fracasso() -> void:
 		if e.vivos().is_empty(): continue
 		seq += 1
 		e.papel = "retirada"
-		e.ordem = {"tipo": "segurar", "id": seq, "centro": m.BASE_AZUL + Vector2(20, 0), "raio": 25.0, "texto": "retirada para a base"}
+		e.ordem = {"tipo": "segurar", "id": seq, "centro": base + Vector2(20, 0), "raio": 25.0, "texto": "retirada para a base"}
 	_log("Sem esquadrões em condição de lutar: o líder manda recuar para a base e desiste do quarteirão.")
 
 func _assalto_frontal(e) -> void:
@@ -321,7 +326,13 @@ func _fase_prender(fresco: Array) -> void:
 			if m.stats.t_posicao < 0.0: m.stats.t_posicao = m.t
 			_log("%s está em posição e começou a prender o inimigo." % prender.nome)
 		var tem_manobra = _esq_do_papel("manobrar") != null
-		if tem_manobra and m.t - plano.t_posicao >= K.PRENDER_ANTES_FLANCO:
+		# superioridade de fogo: o fogo inimigo que se ouve caiu (a prontidão e a supressão estão funcionando)
+		var rec: int = m.tiros_recentes(1 - lado, 20.0)
+		plano.pico = maxi(plano.get("pico", 0), rec)
+		var superior: bool = (m.t - plano.t_posicao >= K.SUPERIORIDADE_MIN_POSICAO) and (rec <= maxf(2.0, K.SUPERIORIDADE_FRACAO * plano.pico))
+		var estouro: bool = m.t - plano.t_posicao >= K.PRENDER_MAX
+		if tem_manobra and (superior or estouro):
+			_log("Superioridade de fogo (fogo inimigo ouvido caiu de %d para %d tiros em 20 s); mando flanquear." % [plano.pico, rec] if superior else "Tempo máximo prendendo; mando flanquear.")
 			_entra_flanquear()
 		elif not tem_manobra and m.t - plano.t_posicao > 40.0:
 			# um esquadrão só: se está inteiro, assalta de frente sob o próprio fogo; senão desiste
@@ -366,7 +377,7 @@ func _entra_flanquear() -> void:
 	for e in esquadroes_azuis():
 		if plano.papeis.get(e.id, "") == "reserva" and _eficaz(e):
 			seq += 1
-			e.ordem = {"tipo": "segurar", "id": seq, "centro": prender.centro() + (m.BASE_AZUL - C).normalized() * 12.0, "raio": 14.0, "texto": "em reserva, junto de quem prende"}
+			e.ordem = {"tipo": "segurar", "id": seq, "centro": prender.centro() + (base - C).normalized() * 12.0, "raio": 14.0, "texto": "em reserva, junto de quem prende"}
 	var lado := _lado_texto(f.ponto - C)
 	_log("Fase 3: %s flanqueia pelo lado %s (rota de %d m, %d%% dela fora das linhas de tiro conhecidas) enquanto %s segue prendendo." % [man.nome, lado, int(f.comprimento), int(100.0 * (1.0 - f.exposto)), prender.nome])
 
@@ -465,7 +476,7 @@ func _neutralizado(C: Vector2) -> bool:
 	var n := 0
 	var sup := 0
 	for e in m.soldados:
-		if e.vivo and e.lado == 1 and e.pos.distance_to(C) < 25.0:
+		if e.vivo and e.lado == 1 - lado and e.pos.distance_to(C) < 25.0:
 			n += 1
 			if e.sup >= K.SUPRIMIDO_NIVEL: sup += 1
 	return n == 0 or float(sup) / n >= K.SUPRIMIDO_FRACAO
@@ -493,7 +504,7 @@ func _entra_assaltar(flanco_ok: bool) -> void:
 	for e in esquadroes_azuis():
 		if plano.papeis.get(e.id, "") == "reserva" and _eficaz(e):
 			seq += 1
-			e.ordem = {"tipo": "mover", "id": seq, "via": _amostra(_caminho_plano(e.centro(), C + (m.BASE_AZUL - C).normalized() * 25.0), 10.0)}
+			e.ordem = {"tipo": "mover", "id": seq, "via": _amostra(_caminho_plano(e.centro(), C + (base - C).normalized() * 25.0), 10.0)}
 	_log("Fase 4: %s assalta %s pelo flanco, com %s mantendo o fogo. %s" % [man.nome, plano.alvo_nome, prender.nome if prender != null else "ninguém", "(prender + flanco coordenados)" if coord else "(sem coordenação completa)"])
 
 func _fase_assaltar(fresco: Array) -> void:

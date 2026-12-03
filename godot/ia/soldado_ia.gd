@@ -21,7 +21,7 @@ static func passo(m, s) -> void:
 		s.scan = 0.5 + 0.3 * (1.0 - s.reacao)
 		if s.sup <= K.SUP_AGACHADO_NAO_ATIRA or s.movendo:
 			# quem está abrigado precisa espiar por cima da cobertura: expõe a cabeça por um instante
-			if not s.movendo and m.cobertura_contra(s, s.tiro_de if m.t - s.tiro_de_t < 6.0 else s.pos + s.dir * 10.0) >= 0.0:
+			if not s.movendo and s.papel != "metralhador" and s.vigia == null and m.cobertura_contra(s, s.tiro_de if m.t - s.tiro_de_t < 6.0 else s.pos + s.dir * 10.0) >= 0.0:
 				s.peek_ate = m.t + K.PEEK_TEMPO
 			perceber(m, s)
 	var protegido := _protegido(m, s)
@@ -71,6 +71,9 @@ static func passo(m, s) -> void:
 	if (s.sup > 0.3 or abalado) and not protegido and not corajoso and not indo_abrigo and m.t - s.abrigo_t > 3.0:
 		s.abrigo_t = m.t
 		_procura_abrigo(m, s)
+	# prontidão (overwatch): vigia uma posição com a arma apontada, exposto; atira quando alguém aparece ali
+	if s.vigia != null and not s.movendo and s.sup <= K.SUP_AGACHADO_NAO_ATIRA and s.ordem.get("tipo", "") != "ir":
+		if _vigia(m, s, e): return
 	# anda
 	if s.ordem.get("tipo", "") == "ir":
 		_anda(m, s, dt)
@@ -213,6 +216,11 @@ static func _atira(m, s, e, abalado: bool) -> void:
 	# AT: foguete de RPG contra quem está em prédio/janela ou em grupo (o sargento aponta o alvo)
 	if s.foguetes > 0 and s.cd_rpg <= 0.0 and not s.movendo:
 		var pr = _alvo_rpg(m, s, e)
+		if m.medir and s.lado == m.atacante:
+			var mot := ""
+			if pr == null: mot = "RPG: sem alvo escolhido (nenhum contato recente em prédio/cobertura a 25-150 m)" if not _tem_contato_velho(m, e, s) else "RPG: só há contato velho (> 8 s)"
+			elif not _sem_amigo_perto(m, s, pr, K.RPG_RAIO + K.FOGO_AMIGO_MARGEM): mot = "RPG: trava de amigo"
+			if mot != "": m.stats.expl.motivos[mot] = m.stats.expl.motivos.get(mot, 0.0) + K.DT
 		if pr != null and _sem_amigo_perto(m, s, pr, K.RPG_RAIO + K.FOGO_AMIGO_MARGEM):
 			m.lanca_explosivo(s, pr, true)
 			s.cd_rpg = K.RPG_CD
@@ -233,6 +241,11 @@ static func _atira(m, s, e, abalado: bool) -> void:
 	# granadeiro: contra quem está em prédio ou em grupo
 	if s.granadas > 0 and s.cd_granada <= 0.0 and not s.movendo:
 		var pg = _alvo_granada(m, s, e)
+		if m.medir and s.lado == m.atacante:
+			var mot2 := ""
+			if pg == null: mot2 = "granada: sem alvo (contato fora de 15-85 m, sem linha ou nada em cobertura)" if not _tem_contato_velho(m, e, s) else "granada: só há contato velho (> 8 s)"
+			elif not _sem_amigo_perto(m, s, pg, K.GRANADA_RAIO + K.FOGO_AMIGO_MARGEM): mot2 = "granada: trava de amigo"
+			if mot2 != "": m.stats.expl.motivos[mot2] = m.stats.expl.motivos.get(mot2, 0.0) + K.DT
 		if pg != null and _sem_amigo_perto(m, s, pg, K.GRANADA_RAIO + K.FOGO_AMIGO_MARGEM):
 			m.lanca_explosivo(s, pg, false)
 			s.cd_granada = K.GRANADA_CD
@@ -284,7 +297,9 @@ static func _alvo_granada(m, s, e):
 	var ms := 0.0
 	for id in e.conhecidos:
 		var c = e.conhecidos[id]
-		if m.t - c.t > 8.0: continue
+		var cc0: Vector2i = m.mapa.cel(c.pos)
+		var parado: bool = m.mapa.edificio_em(c.pos) >= 0 or m.mapa.cover_em.has(cc0.y * m.mapa.n + cc0.x)
+		if m.t - c.t > (K.CONTATO_PARADO_IDADE if parado else 8.0): continue
 		var d: float = c.pos.distance_to(s.pos)
 		if d < 15.0 or d > K.GRANADA_ALC_MAX: continue
 		var em_predio: bool = m.mapa.edificio_em(c.pos) >= 0
@@ -330,3 +345,35 @@ static func _amigo_na_linha(m, s, alvo) -> bool:
 		if along < 1.0 or along > dist - 1.0: continue
 		if absf(w.x * dir.y - w.y * dir.x) < 1.0: return true
 	return false
+
+static func _tem_contato_velho(m, e, s) -> bool:
+	for id in e.conhecidos:
+		var k = e.conhecidos[id]
+		var idade: float = m.t - k.t
+		if idade > 8.0 and idade < 60.0 and k.pos.distance_to(s.pos) < K.RPG_ALC_MAX: return true
+	return false
+
+static func _vigia(m, s, e) -> bool:
+	s.exposto_ate = maxf(s.exposto_ate, m.t + 0.3)       # fica exposto (cabeça e ombros) de arma apontada
+	if s.recarga > 0.0 or s.municao <= 0: return false
+	var p: Vector2 = s.vigia
+	var alvo = null
+	for a in m.soldados:
+		if a.vivo and a.lado != s.lado and a.pos.distance_squared_to(p) < 16.0 and a.pos.distance_squared_to(s.pos) < K.VISAO * K.VISAO:
+			if m.ve(s, a):
+				alvo = a
+				break
+	if alvo == null:
+		s.vigia_alvo = -1
+		return false
+	if s.vigia_alvo != alvo.id:
+		s.vigia_alvo = alvo.id
+		s.vigia_fogo_t = m.t + K.VIGIA_REACAO_BASE + K.VIGIA_REACAO_VAR * (1.0 - s.reacao)
+	if m.t < s.vigia_fogo_t or s.cd > 0.0: return false
+	if _amigo_na_linha(m, s, alvo): return false
+	s.mirado = true
+	m.dispara(s, alvo, alvo.pos)
+	s.mirado = false
+	s.t_atirou = m.t
+	s.cd += K.ARMAS[s.arma].cd
+	return true

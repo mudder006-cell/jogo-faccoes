@@ -9,13 +9,17 @@ static func passo(m, e) -> void:
 	var vivos: Array = e.vivos()
 	if vivos.is_empty(): return
 	_limpa(m, e)
-	e.sem_condicao = e.forca() < (m.lider_azul.limiar() if e.lado == 0 else 2.5)
+	e.sem_condicao = e.forca() < 2.5
 	var n_sup := 0
 	for s in vivos:
 		if s.sup > 0.5: n_sup += 1
 	e.sob_fogo = float(n_sup) / vivos.size()
 	e.supressar = _ponto_supressao(m, e, vivos)
 	e.pontos_sup = _pontos_sup(m, e)
+	_designa_vigias(m, e, vivos)
+	if e.lado == m.atacante and e.ordem.get("tipo", "") == "prender":
+		m.stats.pontos_sup_ticks += 1
+		m.stats.pontos_sup_n += e.pontos_sup.size()
 	e.alvo_rpg = _escolhe_alvo_rpg(m, e)
 	var tipo: String = e.ordem.get("tipo", "segurar")
 	if tipo == "defender" and e.ordem.get("id", -1) != e.ordem_id:
@@ -104,7 +108,9 @@ static func _escolhe_alvo_rpg(m, e):
 	var ms := 0.0
 	for id in e.conhecidos:
 		var k = e.conhecidos[id]
-		if m.t - k.t > 8.0: continue
+		var ck: Vector2i = m.mapa.cel(k.pos)
+		var parado: bool = m.mapa.edificio_em(k.pos) >= 0 or m.mapa.cover_em.has(ck.y * m.mapa.n + ck.x)
+		if m.t - k.t > (K.CONTATO_PARADO_IDADE if parado else 8.0): continue
 		var d: float = k.pos.distance_to(c)
 		if d < K.RPG_ALC_MIN or d > K.RPG_ALC_MAX: continue
 		var sc := 0.0
@@ -126,7 +132,9 @@ static func _pontos_sup(m, e) -> Array:
 	var lista: Array = []
 	for id in e.conhecidos:
 		var k = e.conhecidos[id]
-		if m.t - k.t > 20.0: continue
+		var ck: Vector2i = m.mapa.cel(k.pos)
+		var parado: bool = m.mapa.edificio_em(k.pos) >= 0 or m.mapa.cover_em.has(ck.y * m.mapa.n + ck.x)
+		if m.t - k.t > (K.CONTATO_PARADO_IDADE if parado else 20.0): continue      # quem está em janela/cobertura não sai do lugar
 		var d: float = k.pos.distance_to(c)
 		if d > K.VISAO: continue
 		if alvo != null and k.pos.distance_to(alvo) > 45.0: continue
@@ -139,6 +147,35 @@ static func _pontos_sup(m, e) -> Array:
 			if p.distance_to(it[1]) < 3.0: novo = false
 		if novo: r.append(it[1])
 	return r
+
+# Prontidão: 2 atiradores (nunca a metralhadora) vigiam posições conhecidas; quem prende vigia janelas/muros do alvo,
+# quem defende vigia as posições inimigas conhecidas ou o setor aberto à frente. O resto fica em supressão às cegas.
+static func _designa_vigias(m, e, vivos: Array) -> void:
+	for s in vivos: s.vigia = null
+	var tipo: String = e.ordem.get("tipo", "")
+	var pts: Array = []
+	if tipo == "prender":
+		pts = e.pontos_sup.duplicate()
+	elif tipo == "defender" or tipo == "segurar":
+		for id in e.conhecidos:
+			var k = e.conhecidos[id]
+			if m.t - k.t < 6.0: pts.append(k.pos)
+		if pts.is_empty():
+			var inimigo_base: Vector2 = m.lider_atac.base if e.lado != m.lider_atac.lado else m.lider_def_base
+			var dir: Vector2 = (inimigo_base - e.centro()).normalized()
+			var cel: Vector2i = m.mapa.livre_perto(m.mapa.cel(e.centro() + dir * 35.0), 6)
+			pts.append(m.mapa.centro(cel))
+	else:
+		return
+	if pts.is_empty(): return
+	var cand: Array = []
+	for s in vivos:
+		if s.ferido or s.movendo or s.papel == "metralhador" or s.ordem.get("tipo", "") == "ir": continue
+		if s.cp < 0 and tipo != "segurar": continue          # só quem já está num posto
+		cand.append(s)
+	cand.sort_custom(func(a, b): return a.reacao > b.reacao)
+	for i in mini(K.VIGIAS_POR_ESQ, mini(cand.size(), pts.size())):
+		cand[i].vigia = pts[i]
 
 static func _alerta(m, e) -> bool:
 	if e.sob_fogo > 0.2: return true
@@ -163,7 +200,7 @@ static func _confere_recuo(m, e, vivos: Array) -> bool:
 	e.recuo_ate = m.t + K.RECUO_TEMPO
 	var c: Vector2 = e.centro()
 	var ame = _ameaca(m, e, c)
-	var fuga = Vector2(-1, 0.5).normalized() if e.lado == 1 else (m.BASE_AZUL - c).normalized()
+	var fuga: Vector2 = (m.lider_atac.base - c).normalized() if e.lado == m.lider_atac.lado else (m.lider_def_base - c).normalized()
 	if ame != null: fuga = (c - ame).normalized()
 	var base: Vector2 = c + fuga * 26.0
 	var tomadas := {}
@@ -381,7 +418,11 @@ static func _calcula_postos(m, e, vivos: Array, alvo: Vector2) -> void:
 	e.postos_alvo = alvo
 	var c: Vector2 = e.centro()
 	var lista: Array = []
-	for faixa in [[K.DIST_POSTO_MIN, K.DIST_POSTO_MAX], [12.0, 80.0]]:
+	var tem_mg := false
+	for s0 in vivos:
+		if s0.papel == "metralhador": tem_mg = true
+	var faixas: Array = [[K.DIST_PRENDER_MG_MIN, K.DIST_PRENDER_MG_MAX], [K.DIST_POSTO_MIN, K.DIST_POSTO_MAX], [12.0, 80.0]] if tem_mg else [[K.DIST_POSTO_MIN, 90.0], [12.0, 80.0]]
+	for faixa in faixas:
 		lista = []
 		for i in m.mapa.covers_perto(alvo, faixa[1], true):
 			var cp: Dictionary = m.mapa.covers[i]
@@ -392,7 +433,7 @@ static func _calcula_postos(m, e, vivos: Array, alvo: Vector2) -> void:
 			var andar: int = cp.get("andar", 0)
 			# o posto tem de enxergar o alvo (raio 3D, do olho no andar da janela até o peito do alvo)
 			if m.mapa.raio3(cp.pos, andar * m.mapa.PE + K.OLHO_DE_PE, alvo, 1.0) < 1.0: continue
-			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - 45.0) * 0.5 + m.rng.randf() * 3.0 - K.BONUS_ANDAR * andar - 3.0 * m.mapa.res_frac_cover(i)
+			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - (95.0 if tem_mg else 45.0)) * 0.5 + m.rng.randf() * 3.0 - K.BONUS_ANDAR * andar - 3.0 * m.mapa.res_frac_cover(i)
 			lista.append([sc, i])
 		if lista.size() >= vivos.size(): break
 	lista.sort_custom(func(a, b): return a[0] < b[0])
