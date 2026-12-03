@@ -324,7 +324,7 @@
   .dip-ac { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .dip-ac button { font-size: 12px; padding: 4px 9px; } button.perigo { border-color: #a5432c; color: #ffb39c; }
   #menu-jogo button { position: relative; } .badge { position: absolute; top: 2px; right: 8px; background: #e0603a; color: #fff; font-style: normal; font-size: 10px; font-weight: 700; border-radius: 8px; padding: 0 5px; }
   .placa-in.bat { border-style: dashed; } .rot.placa.bat .p-est .ico { color: var(--ouro); }
-  #ordens { overflow: visible; }
+  #ordens { overflow: visible; flex-wrap: wrap; justify-content: center; } #ordens > * { flex: none; }
   .orc-l { grid-template-columns: 1fr 62px 62px 96px; } .orc-l.falta .orc-q:not(.dep) { color: #ff8a6a; } .orc-l small { color: var(--suave); font-size: 10.5px; }
   .orc-min { display: flex; align-items: center; justify-content: center; gap: 4px; } .orc-min b { min-width: 34px; text-align: center; color: var(--ouro); } .orc-min b.zero { color: var(--suave); font-weight: 400; }
   .bat-item .prio { display: flex; flex-direction: column; align-items: center; gap: 0; } .bat-item .prio b { font-size: 11px; color: var(--ouro); } .bat-item .prio button { padding: 0 2px; } .bat-item .prio .ico { font-size: 14px; }

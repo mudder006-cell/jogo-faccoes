@@ -43,7 +43,7 @@ function tickNevoa(agora) {
     if (nevoa.mudouGrade) camadaNevoa.desenha();
     if (nevoa.mudouZonas) camada.sujo = true;
   }
-  if (nevoaOn(nevoa) && contexto) {
+  if (nevoaOn(nevoa) && contexto && !ptrApertado) {
     if (contexto.tipo === "soldado" && contexto.alvo.faccao !== f && !nevoaSoldadoVisivel(nevoa, contexto.alvo, f)) fechaContexto();
     else if (contexto.tipo === "predio" && mud.includes(contexto.alvo)) desenhaContexto();
   }

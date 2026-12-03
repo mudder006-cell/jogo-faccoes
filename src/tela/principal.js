@@ -50,7 +50,12 @@ function ligaEntrada(canvas) {
     modo = null;
   };
   canvas.addEventListener("pointerup", solta); canvas.addEventListener("pointercancel", solta);
-  canvas.addEventListener("wheel", ev => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.12 : .89); }, { passive: false });
+  canvas.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    // 19.6: rolar para o lado (touchpad) move a câmera; rolar para cima e para baixo, e Ctrl+roda (pinça), dão zoom
+    if (!ev.ctrlKey && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) moveCam(ev.deltaX * cam.dist / 1500, 0);
+    else zoom(ev.deltaY > 0 ? 1.12 : .89);
+  }, { passive: false });
   window.addEventListener("keydown", ev => {
     if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
     teclas.add(ev.key.toLowerCase());

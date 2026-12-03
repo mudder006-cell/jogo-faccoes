@@ -331,7 +331,7 @@
   .dip-ac { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .dip-ac button { font-size: 12px; padding: 4px 9px; } button.perigo { border-color: #a5432c; color: #ffb39c; }
   #menu-jogo button { position: relative; } .badge { position: absolute; top: 2px; right: 8px; background: #e0603a; color: #fff; font-style: normal; font-size: 10px; font-weight: 700; border-radius: 8px; padding: 0 5px; }
   .placa-in.bat { border-style: dashed; } .rot.placa.bat .p-est .ico { color: var(--ouro); }
-  #ordens { overflow: visible; }
+  #ordens { overflow: visible; flex-wrap: wrap; justify-content: center; } #ordens > * { flex: none; }
   .orc-l { grid-template-columns: 1fr 62px 62px 96px; } .orc-l.falta .orc-q:not(.dep) { color: #ff8a6a; } .orc-l small { color: var(--suave); font-size: 10.5px; }
   .orc-min { display: flex; align-items: center; justify-content: center; gap: 4px; } .orc-min b { min-width: 34px; text-align: center; color: var(--ouro); } .orc-min b.zero { color: var(--suave); font-weight: 400; }
   .bat-item .prio { display: flex; flex-direction: column; align-items: center; gap: 0; } .bat-item .prio b { font-size: 11px; color: var(--ouro); } .bat-item .prio button { padding: 0 2px; } .bat-item .prio .ico { font-size: 14px; }
@@ -7893,7 +7893,7 @@ function tickNevoa(agora) {
     if (nevoa.mudouGrade) camadaNevoa.desenha();
     if (nevoa.mudouZonas) camada.sujo = true;
   }
-  if (nevoaOn(nevoa) && contexto) {
+  if (nevoaOn(nevoa) && contexto && !ptrApertado) {
     if (contexto.tipo === "soldado" && contexto.alvo.faccao !== f && !nevoaSoldadoVisivel(nevoa, contexto.alvo, f)) fechaContexto();
     else if (contexto.tipo === "predio" && mud.includes(contexto.alvo)) desenhaContexto();
   }
@@ -8325,7 +8325,39 @@ function projetaNaTela(x, y, z) { vTmp.set(x, y, z).project(camera); return [(vT
 let selecao = [], modoOrdem = "ataque", contexto = null, janela = null, zonaDestacada = null;
 const eu = () => partida && partida.faccoes.find(f => f.jogador);
 
-function limpa(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+/* Painéis que se refazem sozinhos (19.6): ao limpar, guarda scrollTop e scrollLeft do painel e de tudo que rola dentro dele
+   e devolve no fim da montagem (microtarefa), para a rolagem não voltar ao topo a cada atualização. */
+const PAINEIS_ROLAVEIS = new Set(["esquadroes", "contexto", "modal", "ordens", "avisos-lista"]);
+function rolagensDe(el) {
+  const l = [], cont = new Map();
+  for (const e of [el, ...el.querySelectorAll("*")]) {
+    const k = e === el ? "" : e.tagName + "." + e.className, i = cont.get(k) || 0; cont.set(k, i + 1);
+    if (e.scrollTop || e.scrollLeft) l.push({ k, i, top: e.scrollTop, left: e.scrollLeft });
+  }
+  return l;
+}
+function restauraRolagem(el) {
+  const l = el._rolPend; el._rolPend = null; if (!l) return;
+  const cont = new Map(), por = new Map(l.map(r => [r.k + "#" + r.i, r]));
+  for (const e of [el, ...el.querySelectorAll("*")]) {
+    const k = e === el ? "" : e.tagName + "." + e.className, i = cont.get(k) || 0; cont.set(k, i + 1);
+    const r = por.get(k + "#" + i); if (r) { e.scrollTop = r.top; e.scrollLeft = r.left; }
+  }
+}
+function limpa(el) {
+  if (el.id && PAINEIS_ROLAVEIS.has(el.id) && el.firstChild) { const r = rolagensDe(el); if (r.length) { el._rolPend = r; queueMicrotask(() => restauraRolagem(el)); } }
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+/* Não redesenha painel enquanto o botão do mouse está apertado na interface: o clique (apertar e soltar) não se perde.
+   Soltou: refaz o que ficou para depois. */
+let ptrApertado = false, redesenhoPendente = false;
+const adiaRedesenho = () => ptrApertado ? (redesenhoPendente = true) : false;
+document.addEventListener("pointerdown", ev => { ptrApertado = !!ev.target.closest && !ev.target.closest("#cena"); }, true);
+for (const tipo of ["pointerup", "pointercancel"]) window.addEventListener(tipo, () => {
+  if (!ptrApertado) return; ptrApertado = false;
+  if (redesenhoPendente) { redesenhoPendente = false; janelaSuja = true; setTimeout(() => atualizaEmBreve(), 0); }
+}, true);
+window.addEventListener("blur", () => { ptrApertado = false; });
 function cria(tag, classe, texto) { const e = document.createElement(tag); if (classe) e.className = classe; if (texto != null) e.textContent = texto; return e; }
 function botao(icone, texto, classe, acao, titulo) {
   const b = cria("button", classe || null); b.type = "button";
@@ -8461,6 +8493,7 @@ function estadoDoBatalhao(b) {
   return [os.length > 1 ? "format_list_bulleted" : ORDENS_BATALHAO[os[0].tipo].icone, textoOrdem(b), sqs.some(q => q.estado === "andando") ? "anda" : "calmo"];
 }
 function mostraEsquadroes() {
+  if (adiaRedesenho()) return;
   const p = $("esquadroes"), f = eu();
   if (!f) { p.classList.add("oculto"); assinaturaEsq = ""; return; }
   const bats = batalhoesDe(partida, f);
@@ -8531,6 +8564,7 @@ function resolveClique(zn) {
   ordenaBatalhao(partida, e.b, e.tipo, zn); atualizaSelecao(); return true;
 }
 function mostraOrdens() {
+  if (adiaRedesenho()) return;
   const p = $("ordens"); limpa(p);
   const b = selBat;
   if (!b || estado !== "jogo") { p.classList.add("oculto"); return; }
@@ -8614,6 +8648,7 @@ function cabecalho(p, icone, titulo, sub, cor) {
 }
 function abreContexto(tipo, alvo) { contexto = { tipo, alvo }; desenhaContexto(); }
 function desenhaContexto() {
+  if (adiaRedesenho()) return;
   const p = $("contexto"); if (!contexto) { p.classList.add("oculto"); return; }
   const rolagem = p.scrollTop;
   limpa(p); p.classList.remove("oculto");
@@ -8819,6 +8854,7 @@ function abreJanela(nome) {
   document.querySelectorAll("[data-janela]").forEach(b => b.classList.toggle("ativo", b.dataset.janela === janela));
 }
 function desenhaJanela() {
+  if (adiaRedesenho()) { janelaSuja = true; return; }
   const p = $("modal");
   if (!janela) { p.classList.add("oculto"); limpa(p); return; }
   const corpoAntes = p.querySelector(".j-corpo"), rolagem = corpoAntes ? corpoAntes.scrollTop : 0;
@@ -9498,7 +9534,12 @@ function ligaEntrada(canvas) {
     modo = null;
   };
   canvas.addEventListener("pointerup", solta); canvas.addEventListener("pointercancel", solta);
-  canvas.addEventListener("wheel", ev => { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.12 : .89); }, { passive: false });
+  canvas.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    // 19.6: rolar para o lado (touchpad) move a câmera; rolar para cima e para baixo, e Ctrl+roda (pinça), dão zoom
+    if (!ev.ctrlKey && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) moveCam(ev.deltaX * cam.dist / 1500, 0);
+    else zoom(ev.deltaY > 0 ? 1.12 : .89);
+  }, { passive: false });
   window.addEventListener("keydown", ev => {
     if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
     teclas.add(ev.key.toLowerCase());

@@ -11,7 +11,39 @@
 let selecao = [], modoOrdem = "ataque", contexto = null, janela = null, zonaDestacada = null;
 const eu = () => partida && partida.faccoes.find(f => f.jogador);
 
-function limpa(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+/* Painéis que se refazem sozinhos (19.6): ao limpar, guarda scrollTop e scrollLeft do painel e de tudo que rola dentro dele
+   e devolve no fim da montagem (microtarefa), para a rolagem não voltar ao topo a cada atualização. */
+const PAINEIS_ROLAVEIS = new Set(["esquadroes", "contexto", "modal", "ordens", "avisos-lista"]);
+function rolagensDe(el) {
+  const l = [], cont = new Map();
+  for (const e of [el, ...el.querySelectorAll("*")]) {
+    const k = e === el ? "" : e.tagName + "." + e.className, i = cont.get(k) || 0; cont.set(k, i + 1);
+    if (e.scrollTop || e.scrollLeft) l.push({ k, i, top: e.scrollTop, left: e.scrollLeft });
+  }
+  return l;
+}
+function restauraRolagem(el) {
+  const l = el._rolPend; el._rolPend = null; if (!l) return;
+  const cont = new Map(), por = new Map(l.map(r => [r.k + "#" + r.i, r]));
+  for (const e of [el, ...el.querySelectorAll("*")]) {
+    const k = e === el ? "" : e.tagName + "." + e.className, i = cont.get(k) || 0; cont.set(k, i + 1);
+    const r = por.get(k + "#" + i); if (r) { e.scrollTop = r.top; e.scrollLeft = r.left; }
+  }
+}
+function limpa(el) {
+  if (el.id && PAINEIS_ROLAVEIS.has(el.id) && el.firstChild) { const r = rolagensDe(el); if (r.length) { el._rolPend = r; queueMicrotask(() => restauraRolagem(el)); } }
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+/* Não redesenha painel enquanto o botão do mouse está apertado na interface: o clique (apertar e soltar) não se perde.
+   Soltou: refaz o que ficou para depois. */
+let ptrApertado = false, redesenhoPendente = false;
+const adiaRedesenho = () => ptrApertado ? (redesenhoPendente = true) : false;
+document.addEventListener("pointerdown", ev => { ptrApertado = !!ev.target.closest && !ev.target.closest("#cena"); }, true);
+for (const tipo of ["pointerup", "pointercancel"]) window.addEventListener(tipo, () => {
+  if (!ptrApertado) return; ptrApertado = false;
+  if (redesenhoPendente) { redesenhoPendente = false; janelaSuja = true; setTimeout(() => atualizaEmBreve(), 0); }
+}, true);
+window.addEventListener("blur", () => { ptrApertado = false; });
 function cria(tag, classe, texto) { const e = document.createElement(tag); if (classe) e.className = classe; if (texto != null) e.textContent = texto; return e; }
 function botao(icone, texto, classe, acao, titulo) {
   const b = cria("button", classe || null); b.type = "button";
@@ -147,6 +179,7 @@ function estadoDoBatalhao(b) {
   return [os.length > 1 ? "format_list_bulleted" : ORDENS_BATALHAO[os[0].tipo].icone, textoOrdem(b), sqs.some(q => q.estado === "andando") ? "anda" : "calmo"];
 }
 function mostraEsquadroes() {
+  if (adiaRedesenho()) return;
   const p = $("esquadroes"), f = eu();
   if (!f) { p.classList.add("oculto"); assinaturaEsq = ""; return; }
   const bats = batalhoesDe(partida, f);
@@ -217,6 +250,7 @@ function resolveClique(zn) {
   ordenaBatalhao(partida, e.b, e.tipo, zn); atualizaSelecao(); return true;
 }
 function mostraOrdens() {
+  if (adiaRedesenho()) return;
   const p = $("ordens"); limpa(p);
   const b = selBat;
   if (!b || estado !== "jogo") { p.classList.add("oculto"); return; }
@@ -300,6 +334,7 @@ function cabecalho(p, icone, titulo, sub, cor) {
 }
 function abreContexto(tipo, alvo) { contexto = { tipo, alvo }; desenhaContexto(); }
 function desenhaContexto() {
+  if (adiaRedesenho()) return;
   const p = $("contexto"); if (!contexto) { p.classList.add("oculto"); return; }
   const rolagem = p.scrollTop;
   limpa(p); p.classList.remove("oculto");

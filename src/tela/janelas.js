@@ -11,6 +11,7 @@ function abreJanela(nome) {
   document.querySelectorAll("[data-janela]").forEach(b => b.classList.toggle("ativo", b.dataset.janela === janela));
 }
 function desenhaJanela() {
+  if (adiaRedesenho()) { janelaSuja = true; return; }
   const p = $("modal");
   if (!janela) { p.classList.add("oculto"); limpa(p); return; }
   const corpoAntes = p.querySelector(".j-corpo"), rolagem = corpoAntes ? corpoAntes.scrollTop : 0;
