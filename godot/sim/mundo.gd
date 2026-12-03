@@ -108,7 +108,7 @@ func _monta() -> void:
 			i += 1
 	# vermelho: 2 esquadrões espalhados e 1 de reserva
 	var zonas := [35, 27, 36]
-	var nomes := ["Def. 1", "Def. 2", "Reserva"]
+	var nomes := ["Def. 1", "Def. 2", "Def. R"]
 	for k in 3:
 		var e := _cria_esquadrao(1, nomes[k], mapa.centro_quarteirao(zonas[k]))
 		e.papel = "defender" if k < 2 else "reserva"
@@ -331,6 +331,7 @@ func _aplica_dano(a, s, dano: float) -> void:
 	elif a.vida < K.LIMITE_FERIDO and not tinha_ferido:
 		a.ferido = true
 		a.postura = 2
+		a.abrigo_t = -99.0
 		if a.lado == 0:
 			memoria.baixa(a.pos, s.pos, true)
 			stats.baixas_pos.append({"t": t, "pos": a.pos, "morto": false})

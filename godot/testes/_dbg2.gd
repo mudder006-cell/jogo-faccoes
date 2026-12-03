@@ -1,11 +1,11 @@
 extends SceneTree
 func _init():
 	var Mundo = preload("res://sim/mundo.gd")
-	var m = Mundo.new(100, 1000)
+	var a = OS.get_cmdline_user_args(); var m = Mundo.new(int(a[0]), int(a[1]))
 	m.ordem_do_jogador(Mundo.OBJ_PADRAO)
 	var n = 0
 	var vistos = {}
-	while m.fim == "" and n < 480:
+	while m.fim == "" and n < 1000:
 		m.passo(); n += 1
 		for s in m.soldados:
 			if not s.vivo and s.lado == 0 and not vistos.has(s.id):

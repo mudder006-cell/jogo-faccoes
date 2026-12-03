@@ -40,8 +40,11 @@ static func passo(m, s) -> void:
 	# iniciativa: sob fogo ou abalado, procura abrigo
 	var abalado: bool = s.moral < K.MORAL_ABALADO
 	var assalto: bool = s.ordem.get("assalto", false)
+	if s.ferido and not protegido and m.t - s.abrigo_t > 3.0 and s.sup > 0.0:
+		s.abrigo_t = m.t
+		_procura_abrigo(m, s)
 	var corajoso: bool = s.coragem > 0.75 or (assalto and s.sup < 0.8 and s.coragem > 0.45)
-	if (s.sup > 0.5 or abalado) and not protegido and not corajoso and m.t - s.abrigo_t > 3.0:
+	if (s.sup > 0.3 or abalado) and not protegido and not corajoso and m.t - s.abrigo_t > 3.0:
 		s.abrigo_t = m.t
 		_procura_abrigo(m, s)
 	# anda

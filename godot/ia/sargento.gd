@@ -172,7 +172,7 @@ static func _lances(m, e, vivos: Array, metas: Dictionary) -> void:
 				if cb.cp >= 0 and cb.pos.distance_to(s.pos) < 9.0:
 					SIA.ir_para(m, s, cb.pos, true, cb.cp)
 			continue
-		if s.sup > 0.6 and s.coragem < 0.8: continue
+		if s.ferido or (s.sup > 0.6 and s.coragem < 0.8): continue
 		if s.moral < K.MORAL_ABALADO: continue
 		var final: Vector2 = metas[s.id] if metas.has(s.id) else tgt + _jitter(s)
 		var d = s.pos.distance_to(final)
@@ -200,6 +200,7 @@ static func _marcha(m, e, vivos: Array, metas: Dictionary) -> void:
 	if metas.is_empty():
 		tgt = e.via[mini(e.via_i + 4, e.via.size() - 1)]
 	for s in vivos:
+		if s.ferido: continue
 		var final: Vector2 = metas[s.id] if metas.has(s.id) else tgt + _jitter(s)
 		if s.pos.distance_to(final) < 2.5: continue
 		var o: Dictionary = s.ordem
@@ -352,6 +353,7 @@ static func _assaltar(m, e, vivos: Array) -> void:
 		else:
 			meta = alvo + Vector2((i % 3 - 1) * 4.0, (i / 3 - 0.5) * 4.0)
 		i += 1
+		if s.ferido: continue
 		if s.sup > 0.7 and s.coragem < 0.6: continue
 		if s.moral < K.MORAL_ABALADO: continue
 		var o: Dictionary = s.ordem
@@ -368,7 +370,7 @@ static func _segurar(m, e, vivos: Array) -> void:
 	var ameaca = _ameaca(m, e, centro)
 	e.tomadas = {}
 	for s in vivos:
-		if s.pos.distance_to(centro) < raio: continue
+		if s.ferido or s.pos.distance_to(centro) < raio: continue
 		if s.ordem.get("tipo", "") == "ir": continue
 		var cb = _cobertura_perto(m, e, centro + _jitter(s) * 2.0, ameaca)
 		SIA.ir_para(m, s, cb.pos, false, cb.cp)
@@ -377,7 +379,7 @@ static func _segurar(m, e, vivos: Array) -> void:
 static func _defender(m, e, vivos: Array) -> void:
 	for s in vivos:
 		var i: int = e.postos_base.get(s.id, -1)
-		if i < 0: continue
+		if i < 0 or s.ferido: continue
 		var p: Vector2 = m.mapa.covers[i].pos
 		if s.pos.distance_to(p) > 3.0 and s.ordem.get("tipo", "") != "ir" and s.sup < 0.5:
 			SIA.ir_para(m, s, p, false, i)
