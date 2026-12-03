@@ -133,6 +133,8 @@ func _chao() -> void:
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(n * K.CELULA, n * K.CELULA)
+	pm.subdivide_width = 49
+	pm.subdivide_depth = 49
 	mi.mesh = pm
 	mi.position = Vector3(n * K.CELULA * 0.5, 0, n * K.CELULA * 0.5)
 	var mat := StandardMaterial3D.new()

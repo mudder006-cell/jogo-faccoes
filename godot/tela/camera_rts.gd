@@ -4,8 +4,10 @@ var cam: Camera3D
 var foco := Vector3(120, 0, 300)
 var yaw := 0.0
 var dist := 150.0
+var mapa = null
+var telhados_visiveis := false
 var seguindo = null           # nó do soldado visual
-const DIST_MIN := 3.0
+const DIST_MIN := 4.5
 const DIST_MAX := 330.0
 var arrastando := false
 var _alvo_dist := 150.0
@@ -22,15 +24,34 @@ func _ready() -> void:
 func pitch() -> float:
 	# de cima (-65 graus) a quase horizontal (-6 graus) conforme desce
 	var t := clampf((log(dist) - log(DIST_MIN)) / (log(DIST_MAX) - log(DIST_MIN)), 0.0, 1.0)
-	return lerpf(-6.0, -68.0, pow(t, 0.7))
+	return lerpf(-30.0, -68.0, pow(t, 0.7))
 
 func _aplica() -> void:
 	var p := deg_to_rad(pitch())
-	var off := Vector3(0, -sin(p) * dist, cos(p) * dist).rotated(Vector3.UP, yaw)
 	var f := foco
-	if dist < 30.0: f.y = 1.2
-	cam.global_position = f + off
+	if dist < 30.0: f.y = 1.3
+	var d := dist
+	var pos := Vector3.ZERO
+	# afasta até a câmera ficar acima do chão (>= 2,5 m) e fora de paredes
+	for i in 16:
+		var pi_ := deg_to_rad(pitch() - 4.0 * i)
+		var off := Vector3(0, -sin(pi_) * d, cos(pi_) * d).rotated(Vector3.UP, yaw)
+		pos = f + off
+		pos.y = maxf(pos.y, 3.5)
+		if _livre(pos) and _sem_obstaculo(f, pos): break
+		d *= 1.12
+	cam.global_position = pos
 	cam.look_at(f, Vector3.UP)
+
+func _livre(pos: Vector3) -> bool:
+	if mapa == null: return true
+	var c: Vector2i = mapa.cel(Vector2(pos.x, pos.z))
+	var h: float = mapa.altura_cel[c.y * mapa.n + c.x]
+	var teto := h
+	if telhados_visiveis and mapa.predio[c.y * mapa.n + c.x] >= 0: teto = h + 3.0
+	if pos.y > teto + 0.6: return true
+	# dentro de um prédio ou de obstáculo: não vale; fora deles, vale
+	return mapa.predio[c.y * mapa.n + c.x] < 0 and mapa.tipo[c.y * mapa.n + c.x] in [0, 1]
 
 func _process(delta: float) -> void:
 	dist = lerpf(dist, _alvo_dist, clampf(delta * 10.0, 0.0, 1.0))
@@ -74,3 +95,15 @@ func vai_para(p: Vector3, d: float = -1.0) -> void:
 func seta_dist(d: float) -> void:
 	_alvo_dist = d
 	dist = d
+
+# nenhuma parede/obstáculo alto entre o foco e a câmera
+func _sem_obstaculo(f: Vector3, pos: Vector3) -> bool:
+	if mapa == null: return true
+	var passos := int(f.distance_to(pos) / 0.8) + 1
+	for k in range(1, passos):
+		var q := f.lerp(pos, float(k) / passos)
+		var c: Vector2i = mapa.cel(Vector2(q.x, q.z))
+		var h: float = mapa.altura_cel[c.y * mapa.n + c.x]
+		if telhados_visiveis and mapa.predio[c.y * mapa.n + c.x] >= 0: h += 3.0
+		if q.y < h - 0.1: return false
+	return true

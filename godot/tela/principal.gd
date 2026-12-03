@@ -68,6 +68,7 @@ func nova_partida(novo_mapa: bool) -> void:
 		rodada = 1
 		m = Mundo.new(semente_mapa, semente_combate, memoria)
 		visual_mundo.construir(m.mapa)
+		camera.mapa = m.mapa
 	else:
 		memoria.fim_de_rodada()
 		rodada += 1
@@ -101,7 +102,9 @@ func _acao(a: String) -> void:
 		"mapa":
 			semente_mapa += 1
 			nova_partida(true)
-		"telhado": visual_mundo.telhados.visible = not visual_mundo.telhados.visible
+		"telhado":
+			visual_mundo.telhados.visible = not visual_mundo.telhados.visible
+			camera.telhados_visiveis = visual_mundo.telhados.visible
 		"nevoa": nevoa = not nevoa
 		"ajuda": hud.painel_ajuda.visible = not hud.painel_ajuda.visible
 
@@ -121,7 +124,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_F:
 				if selecionado != null:
 					camera.seguindo = visuais[selecionado.id]
-					camera.seta_dist(8.0)
+					camera.seta_dist(9.0)
 			KEY_ESCAPE: selecionado = null
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		var p = _chao_sob_mouse()

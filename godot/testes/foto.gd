@@ -47,14 +47,16 @@ func _init() -> void:
 	var alvo = null
 	var melhor := -1.0
 	for s in cena.m.soldados:
-		if s.vivo and s.lado == 0 and s.sup + (1.0 if s.t_sob_fogo > 0 else 0.0) > melhor and cena.m.t - s.t_atirou < 2.0:
+		var c = cena.m.mapa.cel(s.pos)
+		var com_cob = cena.m.mapa.cover_em.has(c.y * cena.m.mapa.n + c.x) and cena.m.mapa.edificio_em(s.pos) < 0
+		if s.vivo and s.lado == 0 and com_cob and s.sup + (1.0 if s.t_sob_fogo > 0 else 0.0) > melhor and cena.m.t - s.t_atirou < 3.0:
 			melhor = s.sup + 1.0; alvo = s
 	if alvo == null:
 		for s in cena.m.soldados:
 			if s.vivo and s.lado == 0: alvo = s; break
 	cena.selecionado = alvo
 	cena.camera.seguindo = cena.visuais[alvo.id]
-	cena.camera.vai_para(Vector3(alvo.pos.x, 0, alvo.pos.y), 11.0)
+	cena.camera.vai_para(Vector3(alvo.pos.x, 0, alvo.pos.y), 9.0)
 	cena.camera.yaw = atan2(alvo.dir.x, alvo.dir.y) + PI
 	cena._process(0.016)
 	await salva(pasta + "/captura2-combate-de-perto.png")
@@ -68,3 +70,4 @@ func _init() -> void:
 	print("t=", cena.m.t, " fase ", cena.m.lider_azul.plano.fase)
 	print(cena.m.lider_azul.diario)
 	quit()
+
