@@ -46,3 +46,5 @@ var abrigo_t := -99.0
 var andar := 0
 var exposto_ate := -99.0
 var sobe_t := -1.0
+var foguetes := 0
+var cd_rpg := 0.0

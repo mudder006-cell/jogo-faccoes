@@ -8,6 +8,7 @@ static func passo(m, s) -> void:
 	s.sup = maxf(0.0, s.sup - K.SUP_DECAI * dt)
 	s.cd -= dt
 	s.cd_granada -= dt
+	s.cd_rpg -= dt
 	if s.recarga > 0.0:
 		s.recarga -= dt
 		if s.recarga <= 0.0 and s.pentes > 0:
@@ -184,11 +185,20 @@ static func _atira(m, s, e, abalado: bool) -> void:
 		if s.pentes > 0: s.recarga = arma.recarga
 		return
 	var alvo = _escolhe_alvo(m, s)
+	# AT: foguete de RPG contra quem está em prédio/janela ou em grupo (o sargento aponta o alvo)
+	if s.foguetes > 0 and s.cd_rpg <= 0.0 and not s.movendo:
+		var pr = _alvo_rpg(m, s, e)
+		if pr != null and _sem_amigo_perto(m, s, pr, K.RPG_RAIO + K.FOGO_AMIGO_MARGEM):
+			m.lanca_explosivo(s, pr, true)
+			s.cd_rpg = K.RPG_CD
+			s.cd = 1.5
+			s.t_atirou = m.t
+			return
 	# granadeiro: contra quem está em prédio ou em grupo
 	if s.granadas > 0 and s.cd_granada <= 0.0 and not s.movendo:
 		var pg = _alvo_granada(m, s, e)
-		if pg != null:
-			m.granada(s, pg + Vector2(m.rng.randf_range(-2.5, 2.5), m.rng.randf_range(-2.5, 2.5)))
+		if pg != null and _sem_amigo_perto(m, s, pg, K.GRANADA_RAIO + K.FOGO_AMIGO_MARGEM):
+			m.lanca_explosivo(s, pg, false)
 			s.cd_granada = K.GRANADA_CD
 			s.cd = 1.2
 			s.t_atirou = m.t
@@ -247,3 +257,16 @@ static func _alvo_granada(m, s, e):
 		if m.mapa.vista(s.pos, c.pos) == 2 and not em_predio: continue
 		if sc > ms: ms = sc; melhor = c.pos
 	return melhor
+
+static func _sem_amigo_perto(m, s, p: Vector2, raio: float) -> bool:
+	for f in m.soldados:
+		if f.vivo and f.lado == s.lado and f != s and f.pos.distance_to(p) < raio: return false
+	return true
+
+static func _alvo_rpg(m, s, e):
+	# o sargento aponta quem está em janela/prédio (e.alvo_rpg); senão, grupo de 2+ conhecidos
+	var a = e.alvo_rpg
+	if a != null:
+		var d: float = a.distance_to(s.pos)
+		if d >= K.RPG_ALC_MIN and d <= K.RPG_ALC_MAX: return a
+	return null

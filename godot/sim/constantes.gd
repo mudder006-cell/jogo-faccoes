@@ -37,6 +37,7 @@ const ARMAS := {
 	"metralhadora": {"dano": 26.0, "dano_var": 10.0, "cd": 0.5, "rajada": 3, "pente": 100, "recarga": 6.0, "pentes": 2, "prec": 0.45, "disp": 1.6},
 }
 const GRANADAS := 4
+const FOGUETES := 3
 const GRANADA_CD := 12.0
 const GRANADA_RAIO := 5.0
 const GRANADA_DANO := 48.0
@@ -120,3 +121,15 @@ const RAIO_BURACO_GRANADA := 2.2
 # --- altura (passo 3) ---
 const TEMPO_ANDAR := 2.5       # s para subir um andar até a janela do posto
 const BONUS_ANDAR := 5.0       # pontos de preferência por andar ao escolher posto de tiro
+
+# --- explosivos (passo 4; referência: design.md "Explosões") ---
+const RPG_DANO := 110.0        # dano no centro
+const RPG_RAIO := 4.0          # raio de dano (m)
+const RPG_CD := 14.0
+const RPG_ALC_MIN := 25.0
+const RPG_ALC_MAX := 150.0     # (HTML: 200 m)
+const RPG_DISP := 0.012        # erro angular do foguete (rad)
+const GRANADA_DISP := 0.03
+const RAIO_MESMO_PREDIO := 1.3 # quem está no prédio do impacto sente a explosão num raio maior
+const PROTEGIDO_EXPLOSAO := 0.25   # dano que sobra com parede entre o soldado e a explosão
+const FOGO_AMIGO_MARGEM := 2.0

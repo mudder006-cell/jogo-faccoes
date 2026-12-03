@@ -15,6 +15,7 @@ static func passo(m, e) -> void:
 		if s.sup > 0.5: n_sup += 1
 	e.sob_fogo = float(n_sup) / vivos.size()
 	e.supressar = _ponto_supressao(m, e, vivos)
+	e.alvo_rpg = _escolhe_alvo_rpg(m, e)
 	var tipo: String = e.ordem.get("tipo", "segurar")
 	if tipo == "defender" and e.ordem.get("id", -1) != e.ordem_id:
 		e.ordem_id = e.ordem.get("id", -1)
@@ -90,6 +91,28 @@ static func _troca_cobertura(m, e, vivos: Array) -> void:
 			if e.postos_base.has(s.id): e.postos_base[s.id] = melhor
 			SIA.ir_para(m, s, m.mapa.covers[melhor].pos, true, melhor)
 			m.ev({"t": "texto", "msg": "%s troca de cobertura: a dele está acabando." % s.nome})
+
+# alvo para o RPG: inimigo conhecido dentro de prédio (janela) ou grupo de 2+ juntos, a distância de RPG
+static func _escolhe_alvo_rpg(m, e):
+	var tem_at := false
+	for s in e.soldados:
+		if s.vivo and s.foguetes > 0: tem_at = true
+	if not tem_at: return null
+	var c: Vector2 = e.centro()
+	var melhor = null
+	var ms := 0.0
+	for id in e.conhecidos:
+		var k = e.conhecidos[id]
+		if m.t - k.t > 8.0: continue
+		var d: float = k.pos.distance_to(c)
+		if d < K.RPG_ALC_MIN or d > K.RPG_ALC_MAX: continue
+		var sc := 0.0
+		if m.mapa.edificio_em(k.pos) >= 0 or m.mapa.tipo_em(m.mapa.cel(k.pos)) == 3: sc += 3.0
+		for id2 in e.conhecidos:
+			if id2 != id and e.conhecidos[id2].pos.distance_to(k.pos) < 5.0 and m.t - e.conhecidos[id2].t < 8.0: sc += 1.0
+		if sc >= 2.0 and sc > ms:
+			ms = sc; melhor = k.pos
+	return melhor
 
 static func _alerta(m, e) -> bool:
 	if e.sob_fogo > 0.2: return true

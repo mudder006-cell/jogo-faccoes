@@ -63,7 +63,7 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 	e.lado = lado
 	e.nome = nome
 	e.efetivo_inicial = n
-	var papeis := ["sargento", "fuzileiro", "metralhador", "fuzileiro", "granadeiro", "fuzileiro"]
+	var papeis := ["sargento", "fuzileiro", "metralhador", "fuzileiro", "granadeiro", "antitanque"]
 	for i in n:
 		var s := Soldado.new()
 		s.id = soldados.size()
@@ -77,6 +77,7 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 		s.municao = a.pente
 		s.pentes = a.pentes
 		s.granadas = K.GRANADAS if s.papel == "granadeiro" else 0
+		s.foguetes = K.FOGUETES if s.papel == "antitanque" else 0
 		if lado == 0:      # batalhão regular: mais treinado
 			s.pontaria = rng.randf_range(0.45, 0.85)
 			s.reacao = rng.randf_range(0.4, 0.85)
@@ -458,21 +459,78 @@ func registra_contato(e, s, pos: Vector2) -> void:
 	esq.contato_t = t
 	contatos[e.lado][s.id] = {"pos": pos, "t": t, "esq": e.esq}
 
-# granada (lança-granadas) em `ponto`
-func granada(s, ponto: Vector2) -> void:
-	s.granadas -= 1
-	stats.granadas += 1
-	ev({"t": "granada", "de": s.pos, "para": ponto, "lado": s.lado})
+# Projétil de explosivo (granada de lança-granadas ou foguete de RPG): voa como um raio 3D com erro
+# angular e explode no primeiro obstáculo (parede, muro, carro...) ou corpo. A explosão gasta a
+# resistência das paredes (abre buraco) e fere quem está perto, com ou sem parede no meio.
+func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
+	var o: Vector2 = s.pos
+	var oz := z_olho(s)
+	var d2 := o.distance_to(ponto)
+	if d2 < 1.0: return
+	var dir2: Vector2 = (ponto - o) / d2
+	s.dir = dir2
+	var sg: float = K.RPG_DISP if rpg else K.GRANADA_DISP
+	sg *= (1.0 + K.DISP_SUP * s.sup)
+	if s.movendo: sg *= K.DISP_ANDANDO
+	var dd := dir2.rotated(rng.randfn(0.0, sg))
+	var slope := ((1.0 - oz) / d2) + rng.randfn(0.0, sg * 0.7)
+	var comp := minf(d2 + 25.0, 260.0)
+	var tb = mapa.raio3(o, oz, o + dd * comp, oz + slope * comp)
+	var alc = tb * comp
+	# corpo no caminho?
+	var vit_s = alc
 	for e in soldados:
-		if not e.vivo or e.lado == s.lado: continue
-		var d = e.pos.distance_to(ponto)
-		if d <= K.GRANADA_RAIO * 2.0:
-			_suprime(e, 0.8, s.pos)
-		if d <= K.GRANADA_RAIO:
-			var dano: float = K.GRANADA_DANO * (1.0 - d / K.GRANADA_RAIO * 0.7)
-			if mapa.vista(ponto, e.pos) == 2: dano *= 0.3
-			_aplica_dano(e, s, dano)
+		if not e.vivo or e == s: continue
+		var w: Vector2 = e.pos - o
+		var s2 := w.dot(dd)
+		if s2 < 1.0 or s2 > vit_s: continue
+		if absf(w.x * dd.y - w.y * dd.x) > K.RAIO_CORPO: continue
+		var zr := oz + slope * s2
+		var base: float = e.andar * mapa.PE
+		if zr >= base and zr <= base + altura_corpo(e): vit_s = s2
+	alc = maxf(0.5, vit_s - 0.4)
+	var pos = o + dd * alc
+	var zpos := clampf(oz + slope * alc, 0.3, 40.0)
+	if rpg:
+		s.foguetes -= 1
+	else:
+		s.granadas -= 1
+		stats.granadas += 1
+	ev({"t": "explosivo", "de": o, "para": pos, "z": zpos, "rpg": rpg, "lado": s.lado, "oz": oz})
+	explosao(pos, zpos, s, rpg)
 	_revela(s)
+
+func explosao(pos: Vector2, z: float, s, rpg: bool) -> void:
+	var raio: float = K.RPG_RAIO if rpg else K.GRANADA_RAIO
+	var dano_max: float = K.RPG_DANO if rpg else K.GRANADA_DANO
+	var res: float = K.RES_RPG if rpg else K.RES_GRANADA
+	var raio_b: float = K.RAIO_BURACO_RPG if rpg else K.RAIO_BURACO_GRANADA
+	# 1) paredes e coberturas gastam resistência (podem virar buraco ANTES de calcular quem fica protegido)
+	var c0 = mapa.cel(pos)
+	var rc := int(ceil(raio_b / K.CELULA)) + 1
+	for dy in range(-rc, rc + 1):
+		for dx in range(-rc, rc + 1):
+			var c := Vector2i(c0.x + dx, c0.y + dy)
+			if not mapa.dentro(c): continue
+			var i = c.y * mapa.n + c.x
+			if mapa.mat_cel[i] == 0: continue
+			var d = mapa.centro(c).distance_to(pos)
+			if d <= raio_b:
+				mapa.desgasta(i, res * (1.0 - 0.6 * d / raio_b), true)
+	# 2) pessoas (inclusive amigos: fogo amigo)
+	var predio_imp = mapa.edificio_em(pos)
+	for e in soldados:
+		if not e.vivo: continue
+		var d = e.pos.distance_to(pos)
+		var r_ef := raio
+		if predio_imp >= 0 and mapa.edificio_em(e.pos) == predio_imp: r_ef *= K.RAIO_MESMO_PREDIO
+		if d > r_ef * 2.0: continue
+		var base: float = e.andar * mapa.PE
+		_suprime(e, 0.8 if d < r_ef * 1.5 else 0.4, pos)
+		if d > r_ef or absf(base + 1.0 - z) > mapa.PE + 1.0: continue
+		var dano: float = dano_max * (1.0 - 0.7 * d / r_ef)
+		if mapa.raio3(pos, z, e.pos, base + 1.0) < 1.0: dano *= K.PROTEGIDO_EXPLOSAO
+		_aplica_dano(e, s, dano)
 
 func porcentagem_cobertura(lado: int) -> float:
 	var a: float = stats.sob_fogo[lado]

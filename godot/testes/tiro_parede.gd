@@ -26,7 +26,7 @@ func _init() -> void:
 		var m2 = Mundo.new(100, 1)
 		m2.gravar_eventos = false
 		var at = m2.soldados[0]; var al = m2.soldados[20]
-		at.pos = a_pos; al.pos = b_pos; al.postura = 0
+		at.pos = a_pos; al.pos = b_pos; al.postura = 0; at.andar = 0; al.andar = 0
 		# todas as células de parede entre eles recebem o material
 		for x in range(cel_a.x, cel_b.x + 1):
 			var i: int = cel_a.y * m2.mapa.n + x

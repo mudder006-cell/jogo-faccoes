@@ -64,3 +64,4 @@ func forca() -> float:
 	for s in soldados:
 		if s.vivo: f += 0.5 if s.ferido else 1.0
 	return f
+var alvo_rpg = null
