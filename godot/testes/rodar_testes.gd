@@ -1,0 +1,127 @@
+extends SceneTree
+# Roda N combates sem tela e grava métricas em JSON.
+# Uso: godot --headless --path godot/ --script res://testes/rodar_testes.gd -- n=12 rodadas=3 saida=/caminho.json
+const K = preload("res://sim/constantes.gd")
+const Mundo = preload("res://sim/mundo.gd")
+const Memoria = preload("res://sim/memoria.gd")
+
+func _args() -> Dictionary:
+	var d := {"n": "12", "rodadas": "3", "mapas": "4", "saida": "res://testes/resultado.json", "obj": str(Mundo.OBJ_PADRAO)}
+	for a in OS.get_cmdline_user_args():
+		var p = a.split("=")
+		if p.size() == 2: d[p[0]] = p[1]
+	return d
+
+func roda(sem_mapa: int, sem_combate: int, mem, mapa, rodada: int) -> Dictionary:
+	var m = Mundo.new(sem_mapa, sem_combate, mem, mapa)
+	m.gravar_eventos = false
+	m.rodada = rodada
+	m.ordem_do_jogador(int(_args().obj))
+	var t0 := Time.get_ticks_usec()
+	while m.fim == "":
+		m.passo()
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var r := {
+		"mapa": sem_mapa, "combate": sem_combate, "rodada": rodada, "fim": m.fim, "tempo_s": snappedf(m.t, 0.1),
+		"baixas_azul": m.stats.baixas[0], "baixas_verm": m.stats.baixas[1],
+		"cob_azul": snappedf(m.porcentagem_cobertura(0), 0.1), "cob_verm": snappedf(m.porcentagem_cobertura(1), 0.1),
+		"assaltos": m.stats.assaltos, "assaltos_coord": m.stats.assaltos_coord, "replanos": m.stats.replanos,
+		"flancos": m.stats.flancos, "ms_total": snappedf(ms, 1.0), "ms_por_passo": snappedf(ms / maxf(1.0, m.stats.ticks), 0.001),
+		"ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0),
+		"baixas_pos": m.stats.baixas_pos, "granadas": m.stats.granadas, "tiros": m.stats.tiros,
+	}
+	return r
+
+func _init() -> void:
+	var a := _args()
+	var n := int(a.n)
+	var res := {"combates": [], "rodadas": [], "resumo": {}}
+	# 1) N combates independentes (mapas e sementes diferentes), memória zerada
+	for i in n:
+		var c := roda(100 + i % 6, 1000 + i, null, null, 1)
+		res.combates.append(c)
+		print("combate %d mapa %d: %s em %ds, baixas A%d V%d, cob A%.0f%% V%.0f%%, assaltos %d/%d" % [i, c.mapa, c.fim, c.tempo_s, c.baixas_azul, c.baixas_verm, c.cob_azul, c.cob_verm, c.assaltos_coord, c.assaltos])
+	# 2) rodadas seguidas no mesmo mapa (memória)
+	for mp in int(a.mapas):
+		var mem = Memoria.new()
+		var mapa = null
+		var quentes: Array = []
+		for r in int(a.rodadas):
+			var m0 := Mundo.new(200 + mp, 5000 + mp * 10 + r, mem, mapa)
+			mapa = m0.mapa
+			var c := roda(200 + mp, 5000 + mp * 10 + r, mem, mapa, r + 1)
+			if r == 0:
+				quentes = mem.pontos_quentes(6, 0.7)
+				c["quentes"] = quentes.size()
+			# baixas dentro de 15 m dos pontos quentes da rodada 1
+			var perto := 0
+			for b in c.baixas_pos:
+				for q in quentes:
+					if b.pos.distance_to(q) < 15.0:
+						perto += 1; break
+			c["baixas_nos_quentes"] = perto
+			mem.fim_de_rodada()
+			c.erase("baixas_pos")
+			res.rodadas.append(c)
+			print("mapa %d rodada %d: %s em %ds, baixas A%d V%d, nos pontos quentes: %d" % [200 + mp, r + 1, c.fim, c.tempo_s, c.baixas_azul, c.baixas_verm, perto])
+	for c in res.combates: c.erase("baixas_pos")
+	res.resumo = _resumo(res)
+	print(JSON.stringify(res.resumo, "  "))
+	var f := FileAccess.open(a.saida, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(res, "  "))
+		f.close()
+	quit()
+
+func _media(l: Array) -> float:
+	if l.is_empty(): return 0.0
+	var s := 0.0
+	for v in l: s += v
+	return snappedf(s / l.size(), 0.01)
+
+func _resumo(res: Dictionary) -> Dictionary:
+	var cs: Array = res.combates
+	var vit := 0
+	var cob_a: Array = []
+	var cob_v: Array = []
+	var ass := 0
+	var coord := 0
+	var dist: Array = []
+	var dist_d: Array = []
+	var exp: Array = []
+	var exp_d: Array = []
+	var ms: Array = []
+	var bz: Array = []
+	var bv: Array = []
+	var tem: Array = []
+	for c in cs + res.rodadas:
+		if c.fim == "azul": vit += 1
+		cob_a.append(c.cob_azul); cob_v.append(c.cob_verm)
+		ass += c.assaltos; coord += c.assaltos_coord
+		for f in c.flancos:
+			dist.append(f.dist_media); dist_d.append(f.dist_direta); exp.append(f.exposto); exp_d.append(f.exposto_direta)
+		ms.append(c.ms_por_passo); bz.append(c.baixas_azul); bv.append(c.baixas_verm); tem.append(c.tempo_s)
+	var todos: Array = cs + res.rodadas
+	# rodada 2 contra rodada 1
+	var por_rodada := {}
+	for c in res.rodadas:
+		var k := str(c.rodada)
+		if not por_rodada.has(k): por_rodada[k] = {"quentes": [], "baixas_azul": [], "vitorias": 0}
+		por_rodada[k].quentes.append(c.baixas_nos_quentes)
+		por_rodada[k].baixas_azul.append(c.baixas_azul)
+		if c.fim == "azul": por_rodada[k].vitorias += 1
+	var pr := {}
+	for k in por_rodada:
+		pr[k] = {"media_baixas_nos_pontos_quentes": _media(por_rodada[k].quentes), "media_baixas_azul": _media(por_rodada[k].baixas_azul), "vitorias_azul": por_rodada[k].vitorias}
+	return {
+		"combates_total": todos.size(), "vitorias_azul": vit,
+		"cobertura_sob_fogo_azul_%": _media(cob_a), "cobertura_sob_fogo_verm_%": _media(cob_v),
+		"assaltos": ass, "assaltos_com_prender_e_flanco": coord,
+		"assaltos_coordenados_%": snappedf(100.0 * coord / maxf(1.0, ass), 0.1),
+		"flanco_dist_media_ao_contato_m": _media(dist), "flanco_dist_media_rota_direta_m": _media(dist_d),
+		"flanco_trechos_expostos_frac": _media(exp), "flanco_trechos_expostos_rota_direta_frac": _media(exp_d),
+		"n_flancos": dist.size(),
+		"baixas_azul_media": _media(bz), "baixas_verm_media": _media(bv), "duracao_media_s": _media(tem),
+		"ms_por_passo_media": _media(ms),
+		"rodadas": pr,
+	}

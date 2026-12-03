@@ -1,0 +1,45 @@
+extends RefCounted
+# Um soldado. Só dados; as decisões ficam em ia/soldado_ia.gd.
+var id := 0
+var lado := 0                 # 0 azul, 1 vermelho
+var esq := 0                  # índice do esquadrão no mundo
+var slot := 0                 # posição no esquadrão (0 = sargento)
+var papel := "fuzileiro"      # sargento, fuzileiro, metralhador, granadeiro
+var nome := ""
+var arma := "fuzil"
+var pos := Vector2.ZERO
+var dir := Vector2.RIGHT
+var vida := 100.0
+var vivo := true
+var ferido := false
+var postura := 0              # 0 de pé, 1 agachado, 2 deitado
+var pontaria := 0.5
+var reacao := 0.5
+var coragem := 0.5
+var lideranca := 0.5
+var moral := 0.8
+var sup := 0.0                # supressão 0..1
+var municao := 30
+var pentes := 4
+var granadas := 0
+var recarga := 0.0
+var cd := 0.0
+var cd_granada := 0.0
+var alvo := -1
+var tiro_de := Vector2.ZERO
+var tiro_de_t := -99.0
+var ordem := {}               # {tipo:"ir"/"manter", pos:Vector2, correr:bool, atira_andando:bool}
+var caminho: Array = []
+var cp := -1                  # cobertura em que está (índice) ou -1
+var vistos := {}              # id do inimigo -> {pos, t}
+var scan := 0.0
+var movendo := false
+var correndo := false
+var t_sob_fogo := 0.0
+var t_sob_fogo_cob := 0.0
+var baixas_causadas := 0
+var ultimo_agressor := -1
+var acao := "parado"
+var scan_revela := -99.0
+var t_atirou := -99.0
+var abrigo_t := -99.0
