@@ -74,8 +74,6 @@ func _constroi_caixas() -> void:
 							caixas.append([Vector3(cx, 3.2 * k + 0.45, cz), Vector3(C, 0.9, C), cor])
 						var topo: float = 3.2 * (k + 1)
 						caixas.append([Vector3(cx, (3.2 * k + 2.1 + topo) * 0.5, cz), Vector3(C, topo - (3.2 * k + 2.1), C), cor])
-						if k > 0:
-							caixas.append([Vector3(cx, 3.2 * k + 1.5, cz), Vector3(C + 0.1, 1.1, C + 0.1), Color(0.12, 0.16, 0.22)])
 				4:   # porta: só a verga
 					var ed3 = mapa.edificios[mapa.predio[i]]
 					var h3: float = 3.2 * ed3.andares
