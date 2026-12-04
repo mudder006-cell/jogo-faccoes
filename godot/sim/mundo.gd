@@ -47,11 +47,15 @@ var gravar_eventos := true
 
 var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão de reserva?
 var inicial := [0, 0]
+var n_esq_atac := 3
+var n_esq_def := 2
 var bonus_qualidade := [0.0, 0.0]   # parâmetro do cenário: soma à pontaria/reação do lado (padrão 0 = iguais)
 
 func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = null, opcoes: Dictionary = {}) -> void:
 	reserva_vermelha = opcoes.get("reserva_vermelha", false)
 	atacante = opcoes.get("atacante", 0)
+	n_esq_atac = opcoes.get("esq_atacante", 3)       # cenário: esquadrões de 6 por lado
+	n_esq_def = opcoes.get("esq_defensor", 2)
 	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
 	mapa = mapa_pronto if mapa_pronto != null else Mapa.new(sem_mapa)
 	memoria = mem if mem != null else Memoria.new()
@@ -115,7 +119,7 @@ func _cria_esquadrao(lado: int, nome: String, centro: Vector2, n: int = 6) -> Es
 func _monta() -> void:
 	# atacante: 3 esquadrões na rua da base, líder na base (não luta); no cenário espelhado o ataque é do vermelho
 	var at := atacante
-	for k in 3:
+	for k in n_esq_atac:
 		var c := Vector2(30.0 + k * 22.0, 354.0) if at == 0 else Vector2(330.0 - k * 22.0, 6.0)
 		var e := _cria_esquadrao(at, "Esq. %d" % (k + 1), c)
 		var i := 0
@@ -129,7 +133,7 @@ func _monta() -> void:
 	# defensor: 2 esquadrões espalhados em casas e muros (e, opcional, 1 de reserva)
 	var zonas := [35, 27, 36] if at == 0 else [28, 36, 27]
 	var nomes := ["Def. 1", "Def. 2", "Def. R"]
-	for k in (3 if reserva_vermelha else 2):
+	for k in (3 if reserva_vermelha else n_esq_def):
 		var e := _cria_esquadrao(1 - at, nomes[k], mapa.centro_quarteirao(zonas[k]))
 		e.papel = "defender" if k < 2 else "reserva"
 		_posta_defensores(e, zonas[k], k == 2)
