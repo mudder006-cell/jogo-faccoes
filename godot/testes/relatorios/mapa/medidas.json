@@ -1,0 +1,126 @@
+{
+  "caminho_curto_120m_ms": 0.438066666666667,
+  "caminho_diagonal_24km_ms": 0.12928,
+  "caminho_diagonal_50km_ms": 0.42455,
+  "caminho_longo_vila_centro_m": 3660.62906455994,
+  "caminho_longo_vila_centro_ms": 0.02595,
+  "caminho_longo_vila_centro_pedacos": 11,
+  "caminho_no_pedaco_todo_ms": 0.975833333333333,
+  "caminho_total_ms": 0.309,
+  "caminho_total_pontos_finos": 251,
+  "cidade_ms_max": 242.247,
+  "cidade_ms_medio": 222.891777777778,
+  "cidade_pedacos": 9,
+  "combate_ms_por_passo": {
+    "bairro_de_teste": 0.6989125,
+    "bairro_novo": 0.5564,
+    "cidade_velha": 0.581625
+  },
+  "conexao_maior_componente": 0.94341080651047,
+  "determinismo_pedaco": true,
+  "determinismo_resumo": true,
+  "gestor_3x3_mem_mb": 160.89134979248,
+  "gestor_3x3_ms": 2119.658,
+  "pedacos": {
+    "bairro novo": {
+      "covers": 19909,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 287.942,
+      "ms_medio": 264.881666666667,
+      "ped": "(23, 22)",
+      "predios": 163
+    },
+    "campo/deserto": {
+      "covers": 124,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 202.643,
+      "ms_medio": 195.196333333333,
+      "ped": "(5, 5)",
+      "predios": 0
+    },
+    "cidade velha": {
+      "covers": 12363,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 224.664,
+      "ms_medio": 217.767333333333,
+      "ped": "(23, 23)",
+      "predios": 207
+    },
+    "cidade velha 2": {
+      "covers": 16968,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 298.265,
+      "ms_medio": 265.12,
+      "ped": "(22, 24)",
+      "predios": 148
+    },
+    "industrial": {
+      "covers": 13517,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 223.611,
+      "ms_medio": 220.102,
+      "ped": "(25, 24)",
+      "predios": 118
+    },
+    "morro": {
+      "covers": 1047,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 224.155,
+      "ms_medio": 223.589,
+      "ped": "(18, 0)",
+      "predios": 0
+    },
+    "periferia": {
+      "covers": 16407,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 248.252,
+      "ms_medio": 236.531666666667,
+      "ped": "(23, 26)",
+      "predios": 159
+    },
+    "rio": {
+      "covers": 88,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 237.56,
+      "ms_medio": 206.081,
+      "ped": "(28, 30)",
+      "predios": 0
+    },
+    "vila": {
+      "covers": 1086,
+      "mem_mb": 0.00006103515625,
+      "ms_max": 249.799,
+      "ms_medio": 230.303,
+      "ped": "(31, 22)",
+      "predios": 16
+    }
+  },
+  "precisao_float32_a_24km_m": 0.001953125,
+  "precisao_float32_local_m": 0.000030517578125,
+  "predios_por_bairro": {
+    "bairro novo": 507,
+    "cidade velha": 835,
+    "industrial": 85
+  },
+  "predios_por_tipo": {
+    "casa": 6,
+    "casa de pátio": 815,
+    "galpão": 64,
+    "mercado coberto": 1,
+    "mesquita": 1,
+    "minarete": 1,
+    "prédio": 507,
+    "silo": 21,
+    "torre de barro": 11
+  },
+  "raio3_us": {
+    "bairro_de_teste": 6.4735,
+    "bairro_novo": 8.329,
+    "cidade_velha": 14.32275
+  },
+  "resumo_24km_mem_mb": 0.345951080322266,
+  "resumo_24km_ms": 105.217,
+  "resumo_50km_mem_mb": 1.06414413452148,
+  "resumo_50km_ms": 263.67,
+  "semente_diferente_muda": true
+}

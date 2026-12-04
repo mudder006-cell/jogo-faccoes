@@ -42,9 +42,9 @@ var astar: AStarGrid2D
 var rng := RandomNumberGenerator.new()
 var semente := 0
 
-func _init(sem: int = 1) -> void:
+func _init(sem: int = 1, gera: bool = true) -> void:
 	semente = sem
-	gerar(sem)
+	if gera: gerar(sem)     # gera=false: quem herda (sim/pedaco.gd) monta o próprio mapa
 
 func idx(c: Vector2i) -> int:
 	return c.y * n + c.x

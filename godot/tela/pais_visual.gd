@@ -1,0 +1,365 @@
+extends Node3D
+# Desenha o país: terreno em ladrilhos (de resumo) + pedaços detalhados onde há câmera/tropa.
+# ORIGEM FLUTUANTE: cada nó fica em (pedaço - origem) * 500 m, e a malha de cada ladrilho/pedaço usa
+# coordenadas locais. Assim nenhum vértice passa de ~2 km do nó (sem tremor longe da origem do mundo).
+const GP = preload("res://sim/gerador_pais.gd")
+const Pedaco = preload("res://sim/pedaco.gd")
+
+const LADRILHO := 4              # pedaços por ladrilho de terreno (2 km)
+const PASSO_T := 100.0           # metros entre vértices do terreno
+const AREIA := Color(0.80, 0.70, 0.52)
+const ROCHA := Color(0.62, 0.53, 0.42)
+const VERDE := Color(0.33, 0.46, 0.22)
+const EXAG := 1.6               # exagero vertical do relevo (só visual)
+const AGUA_COR := Color(0.18, 0.40, 0.56)
+
+var pais
+var origem := Vector2i.ZERO
+var tiles := {}          # Vector2i(ladrilho) -> MeshInstance3D
+var overlays := {}       # ped -> Node3D (estradas, rio, quarteirões do resumo)
+var detalhes := {}       # ped -> Node3D
+var mat_cor: StandardMaterial3D
+var mat_agua: StandardMaterial3D
+
+func construir(p_pais) -> void:
+	pais = p_pais
+	mat_cor = StandardMaterial3D.new()
+	mat_cor.vertex_color_use_as_albedo = true
+	mat_cor.roughness = 1.0
+	mat_agua = StandardMaterial3D.new()
+	mat_agua.albedo_color = AGUA_COR
+	mat_agua.roughness = 0.25
+	mat_agua.metallic = 0.2
+	var nt := int(ceil(float(pais.nc) / LADRILHO))
+	for ty in nt:
+		for tx in nt: _ladrilho(Vector2i(tx, ty))
+	for p in pais.seg_por_ped:
+		_overlay(p)
+	for y in pais.nc:
+		for x in pais.nc:
+			if pais._perto_de_algo(Vector2i(x, y)): _overlay(Vector2i(x, y))
+	for y in pais.nc:
+		for x in pais.nc:
+			if pais.flags[y * pais.nc + x] & GP.F_RIO: _overlay(Vector2i(x, y))
+	rebase(origem)
+
+func _pos_no(p: Vector2i) -> Vector3:
+	var r := GP.relativo(p, origem)
+	return Vector3(r.x, 0.0, r.y)
+
+# muda a origem flutuante: reposiciona todos os nós (números sempre pequenos)
+func rebase(nova: Vector2i) -> void:
+	origem = nova
+	for t in tiles:
+		tiles[t].position = _pos_no(t * LADRILHO)
+	for p in overlays: overlays[p].position = _pos_no(p)
+	for p in detalhes: detalhes[p].position = _pos_no(p)
+
+func _ladrilho(t: Vector2i) -> void:
+	var p0: Vector2i = t * LADRILHO
+	var nq := int(LADRILHO * GP.PED / PASSO_T)
+	var gx0: float = p0.x * GP.PED
+	var gy0: float = p0.y * GP.PED
+	var alt := PackedFloat32Array()
+	alt.resize((nq + 3) * (nq + 3))
+	for j in nq + 3:
+		for i in nq + 3:
+			alt[j * (nq + 3) + i] = pais.altura(gx0 + (i - 1) * PASSO_T, gy0 + (j - 1) * PASSO_T)
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var cs := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in nq + 1:
+		for i in nq + 1:
+			var gx: float = gx0 + i * PASSO_T
+			var gy: float = gy0 + j * PASSO_T
+			if gx > pais.tam or gy > pais.tam:
+				pass
+			var h: float = alt[(j + 1) * (nq + 3) + i + 1]
+			var hx: float = alt[(j + 1) * (nq + 3) + i + 2] - alt[(j + 1) * (nq + 3) + i]
+			var hz: float = alt[(j + 2) * (nq + 3) + i + 1] - alt[j * (nq + 3) + i + 1]
+			vs.append(Vector3(i * PASSO_T, h * EXAG, j * PASSO_T))
+			ns.append(Vector3(-hx * EXAG, 2.0 * PASSO_T, -hz * EXAG).normalized())
+			cs.append(_cor_terreno(gx, gy, h).srgb_to_linear())
+	for j in nq:
+		for i in nq:
+			var a := j * (nq + 1) + i
+			idx.append_array([a, a + 1, a + nq + 1, a + 1, a + nq + 2, a + nq + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = mat_cor
+	add_child(mi)
+	tiles[t] = mi
+
+func _cor_terreno(gx: float, gy: float, h: float) -> Color:
+	var c := AREIA
+	var pp := GP.ped_de(gx, gy)
+	var ok: bool = pp.x >= 0 and pp.y >= 0 and pp.x < pais.nc and pp.y < pais.nc
+	var s := GP.SOLO_AREIA
+	if ok:
+		var f: int = pais.flags[pp.y * pais.nc + pp.x]
+		if f & (GP.F_RIO | GP.F_ROCA): s = pais.solo_em(gx, gy, h)
+		if pais.bairro_em_global(gx, gy) != 0: s = GP.SOLO_TERRA
+	match s:
+		GP.SOLO_MARGEM, GP.SOLO_AGUA: c = VERDE
+		GP.SOLO_CAMPO: c = Color(0.46, 0.52, 0.27)
+		GP.SOLO_LEITO: c = Color(0.72, 0.64, 0.50)
+		GP.SOLO_TERRA: c = Color(0.66, 0.58, 0.44)
+	if h > 8.0: c = c.lerp(ROCHA, clampf((h - 8.0) / 50.0, 0.0, 0.9))
+	var r := GP.alea(int(gx / PASSO_T), int(gy / PASSO_T), 3)
+	return c.lightened((r - 0.5) * 0.08)
+
+# ---------- resumo por pedaço: estrada, rio, quarteirões ----------
+func _overlay(p: Vector2i) -> void:
+	if overlays.has(p): return
+	var no := Node3D.new()
+	add_child(no)
+	overlays[p] = no
+	var gx0: float = p.x * GP.PED
+	var gy0: float = p.y * GP.PED
+	# estradas
+	var vs := PackedVector3Array()
+	var cs := PackedColorArray()
+	var idx := PackedInt32Array()
+	for s in pais.seg_por_ped.get(p, []):
+		var dx: float = s[2] - s[0]
+		var dy: float = s[3] - s[1]
+		var l := maxf(sqrt(dx * dx + dy * dy), 0.001)
+		var nx: float = -dy / l * (s[4] * 1.1 + 2.5)
+		var ny: float = dx / l * (s[4] * 1.1 + 2.5)
+		var h0: float = pais.altura(s[0], s[1]) * EXAG + 1.0
+		var h1: float = pais.altura(s[2], s[3]) * EXAG + 1.0
+		var b := vs.size()
+		vs.append(Vector3(s[0] - gx0 + nx, h0, s[1] - gy0 + ny)); vs.append(Vector3(s[0] - gx0 - nx, h0, s[1] - gy0 - ny))
+		vs.append(Vector3(s[2] - gx0 + nx, h1, s[3] - gy0 + ny)); vs.append(Vector3(s[2] - gx0 - nx, h1, s[3] - gy0 - ny))
+		var cor := Color(0.27, 0.27, 0.28) if s[4] >= 5.0 else Color(0.5, 0.44, 0.34)
+		for k in 4: cs.append(cor.srgb_to_linear())
+		idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2, b, b + 2, b + 1, b + 1, b + 2, b + 3])
+	if vs.size() > 0:
+		_malha(no, vs, cs, idx, mat_cor, "Estradas")
+	# rio
+	if pais.flags[p.y * pais.nc + p.x] & GP.F_RIO:
+		var rv := PackedVector3Array()
+		var ri := PackedInt32Array()
+		var passos := 20
+		for i in passos + 1:
+			var y := gy0 + i * GP.PED / passos
+			var xr: float = pais.rio_x(y)
+			var mw: float = pais.rio_meia(y)
+			rv.append(Vector3(xr - mw - gx0, 0.25, y - gy0)); rv.append(Vector3(xr + mw - gx0, 0.25, y - gy0))
+		for i in passos:
+			var b := i * 2
+			ri.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2, b, b + 2, b + 1, b + 1, b + 2, b + 3])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = rv
+		arr[Mesh.ARRAY_INDEX] = ri
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		mi.material_override = mat_agua
+		no.add_child(mi)
+	# quarteirões do resumo (um bloco por macro de 50 m)
+	if pais._perto_de_algo(p):
+		var m: PackedByteArray = pais.macros_do_pedaco(p)
+		var caixas: Array = []
+		for my in GP.MACRO_N:
+			for mx in GP.MACRO_N:
+				var b: int = m[my * 10 + mx]
+				if b == 0: continue
+				var gmx: int = p.x * 10 + mx
+				var gmy: int = p.y * 10 + my
+				var r := GP.alea(gmx, gmy, 9)
+				var cx := mx * 50.0 + 25.0
+				var cz := my * 50.0 + 25.0
+				match b:
+					GP.B_VELHA: caixas.append([Vector3(cx, 4.5 + r * 3.0, cz), Vector3(46, 9.0 + r * 6.0, 46), Color(0.74, 0.65, 0.52).lightened(r * 0.1 - 0.05)])
+					GP.B_NOVO:
+						caixas.append([Vector3(cx - 11, 8 + r * 10.0, cz), Vector3(18, 16 + r * 20.0, 38), Color(0.8, 0.79, 0.76).darkened(r * 0.1)])
+						caixas.append([Vector3(cx + 12, 6, cz), Vector3(14, 12.0, 30), Color(0.74, 0.68, 0.6)])
+					GP.B_INDUSTRIAL: caixas.append([Vector3(cx, 4, cz), Vector3(40, 8, 34), Color(0.74, 0.74, 0.72)])
+					GP.B_PERIFERIA:
+						if r > 0.35: caixas.append([Vector3(cx, 2.5, cz), Vector3(24, 5, 20), Color(0.8, 0.72, 0.6).darkened(r * 0.1)])
+					GP.B_VILA: caixas.append([Vector3(cx, 3.5, cz), Vector3(38, 7, 38), Color(0.7, 0.58, 0.45)])
+					GP.B_RUINA: caixas.append([Vector3(cx, 1.5, cz), Vector3(20, 3, 20), Color(0.55, 0.5, 0.44)])
+		if not caixas.is_empty():
+			var mm := _multimesh(caixas)
+			mm.name = "Resumo"
+			no.add_child(mm)
+
+func _malha(no: Node3D, vs: PackedVector3Array, cs: PackedColorArray, idx: PackedInt32Array, mat: Material, nome: String = "") -> void:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_COLOR] = cs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = mat
+	if nome != "": mi.name = nome
+	no.add_child(mi)
+
+func _multimesh(lista: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	mm.mesh = box
+	mm.instance_count = lista.size()
+	for i in lista.size():
+		var it: Array = lista[i]
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(it[1]), it[0]))
+		mm.set_instance_color(i, it[2].srgb_to_linear())
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat_cor
+	return mi
+
+# ---------- pedaço detalhado ----------
+func tem_detalhe(p: Vector2i) -> bool:
+	return detalhes.has(p)
+
+func esconde_detalhe(p: Vector2i) -> void:
+	if not detalhes.has(p): return
+	detalhes[p].queue_free()
+	detalhes.erase(p)
+	_mostra_resumo(p, true)
+
+func _mostra_resumo(p: Vector2i, v: bool) -> void:
+	if not overlays.has(p): return
+	for nome in ["Resumo", "Estradas"]:
+		if overlays[p].has_node(nome): overlays[p].get_node(nome).visible = v
+
+func mostra_detalhe(pd) -> void:
+	var p: Vector2i = pd.ped
+	if detalhes.has(p): return
+	var no := _constroi_pedaco(pd)
+	no.position = _pos_no(p)
+	add_child(no)
+	detalhes[p] = no
+	_mostra_resumo(p, false)
+
+func _cor_predio(ed: Dictionary) -> Color:
+	var r := GP.alea(ed.id, ed.rect.position.x, 17)
+	var c := Color(0.8, 0.72, 0.58)
+	match ed.tipo_ed:
+		Pedaco.E_PATIO: c = Color(0.8, 0.72, 0.58)
+		Pedaco.E_TORRE: c = Color(0.7, 0.57, 0.43)
+		Pedaco.E_PREDIO:
+			c = Color(0.82, 0.8, 0.76) if ed.mat == 4 else (Color(0.78, 0.7, 0.58) if ed.mat == 3 else Color(0.84, 0.79, 0.7))
+		Pedaco.E_GALPAO: c = Color(0.74, 0.78, 0.82)
+		Pedaco.E_SILO: c = Color(0.88, 0.88, 0.86)
+		Pedaco.E_MESQUITA: c = Color(0.9, 0.87, 0.78)
+		Pedaco.E_MINARETE: c = Color(0.9, 0.84, 0.68)
+		Pedaco.E_SOUK: c = Color(0.55, 0.42, 0.33)
+		Pedaco.E_VILA: c = Color(0.74, 0.62, 0.48)
+		Pedaco.E_BARRACO: c = Color(0.6, 0.55, 0.5)
+	return c.lightened((r - 0.5) * 0.14)
+
+func _constroi_pedaco(pd) -> Node3D:
+	var no := Node3D.new()
+	no.name = "Pedaco_%d_%d" % [pd.ped.x, pd.ped.y]
+	var n: int = pd.n
+	var C := 2.0
+	# chão: uma textura de 1 pixel por célula
+	var dados := PackedByteArray()
+	dados.resize(n * n * 3)
+	for y in n:
+		var o := y * n
+		for x in n:
+			var i := o + x
+			var t: int = pd.tipo[i]
+			var c := AREIA
+			match t:
+				1:
+					var b: int = pd.macros[(y / 25) * 10 + x / 25]
+					c = Color(0.29, 0.29, 0.31) if (b == 2 or b == 3 or b == 0) else Color(0.55, 0.48, 0.38)
+				7: c = Color(0.29, 0.29, 0.31)
+				10: c = AGUA_COR
+				0, 6, 8, 9:
+					match int(pd.solo[i]):
+						1: c = Color(0.66, 0.58, 0.44)
+						2: c = ROCHA
+						3: c = Color(0.46, 0.52, 0.27) if (((y / 3) % 2) == 0) else Color(0.5, 0.5, 0.28)
+						4: c = VERDE
+						6: c = Color(0.36, 0.31, 0.26)
+						7: c = Color(0.72, 0.64, 0.5)
+						9: c = Color(0.74, 0.7, 0.62)
+						11: c = Color(0.4, 0.38, 0.36)
+				_: c = Color(0.6, 0.56, 0.5)
+			if int(pd.solo[i]) == 11 and t == 1: c = Color(0.4, 0.38, 0.36)
+			var h := float(((x * 73856093) ^ (y * 19349663)) & 255) / 255.0 - 0.5
+			dados[i * 3] = int(clampf(c.r + h * 0.025, 0.0, 1.0) * 255.0)
+			dados[i * 3 + 1] = int(clampf(c.g + h * 0.025, 0.0, 1.0) * 255.0)
+			dados[i * 3 + 2] = int(clampf(c.b + h * 0.025, 0.0, 1.0) * 255.0)
+	var img := Image.create_from_data(n, n, false, Image.FORMAT_RGB8, dados)
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(n * C, n * C)
+	mi.mesh = pm
+	mi.position = Vector3(n * C * 0.5, 0.05, n * C * 0.5)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.roughness = 1.0
+	mi.material_override = mat
+	no.add_child(mi)
+	# caixas
+	var caixas: Array = []
+	for y in n:
+		var x := 0
+		var o := y * n
+		while x < n:
+			var i := o + x
+			var id: int = pd.predio[i]
+			var t: int = pd.tipo[i]
+			if id >= 0 and pd.andares_cel[i] > 0:
+				var x0 := x
+				while x < n and pd.predio[o + x] == id and pd.andares_cel[o + x] > 0: x += 1
+				var ed: Dictionary = pd.edificios[id]
+				var h: float = pd.altura_cel[i]
+				if ed.tipo_ed == Pedaco.E_GALPAO: h = 7.5
+				var cor := _cor_predio(ed)
+				var w := (x - x0) * C
+				caixas.append([Vector3((x0 * C + w * 0.5), h * 0.5, y * C + C * 0.5), Vector3(w, h, C), cor])
+				continue
+			if t == 6:
+				var x0 := x
+				while x < n and pd.tipo[o + x] == 6: x += 1
+				var w := (x - x0) * C
+				caixas.append([Vector3(x0 * C + w * 0.5, 0.6, y * C + C * 0.5), Vector3(w, 1.2, C), Color(0.76, 0.68, 0.54)])
+				continue
+			if t == 8:
+				var hh := 0.5 + float((x * 7 + y * 13) % 5) * 0.12
+				caixas.append([Vector3(x * C + C * 0.5, hh * 0.5, y * C + C * 0.5), Vector3(C * 0.9, hh, C * 0.85), Color(0.5, 0.45, 0.4)])
+			elif t == 7:
+				var cores := [Color(0.7, 0.15, 0.15), Color(0.2, 0.3, 0.5), Color(0.75, 0.75, 0.7), Color(0.55, 0.45, 0.2), Color(0.3, 0.45, 0.35)]
+				caixas.append([Vector3(x * C + C * 0.5, 0.7, y * C + C * 0.5), Vector3(C * 0.95, 1.4, C * 0.95), cores[(x * 3 + y * 5) % cores.size()]])
+			elif t == 4:
+				var ed2: Dictionary = pd.edificios[id]
+				caixas.append([Vector3(x * C + C * 0.5, 1.2, y * C + C * 0.5), Vector3(C + 0.15, 2.4, C + 0.15), Color(0.2, 0.14, 0.1)])
+			elif t == 5:
+				var ed3: Dictionary = pd.edificios[id]
+				for k in mini(ed3.andares, 8):
+					caixas.append([Vector3(x * C + C * 0.5, 3.2 * k + 1.5, y * C + C * 0.5), Vector3(C + 0.15, 1.2, C + 0.15), Color(0.16, 0.15, 0.16)])
+			x += 1
+	for a in pd.arvores:
+		var r := GP.alea(a.x, a.y, 4)
+		var hh := 3.5 + r * 2.5
+		caixas.append([Vector3(a.x * C + C * 0.5, hh * 0.5 + 1.0, a.y * C + C * 0.5), Vector3(3.2 + r, hh, 3.2 + r), Color(0.26, 0.4, 0.18).lightened(r * 0.15)])
+	var mm := _multimesh(caixas)
+	mm.name = "Predios"
+	no.add_child(mm)
+	return no
