@@ -43,7 +43,7 @@ func limiar() -> float:
 	return 2.5
 
 func _eficaz(e) -> bool:
-	if e.forca() < limiar() or e.sem_condicao: return false
+	if e.forca() < K.FORCA_MIN_PAPEL or e.sem_condicao: return false
 	# recuo curto não derruba o plano: só conta se durar mais de 12 s
 	return not (m.t >= e.ultimo_recuo + 12.0 and m.t < e.recuo_ate)
 
@@ -127,8 +127,32 @@ func _tam(path: Array) -> float:
 	for i in range(1, path.size()): d += path[i - 1].distance_to(path[i])
 	return d
 
+# Modo de comparação SEM plano: sem fases, sem concentração, sem prender/flanco, sem fumaça/salva.
+# Os esquadrões só avançam direto ao quarteirão e seguram lá; sargentos e soldados lutam normalmente.
+func _ordem_direta(q: int) -> void:
+	var c: Vector2 = m.mapa.centro_quarteirao(q)
+	plano = {"fase": 0, "objetivo": q, "centro": c, "alvo": c, "t_fase": m.t, "papeis": {}, "rota": [], "suspeitas": [], "t_posicao": -1.0, "alvo_nome": "", "motivo": "sem plano", "coord": false, "rota_valida": false}
+	var k := 0
+	var azuis: Array = []
+	for e in esquadroes_azuis():
+		if not e.vivos().is_empty(): azuis.append(e)
+	if astar_plan == null: astar_plan = m.mapa._novo_astar()
+	for e in azuis:
+		var off := Vector2(0, (k - (azuis.size() - 1) * 0.5) * 14.0)
+		var dest: Vector2 = m.mapa.centro(m.mapa.livre_perto(m.mapa.cel(c + off), 10))
+		var p: Array = m.mapa.caminho(e.centro(), dest)
+		seq += 1
+		e.papel = "avançar"
+		e.ordem = {"tipo": "mover", "id": seq, "via": _amostra(p, 10.0)}
+		plano.papeis[e.id] = "avançar"
+		k += 1
+	plano.texto = "Sem plano: os esquadrões avançam direto ao quarteirão."
+
 # ---------- ordem do jogador ----------
 func recebe_ordem(q: int) -> void:
+	if m.sem_plano:
+		_ordem_direta(q)
+		return
 	var c: Vector2 = m.mapa.centro_quarteirao(q)
 	plano = {"fase": 0, "objetivo": q, "centro": c, "alvo": c, "t_fase": m.t, "papeis": {}, "rota": [], "suspeitas": [],
 		"t_posicao": -1.0, "alvo_nome": "", "motivo": "", "coord": false, "rota_valida": false}
@@ -210,6 +234,14 @@ func _avanca_ao_encontro() -> void:
 # ---------- laço do líder ----------
 func passo() -> void:
 	if plano.is_empty() or m.fim != "": return
+	if m.sem_plano:
+		if m.t >= prox:
+			prox = m.t + K.LIDER_PASSO
+			for e in esquadroes_azuis():
+				if e.ordem.get("tipo", "") == "mover" and e.chegou:
+					seq += 1
+					e.ordem = {"tipo": "assaltar", "id": seq, "alvo": plano.centro}      # sem plano: ao chegar, limpa o quarteirão de frente
+		return
 	if m.t < prox: return
 	prox = m.t + K.LIDER_PASSO
 	var fresco := contatos_frescos(K.CONTATO_VELHO)
@@ -223,6 +255,7 @@ func passo() -> void:
 		4: _fase_consolidar(fresco)
 	if plano.fase in [1, 2, 3]:
 		_atualiza_grupo2()
+		_fumaca_grupo2()
 		_confere_replanejo(fresco)
 	_atualiza_texto()
 
@@ -324,6 +357,7 @@ func _por_distancia(p: Vector2) -> Array:
 	return l
 
 func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> void:
+	m.stats.entradas[1] += 1
 	var rank := _por_distancia(c)
 	if rank.is_empty():
 		_fracasso()
@@ -363,10 +397,10 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 			e.ordem = {"tipo": "prender", "alvo": c, "id": seq}
 		elif i == n_prender:
 			e.papel = "manobrar"
-			e.ordem = {"tipo": "segurar", "id": seq, "centro": e.centro(), "raio": 18.0, "texto": "em cobertura, esperando a ordem de flanquear"}
+			e.ordem = {"tipo": "segurar", "id": seq, "centro": _posto_oculto(e.centro()), "raio": 12.0, "texto": "fora de vista, esperando a ordem de flanquear"}
 		else:
 			e.papel = "reserva"
-			e.ordem = {"tipo": "segurar", "id": seq, "centro": rank[0].centro() + dir_base * 30.0, "raio": 16.0, "texto": "em reserva, atrás do esquadrão que prende"}
+			e.ordem = {"tipo": "segurar", "id": seq, "centro": _posto_oculto(rank[0].centro() + dir_base * 30.0), "raio": 12.0, "texto": "em reserva, fora de vista, atrás do esquadrão que prende"}
 		plano.papeis[e.id] = e.papel
 	for e in esquadroes_azuis():
 		if not plano.papeis.has(e.id) and not e.vivos().is_empty():
@@ -401,6 +435,7 @@ func _fracasso() -> void:
 	_log("Sem esquadrões em condição de lutar: o líder manda recuar para a base e desiste do quarteirão.")
 
 func _assalto_frontal(e) -> void:
+	m.stats.assalto_motivos["assalto frontal (só um esquadrão em condição)"] = m.stats.assalto_motivos.get("assalto frontal (só um esquadrão em condição)", 0) + 1
 	m.stats.assaltos += 1
 	plano.fase = 3
 	plano.t_fase = m.t
@@ -462,6 +497,23 @@ func _inicia_salva() -> void:
 		if plano.papeis.get(e.id, "") == "prender": e.salva = pts.duplicate()
 	_log("Salva de RPG e granadas sobre %d posições conhecidas antes do flanco sair." % pts.size())
 
+# o outro grupo defensivo fica cegado enquanto durar o ataque: fumaça renovada sobre a posição dele
+func _fumaca_grupo2() -> void:
+	if plano.get("grupo2", []).is_empty(): return
+	for e in esquadroes_azuis():
+		if plano.papeis.get(e.id, "") != "prender" or not _eficaz(e) or e.pedido_fumaca != null: continue
+		if m.t - e.t_fumaca < K.FUMACA_GRUPO2_CD: continue
+		var tem := false
+		for s0 in e.soldados:
+			if s0.vivo and s0.fumacas > 0: tem = true
+		if not tem: continue
+		for g2 in plano.grupo2:
+			var dg: float = g2.distance_to(e.centro())
+			if dg >= K.FUMACA_ALC_MIN and dg <= K.FUMACA_ALC_MAX and not m.fumaca_em(g2):
+				e.pedido_fumaca = g2
+				e.t_fumaca = m.t
+				return
+
 # outros grupos defensivos conhecidos (longe do ponto escolhido): vão para plano.grupo2 (evitados, cegados, vigiados)
 func _atualiza_grupo2() -> void:
 	var grupos: Array = []
@@ -478,6 +530,31 @@ func _atualiza_grupo2() -> void:
 	plano.grupo2 = []
 	for g in grupos: plano.grupo2.append(g.centro)
 
+# ponto perto de `perto` que NENHUM contato conhecido enxerga (raio 3D); quem espera não deve ficar à vista
+func _posto_oculto(perto: Vector2) -> Vector2:
+	var cs: Array = []
+	for id in m.contatos[lado]:
+		var cn = m.contatos[lado][id]
+		if m.soldados[id].vivo and m.t - cn.t < K.CONTATO_PARADO_IDADE: cs.append(cn.pos)
+	if cs.is_empty(): return perto
+	var melhor: Vector2 = perto
+	var md := 1e9
+	var c0: Vector2i = m.mapa.cel(perto)
+	for dy in range(-14, 15, 2):
+		for dx in range(-14, 15, 2):
+			var cc := Vector2i(c0.x + dx, c0.y + dy)
+			if not m.mapa.anda(cc): continue
+			var p: Vector2 = m.mapa.centro(cc)
+			var oculto := true
+			for q in cs:
+				if q.distance_to(p) < K.VISAO and m.mapa.raio3(q, K.EXPOSTO_ALTURA, p, 1.2) >= 1.0:
+					oculto = false
+					break
+			if not oculto: continue
+			var d: float = p.distance_to(perto) - (3.0 if m.mapa.cover_em.has(cc.y * m.mapa.n + cc.x) else 0.0)
+			if d < md: md = d; melhor = p
+	return melhor
+
 func _esq_do_papel(p: String):
 	for e in esquadroes_azuis():
 		if plano.papeis.get(e.id, "") == p and _eficaz(e): return e
@@ -485,6 +562,9 @@ func _esq_do_papel(p: String):
 
 # ---------- flanco ----------
 func _entra_flanquear() -> void:
+	m.stats.entradas[2] += 1
+	m.stats.flanco.iniciados += 1
+	plano.flanco_contado = false
 	var prender = _esq_do_papel("prender")
 	var man = _esq_do_papel("manobrar")
 	if man == null:
@@ -582,9 +662,13 @@ func _fase_flanquear(fresco: Array) -> void:
 	var man = _esq_do_papel("manobrar")
 	var prender = _esq_do_papel("prender")
 	if man == null or prender == null:
+		m.stats.flanco.perdidos += 1
 		_replaneja("um dos esquadrões do flanco ficou sem condição")
 		return
 	if man.chegou:
+		if not plano.get("flanco_contado", false):
+			plano.flanco_contado = true
+			m.stats.flanco.chegaram += 1
 		# assalto final só com o alvo suprimido ou enfumaçado
 		if _neutralizado(plano.alvo):
 			_entra_assaltar(true)
@@ -612,11 +696,23 @@ func _neutralizado(C: Vector2) -> bool:
 	return n == 0 or float(sup) / n >= K.SUPRIMIDO_FRACAO
 
 func _entra_assaltar(flanco_ok: bool) -> void:
+	m.stats.entradas[3] += 1
 	var prender = _esq_do_papel("prender")
 	var man = _esq_do_papel("manobrar")
 	if man == null: return
 	var C: Vector2 = plano.alvo
-	var coord: bool = prender != null and prender.em_posicao and (m.t - prender.disparou_t) < 30.0 and plano.rota_valida and flanco_ok
+	var prender_ativo := false
+	for pe in esquadroes_azuis():
+		if plano.papeis.get(pe.id, "") == "prender" and not pe.vivos().is_empty() and pe.em_posicao and (m.t - pe.disparou_t) < 30.0: prender_ativo = true
+	var coord: bool = prender_ativo and plano.rota_valida and flanco_ok
+	var mot: Array = []
+	if prender == null: mot.append("sem esquadrão que prende")
+	elif not prender_ativo: mot.append("nenhum esquadrão que prende estava em posição atirando (30 s)")
+	if not plano.rota_valida: mot.append("sem rota de flanco")
+	if not flanco_ok: mot.append("flanco não chegou (tempo esgotado)")
+	if mot.is_empty(): mot.append("coordenado")
+	for k0 in mot: m.stats.assalto_motivos[k0] = m.stats.assalto_motivos.get(k0, 0) + 1
+	if flanco_ok: m.stats.flanco.baixas += man.perdas - plano.get("flanco_perdas_ini", 0)
 	m.stats.assaltos += 1
 	var n_at := 0
 	var n_df := 0
@@ -675,6 +771,7 @@ func _fase_assaltar(fresco: Array) -> void:
 				_log("O inimigo está agora em %s; o assalto e o fogo de apoio mudam de alvo." % plano.alvo_nome)
 
 func _entra_consolidar() -> void:
+	m.stats.entradas[4] += 1
 	plano.fase = 4
 	plano.t_fase = m.t
 	var q: Rect2i = m.mapa.quarteiroes[plano.objetivo]

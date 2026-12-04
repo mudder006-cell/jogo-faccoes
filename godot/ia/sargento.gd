@@ -272,7 +272,7 @@ static func _lances(m, e, vivos: Array, metas: Dictionary) -> void:
 	var ameaca = _ameaca(m, e, c)
 	# Fumaça ANTES de cruzar trecho aberto visto por posição conhecida: o granadeiro joga entre o trecho e a posição,
 	# e o lance só começa quando a fumaça fecha (espera no máximo FUMACA_CRUZ_ESPERA s).
-	if ameaca != null:
+	if ameaca != null and not m.sem_plano:
 		var alvo_hop: Vector2 = e.via[mini(e.via_i + 2, e.via.size() - 1)] if metas.is_empty() else c
 		var meio: Vector2 = (c + alvo_hop) * 0.5
 		var cm: Vector2i = m.mapa.cel(meio)

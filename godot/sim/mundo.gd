@@ -47,6 +47,7 @@ var gravar_eventos := true
 
 var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão de reserva?
 var inicial := [0, 0]
+var sem_plano := false          # modo de comparação: o líder só manda avançar direto ao quarteirão
 var n_esq_atac := 3
 var n_esq_def := 2
 var bonus_qualidade := [0.0, 0.0]   # parâmetro do cenário: soma à pontaria/reação do lado (padrão 0 = iguais)
@@ -54,6 +55,7 @@ var bonus_qualidade := [0.0, 0.0]   # parâmetro do cenário: soma à pontaria/r
 func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = null, opcoes: Dictionary = {}) -> void:
 	reserva_vermelha = opcoes.get("reserva_vermelha", false)
 	atacante = opcoes.get("atacante", 0)
+	sem_plano = opcoes.get("plano", "lider") == "nenhum"
 	n_esq_atac = opcoes.get("esq_atacante", 3)       # cenário: esquadrões de 6 por lado
 	n_esq_def = opcoes.get("esq_defensor", 2)
 	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
@@ -73,7 +75,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "razoes": [], "sync": [], "fumaca": {"lancadas": 0, "cruz_fumaca": 0, "cruz_expostos": 0, "cruz_livres": 0}, "salva": {"disp": 0, "perto": 0}, "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "entradas": [0, 0, 0, 0, 0, 0], "assalto_motivos": {}, "flanco": {"iniciados": 0, "chegaram": 0, "baixas": 0, "perdidos": 0}, "assaltos_total": 0, "razoes": [], "sync": [], "fumaca": {"lancadas": 0, "cruz_fumaca": 0, "cruz_expostos": 0, "cruz_livres": 0}, "salva": {"disp": 0, "perto": 0}, "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 

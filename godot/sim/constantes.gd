@@ -174,3 +174,9 @@ const SALVA_DUR := 12.0        # s de salva de explosivos antes do flanco sair
 const SALVA_CD := 3.0          # cadência de RPG/granada durante a salva (s)
 const GRUPO_CLUSTER := 30.0    # m: contatos a menos disso formam um grupo defensivo
 const FUMACA_CRUZ_ESPERA := 8.0  # s máximos esperando a fumaça antes de cruzar
+
+# --- plano que importa (rodada 5) ---
+const FORCA_MIN_PAPEL := 3.0   # esquadrão com menos que isto (metade de 6) sai do papel: o líder recua e replaneja
+const FLANCO_EXPOSTO_MAX := 0.3   # fração da rota de flanco vista por posição conhecida acima da qual se pede fumaça antes
+const FLANCO_ESPERA := 8.0     # s de espera pela fumaça antes de o flanco sair
+const FUMACA_GRUPO2_CD := 22.0 # s entre fumaças sobre o outro grupo inimigo
