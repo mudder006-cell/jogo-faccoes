@@ -1,4 +1,4 @@
-Mapa definitivo (Claude, 04/12/2026, a partir do pedido do Renan). **Proposta, aguarda OK do Renan.** Números provisórios.
+Mapa definitivo (Claude, 04/12/2026, a partir do pedido do Renan). **Aprovada pelo Renan em 04/12/2026:** país inventado com traços reais; 24 × 24 km para começar, mas o mapa deve crescer depois (tudo pensado para ser maior). Números provisórios.
 
 # Pedido do Renan
 "O mapa antigo ficou bem legal, mas quero maior e mais realista, parecido com cidades reais. 3 cidades grandes, umas 3 cidades pequenas entre elas e vilas como zona rural. Enorme mesmo. Inspirado em satélite do Oriente Médio (do Iêmen à Turquia, do Marrocos ao Irã/Afeganistão)."
