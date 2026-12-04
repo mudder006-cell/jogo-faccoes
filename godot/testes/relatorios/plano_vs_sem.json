@@ -1,0 +1,96 @@
+{
+  "lider": {
+    "assaltos": 58,
+    "assaltos_coordenados_%": 37.9,
+    "baixas_atacante_media": 9.97,
+    "baixas_defensor_media": 5.4,
+    "combates": 30,
+    "duracao_media_s": 568,
+    "empates": 5,
+    "entradas_na_fase_por_combate_[prender,flanquear,assaltar,consolidar]": [
+      4.43,
+      2.5,
+      1.9,
+      0.33
+    ],
+    "flancos": {
+      "baixas": 5,
+      "chegaram": 43,
+      "iniciados": 75,
+      "perdidos": 13
+    },
+    "mortes_do_atacante_por_fase_e_papel": {
+      "fase 1 (prender) manobrar": 19,
+      "fase 1 (prender) prender": 139,
+      "fase 1 (prender) reserva": 39,
+      "fase 2 (flanquear) manobrar": 20,
+      "fase 2 (flanquear) prender": 11,
+      "fase 2 (flanquear) reserva": 9,
+      "fase 3 (assaltar) manobrar": 53,
+      "fase 3 (assaltar) prender": 4,
+      "fase 3 (assaltar) reserva": 1,
+      "fase 4 (consolidar) consolidar": 1,
+      "fase 5 (retirada) retirada": 3
+    },
+    "mortes_do_atacante_total": 299,
+    "motivos_dos_assaltos": {
+      "assalto frontal (só um esquadrão em condição)": 1,
+      "coordenado": 22,
+      "flanco não chegou (tempo esgotado)": 15,
+      "prender: [em posição, sem atirar há 30 s] ": 20,
+      "prender: [em posição, sem atirar há 30 s] [em posição, sem atirar há 30 s] ": 15
+    },
+    "ms_por_passo": 3.06,
+    "razao_local": 3.47,
+    "tempo_por_fase_s_por_combate": [
+      54,
+      262,
+      223,
+      117,
+      4,
+      13
+    ],
+    "vitoria_atacante_%": 26.7,
+    "vitorias": 8
+  },
+  "nenhum": {
+    "assaltos": 0,
+    "assaltos_coordenados_%": 0,
+    "baixas_atacante_media": 14.17,
+    "baixas_defensor_media": 4.53,
+    "combates": 30,
+    "duracao_media_s": 137,
+    "empates": 3,
+    "entradas_na_fase_por_combate_[prender,flanquear,assaltar,consolidar]": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "flancos": {
+      "baixas": 0,
+      "chegaram": 0,
+      "iniciados": 0,
+      "perdidos": 0
+    },
+    "mortes_do_atacante_por_fase_e_papel": {
+      "fase 0 (aproximar) avançar": 425
+    },
+    "mortes_do_atacante_total": 425,
+    "motivos_dos_assaltos": {
+
+    },
+    "ms_por_passo": 3.19,
+    "razao_local": 0,
+    "tempo_por_fase_s_por_combate": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "vitoria_atacante_%": 6.7,
+    "vitorias": 2
+  }
+}
