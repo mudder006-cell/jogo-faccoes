@@ -236,7 +236,7 @@ func _confere_fim() -> void:
 	var df := 1 - at
 	var n := [0, 0]
 	for s in soldados:
-		if s.vivo: n[s.lado] += 1
+		if em_combate(s): n[s.lado] += 1        # só conta quem ainda pode lutar (não ferido e com munição)
 	if n[at] == 0:
 		fim = nome_lado(df)
 	elif n[df] == 0 and objetivo >= 0:
@@ -245,7 +245,7 @@ func _confere_fim() -> void:
 		var r: Rect2i = mapa.quarteiroes[objetivo].grow(5)
 		var dentro := [0, 0]
 		for s in soldados:
-			if s.vivo and r.has_point(mapa.cel(s.pos)): dentro[s.lado] += 1
+			if em_combate(s) and r.has_point(mapa.cel(s.pos)): dentro[s.lado] += 1
 		if dentro[df] == 0 and dentro[at] >= 3:
 			t_consolidado += K.DT
 			if t_consolidado >= K.TEMPO_CONSOLIDAR: fim = nome_lado(at)
@@ -267,6 +267,11 @@ func _confere_fim() -> void:
 	if t >= K.TEMPO_MAX and fim == "": fim = "empate"
 	if fim != "":
 		eventos.append({"t": "fim", "quem": fim})
+
+# soldado em condição de lutar: vivo, não ferido e com algo para atirar (igual para os dois lados)
+func em_combate(s) -> bool:
+	if not s.vivo or s.ferido: return false
+	return s.municao > 0 or s.pentes > 0 or s.foguetes > 0 or s.granadas > 0
 
 # ---------- consultas ----------
 func inimigos_vivos(lado: int) -> Array:

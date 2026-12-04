@@ -8,11 +8,12 @@ func _med(l: Array) -> float:
 	for v in l: s += v
 	return s / l.size()
 func _init() -> void:
-	var n := 30; var at := 4; var df := 2
+	var n := 30; var at := 4; var df := 2; var ini := 0
 	var saida := "res://testes/relatorios/plano_vs_sem.json"
 	var modos := ["lider", "nenhum"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="): n = int(a.substr(2))
+		if a.begins_with("ini="): ini = int(a.substr(4))
 		if a.begins_with("at="): at = int(a.substr(3))
 		if a.begins_with("df="): df = int(a.substr(3))
 		if a.begins_with("saida="): saida = a.substr(6)
@@ -21,11 +22,12 @@ func _init() -> void:
 	for modo in modos:
 		var vit := 0; var emp := 0
 		var b_at: Array = []; var b_df: Array = []; var dur: Array = []; var ms: Array = []; var razoes: Array = []
-		var ass := 0; var coord := 0
+		var ass := 0; var coord := 0; var lista: Array = []
 		var fase_t := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; var entradas := [0, 0, 0, 0, 0, 0]
 		var motivos := {}; var flanco := {"iniciados": 0, "chegaram": 0, "baixas": 0, "perdidos": 0}
 		var mortes := {}; var mortes_total := 0; var feridos_prender := 0
-		for i in n:
+		for i2 in n:
+			var i := ini + i2
 			var m = Mundo.new(100 + i % 6, 1000 + i, null, null, {"esq_atacante": at, "esq_defensor": df, "plano": modo})
 			m.gravar_eventos = false
 			m.ordem_do_jogador(m.objetivo_padrao())
@@ -35,6 +37,7 @@ func _init() -> void:
 			if m.fim == m.nome_lado(0): vit += 1; dur.append(m.t)
 			elif m.fim == "empate": emp += 1
 			else: dur.append(m.t)
+			lista.append([1 if m.fim == m.nome_lado(0) else (2 if m.fim == "empate" else 0), m.stats.baixas[0], m.stats.baixas[1], m.stats.assaltos, m.stats.assaltos_coord, snappedf(m.t, 1.0)])
 			b_at.append(m.stats.baixas[0]); b_df.append(m.stats.baixas[1])
 			razoes.append_array(m.stats.razoes)
 			ass += m.stats.assaltos; coord += m.stats.assaltos_coord
@@ -50,7 +53,7 @@ func _init() -> void:
 			"duracao_media_s": snappedf(_med(dur), 1.0), "assaltos": ass, "assaltos_coordenados_%": snappedf(100.0 * coord / maxf(1.0, ass), 0.1), "razao_local": snappedf(_med(razoes), 0.01), "ms_por_passo": snappedf(_med(ms), 0.01),
 			"tempo_por_fase_s_por_combate": [snappedf(fase_t[0] / n, 1.0), snappedf(fase_t[1] / n, 1.0), snappedf(fase_t[2] / n, 1.0), snappedf(fase_t[3] / n, 1.0), snappedf(fase_t[4] / n, 1.0), snappedf(fase_t[5] / n, 1.0)],
 			"entradas_na_fase_por_combate_[prender,flanquear,assaltar,consolidar]": [snappedf(float(entradas[1]) / n, 0.01), snappedf(float(entradas[2]) / n, 0.01), snappedf(float(entradas[3]) / n, 0.01), snappedf(float(entradas[4]) / n, 0.01)],
-			"motivos_dos_assaltos": motivos, "flancos": flanco, "mortes_do_atacante_por_fase_e_papel": mortes, "mortes_do_atacante_total": mortes_total}
+			"motivos_dos_assaltos": motivos, "flancos": flanco, "mortes_do_atacante_por_fase_e_papel": mortes, "mortes_do_atacante_total": mortes_total, "lista_[vit,baixas_at,baixas_df,assaltos,coord,t]": lista}
 		print("MODO ", modo, ": vitória ", res[modo]["vitoria_atacante_%"], "% empates ", emp, " baixas ", res[modo].baixas_atacante_media, "/", res[modo].baixas_defensor_media, " dur ", res[modo].duracao_media_s, " coord ", res[modo]["assaltos_coordenados_%"], "% (", ass, ") razão ", res[modo].razao_local, " ms ", res[modo].ms_por_passo)
 		if modo == "lider":
 			print("  tempo por fase (s/combate): ", res[modo].tempo_por_fase_s_por_combate)
