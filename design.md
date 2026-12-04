@@ -237,6 +237,7 @@ Origens de armamento: compra, doação de uma nação, doação de facção alia
 - Combate com cobertura, supressão, avanço em lances e flanco; memória de experiências por lugar e situação.
 - Economia por caixas e saque (o jogador manda caixas ao líder de batalhão, que distribui); detalhes depois.
 - Motor: recomendado Godot 4 (grátis, .exe para Windows); primeiro uma prova de combate jogável. O protótipo HTML fica congelado como referência de regras.
+- **Combate realista, plano que importa (Renan, 04/12/2026):** atacar posição preparada exige mais gente, como na vida real (curva medida no Godot, `godot/testes/relatorios/curva_forca.md`: atacante vence ~5% com 1,5:1, ~40% com 2:1, 70–85% com 3:1). A meta deixa de ser "18 contra 12 parelho"; passa a ser que, com as mesmas forças, um bom plano do líder (concentrar, prender, flanquear, fumaça, explosivo) vença bem mais e perca menos gente que um ataque sem plano. Quantos soldados mandar é decisão do jogador.
 
 ## Em aberto
 - Valores dos bônus do controle total.
