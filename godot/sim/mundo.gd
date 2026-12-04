@@ -69,7 +69,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
-		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
+		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "razoes": [], "sync": [], "fumaca": {"lancadas": 0, "cruz_fumaca": 0, "cruz_expostos": 0, "cruz_livres": 0}, "salva": {"disp": 0, "perto": 0}, "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
 		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
@@ -388,6 +388,7 @@ func fumaca_em(p: Vector2) -> bool:
 
 func lanca_fumaca(s, ponto: Vector2) -> void:
 	s.fumacas -= 1
+	stats.fumaca.lancadas += 1
 	var pos: Vector2 = ponto + Vector2(rng.randfn(0.0, 2.0), rng.randfn(0.0, 2.0))
 	fumacas.append({"pos": pos, "t_ini": t + K.FUMACA_ATRASO, "t_fim": t + K.FUMACA_ATRASO + K.FUMACA_DUR})
 	ev({"t": "fumaca", "de": s.pos, "para": pos, "dur": K.FUMACA_DUR})
@@ -571,7 +572,7 @@ func _aplica_dano(a, s, dano: float) -> void:
 func _mata(a, s) -> void:
 	stats.mortes.append({"lado": a.lado, "t": t, "dist": a.pos.distance_to(s.pos), "movendo": a.movendo, "cob": cobertura_contra(a, s.pos) >= 0.0,
 		"papel": esquadroes[a.esq].papel, "fase": lider_atac.plano.get("fase", -1) if a.lado == 0 else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
-		"atirador_exposto": t < s.exposto_ate, "causa": causa, "ferido": a.ferido})
+		"atirador_exposto": t < s.exposto_ate, "atirador_esq": esquadroes[s.esq].nome, "causa": causa, "ferido": a.ferido})
 	a.vivo = false
 	a.vida = 0.0
 	a.postura = 2
@@ -668,6 +669,9 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 		for e in soldados:
 			if e.vivo and e.lado != s.lado: dmin = minf(dmin, e.pos.distance_to(pos))
 		if dmin < 4.0: stats.expl.perto += 1
+		if lider_atac.plano.get("salva_ate", -1.0) > t:
+			stats.salva.disp += 1
+			if dmin < 4.0: stats.salva.perto += 1
 	ev({"t": "explosivo", "de": o, "para": pos, "z": zpos, "rpg": rpg, "lado": s.lado, "oz": oz})
 	causa = "rpg" if rpg else "granada"
 	explosao(pos, zpos, s, rpg)

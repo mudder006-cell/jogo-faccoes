@@ -143,32 +143,69 @@ func recebe_ordem(q: int) -> void:
 
 func _planeja_aproximacao() -> void:
 	var c: Vector2 = plano.centro
-	var base: Vector2 = base
-	var cam: Array = _caminho_plano(base, c)
-	# ponto de encontro: DIST_APROXIMA antes do fim do caminho
-	var acum := 0.0
-	var ponto: Vector2 = c
-	for i in range(cam.size() - 1, 0, -1):
-		acum += cam[i].distance_to(cam[i - 1])
-		if acum >= K.DIST_APROXIMA:
-			ponto = cam[i - 1]
-			break
-	plano.encontro = ponto
-	var dir: Vector2 = (ponto - base).normalized()
-	var perp := Vector2(-dir.y, dir.x)
-	var k := 0
-	for e in esquadroes_azuis():
-		if e.vivos().is_empty(): continue
-		var alvo: Vector2 = ponto + perp * (k - 1) * 12.0
-		var p: Array = _caminho_plano(e.centro(), alvo)
+	var dir_obj: Vector2 = (base - c).normalized()
+	var azuis := esquadroes_azuis()
+	var vivos_e: Array = []
+	for e in azuis:
+		if not e.vivos().is_empty(): vivos_e.append(e)
+	# três eixos de aproximação, em ângulos diferentes vistos do quarteirão, a DIST_REUNIAO dele (fora da visão inimiga)
+	var rotas: Array = []
+	var n_e := vivos_e.size()
+	for k in n_e:
+		var ang: float = deg_to_rad(K.EIXO_ANGULO * (k - (n_e - 1) * 0.5))
+		var pt: Vector2 = c + dir_obj.rotated(ang) * K.DIST_REUNIAO
+		pt.x = clampf(pt.x, 6.0, 394.0); pt.y = clampf(pt.y, 6.0, 394.0)
+		var cel: Vector2i = m.mapa.livre_perto(m.mapa.cel(pt), 12)
+		pt = m.mapa.centro(cel)
+		var p: Array = _caminho_plano(vivos_e[k].centro(), pt)
+		rotas.append({"e": vivos_e[k], "pt": pt, "via": _amostra(p, 10.0), "len": _tam(p)})
+		# rotas cobertas DIFERENTES: encarece as células perto desta rota para a próxima divergir
+		for q in p:
+			var cq: Vector2i = m.mapa.cel(q)
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					var c2 := Vector2i(cq.x + dx, cq.y + dy)
+					if m.mapa.anda(c2): astar_plan.set_point_weight_scale(c2, astar_plan.get_point_weight_scale(c2) + 0.6)
+	# sincronização: quem tem caminho mais curto parte depois, para todos chegarem juntos
+	var lmax := 0.0
+	for r in rotas: lmax = maxf(lmax, r.len)
+	plano.partidas = []
+	plano.chegadas = {}
+	plano.subfase = "reunir"
+	for r in rotas:
+		var e = r.e
+		var atraso: float = (lmax - r.len) / K.VEL_MARCHA
 		seq += 1
 		e.papel = "avançar"
-		e.ordem = {"tipo": "mover", "id": seq, "via": _amostra(p, 10.0)}
+		e.chegou = false
+		e.ordem = {"tipo": "segurar", "id": seq, "centro": e.centro(), "raio": 12.0, "texto": "aguardando a hora de partir (aproximação sincronizada)"}
 		plano.papeis[e.id] = "avançar"
-		k += 1
+		plano.partidas.append({"e": e, "t": m.t + atraso, "via": r.via, "ponto": r.pt, "feito": false})
 	plano.fase = 0
 	plano.t_fase = m.t
-	_log("Fase 1: os três esquadrões avançam em colunas até %s, a uns %d m do quarteirão, procurando contato." % [m.mapa.nome_lugar(ponto), int(K.DIST_APROXIMA)])
+	plano.t_reuniao = m.t + lmax / K.VEL_MARCHA + K.REUNIAO_ESPERA
+	_log("Fase 1: os esquadrões seguem por %d eixos diferentes até pontos a %d m do quarteirão, partindo em horas ajustadas para chegarem juntos." % [rotas.size(), int(K.DIST_REUNIAO)])
+
+func _avanca_ao_encontro() -> void:
+	# já reunidos: avançam juntos, por eixos distintos, até perto do quarteirão procurando contato
+	var c: Vector2 = plano.centro
+	var dir_obj: Vector2 = (base - c).normalized()
+	var azuis: Array = []
+	for e in esquadroes_azuis():
+		if not e.vivos().is_empty(): azuis.append(e)
+	var k := 0
+	for e in azuis:
+		var ang: float = deg_to_rad(K.EIXO_ANGULO * 0.8 * (k - (azuis.size() - 1) * 0.5))
+		var pt: Vector2 = c + dir_obj.rotated(ang) * K.DIST_APROXIMA
+		pt.x = clampf(pt.x, 6.0, 394.0); pt.y = clampf(pt.y, 6.0, 394.0)
+		pt = m.mapa.centro(m.mapa.livre_perto(m.mapa.cel(pt), 12))
+		var p: Array = _caminho_plano(e.centro(), pt)
+		seq += 1
+		e.ordem = {"tipo": "mover", "id": seq, "via": _amostra(p, 10.0)}
+		k += 1
+	plano.subfase = "avancar"
+	plano.t_fase = m.t
+	_log("Esquadrões reunidos; avançam juntos até a %d m do quarteirão, procurando contato." % int(K.DIST_APROXIMA))
 
 # ---------- laço do líder ----------
 func passo() -> void:
@@ -185,6 +222,7 @@ func passo() -> void:
 		3: _fase_assaltar(fresco)
 		4: _fase_consolidar(fresco)
 	if plano.fase in [1, 2, 3]:
+		_atualiza_grupo2()
 		_confere_replanejo(fresco)
 	_atualiza_texto()
 
@@ -201,8 +239,54 @@ func _centro_contatos(lista: Array, perto_de: Vector2) -> Vector2:
 			soma += c.pos; n += 1
 	return soma / n
 
+# agrupa contatos (<= GRUPO_CLUSTER m entre si) e escolhe UM grupo para atacar: o mais fraco (menos contatos), em empate o mais perto.
+# Guarda os outros grupos em plano.grupo2 (serão cegados/observados).
+func _escolhe_grupo(lista: Array, perto_de: Vector2) -> Vector2:
+	var grupos: Array = []
+	for cn in lista:
+		var ach = null
+		for g in grupos:
+			if g.centro.distance_to(cn.pos) < K.GRUPO_CLUSTER: ach = g; break
+		if ach == null:
+			grupos.append({"centro": cn.pos, "n": 1, "soma": cn.pos})
+		else:
+			ach.n += 1; ach.soma += cn.pos; ach.centro = ach.soma / ach.n
+	if grupos.is_empty(): return plano.centro
+	var melhor = grupos[0]
+	for g in grupos:
+		var sg: float = g.n * 100.0 + g.centro.distance_to(perto_de)
+		var sm: float = melhor.n * 100.0 + melhor.centro.distance_to(perto_de)
+		if sg < sm: melhor = g
+	plano.grupo2 = []
+	for g in grupos:
+		if g != melhor: plano.grupo2.append(g.centro)
+	return melhor.centro
+
 func _fase_aproximar(fresco: Array) -> void:
 	var azuis := esquadroes_azuis()
+	if plano.get("subfase", "") == "reunir":
+		for pa in plano.partidas:
+			if not pa.feito and m.t >= pa.t:
+				pa.feito = true
+				seq += 1
+				pa.e.ordem = {"tipo": "mover", "id": seq, "via": pa.via}
+				pa.e.chegou = false
+		var todos := true
+		var algum := false
+		for pa in plano.partidas:
+			var e = pa.e
+			if e.vivos().is_empty(): continue
+			if pa.feito and e.chegou and e.ordem.get("tipo", "") == "mover":
+				if not plano.chegadas.has(e.id): plano.chegadas[e.id] = m.t
+			if not plano.chegadas.has(e.id): todos = false
+			else: algum = true
+		if todos and algum:
+			var ts: Array = plano.chegadas.values()
+			m.stats.sync.append(ts.max() - ts.min())
+			_log("Os três esquadrões chegaram aos pontos de reunião com %d s de diferença." % int(ts.max() - ts.min()))
+			_avanca_ao_encontro()
+		elif m.t > plano.t_reuniao:
+			_avanca_ao_encontro()
 	var contato := not contatos_frescos(20.0).is_empty()
 	var perto_obj := false
 	var suspeita = null
@@ -215,7 +299,7 @@ func _fase_aproximar(fresco: Array) -> void:
 	if contato:
 		var frente = _esq_mais_perto(plano.centro)
 		var c0: Vector2 = frente.centro() if frente != null else plano.centro
-		_entra_prender(_centro_contatos(contatos_frescos(20.0), c0), "contato com o inimigo")
+		_entra_prender(_escolhe_grupo(contatos_frescos(20.0), c0), "contato com o inimigo")
 	elif suspeita != null:
 		_entra_prender(suspeita, "lição da rodada anterior: de lá já saiu fogo que nos custou gente")
 	elif perto_obj:
@@ -261,6 +345,8 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 	plano.alvo_nome = m.mapa.nome_lugar(c)
 	plano.t_posicao = -1.0
 	plano.pico = 0
+	plano.salva_ate = -1.0
+	for e0 in esquadroes_azuis(): e0.salva = []
 	plano.rota = []
 	plano.rota_valida = false
 	plano.motivo = motivo
@@ -288,6 +374,16 @@ func _entra_prender(c: Vector2, motivo: String, trocar_papeis: bool = false) -> 
 			e.papel = "reserva"
 			e.ordem = {"tipo": "segurar", "id": seq, "centro": e.centro(), "raio": 12.0, "texto": "sem condição de luta; refazendo-se na retaguarda"}
 			plano.papeis[e.id] = "reserva"
+	# o outro grupo inimigo conhecido é cegado com fumaça e observado por 1-2 soldados em prontidão (esquadrão que prende de apoio)
+	for e0 in esquadroes_azuis(): e0.vigia_extra = []
+	if n_prender == 2 and not plano.get("grupo2", []).is_empty():
+		var apoio = rank[1]
+		apoio.vigia_extra = plano.grupo2.duplicate()
+		var g2: Vector2 = plano.grupo2[0]
+		var dg: float = g2.distance_to(apoio.centro())
+		if dg >= K.FUMACA_ALC_MIN and dg <= K.FUMACA_ALC_MAX and m.t - apoio.t_fumaca > 20.0:
+			apoio.pedido_fumaca = g2
+			apoio.t_fumaca = m.t
 	var nomes_p: Array = []
 	for i in n_prender: nomes_p.append(rank[i].nome)
 	_log("Fase 2: %s. %s prende %s." % [motivo, " e ".join(nomes_p), plano.alvo_nome])
@@ -331,7 +427,9 @@ func _fase_prender(fresco: Array) -> void:
 		plano.pico = maxi(plano.get("pico", 0), rec)
 		var superior: bool = (m.t - plano.t_posicao >= K.SUPERIORIDADE_MIN_POSICAO) and (rec <= maxf(2.0, K.SUPERIORIDADE_FRACAO * plano.pico))
 		var estouro: bool = m.t - plano.t_posicao >= K.PRENDER_MAX
-		if tem_manobra and (superior or estouro):
+		if tem_manobra and (superior or estouro) and plano.get("salva_ate", -1.0) < 0.0:
+			_inicia_salva()
+		if tem_manobra and (superior or estouro) and plano.get("salva_ate", -1.0) >= 0.0 and m.t >= plano.salva_ate:
 			_log("Superioridade de fogo (fogo inimigo ouvido caiu de %d para %d tiros em 20 s); mando flanquear." % [plano.pico, rec] if superior else "Tempo máximo prendendo; mando flanquear.")
 			_entra_flanquear()
 		elif not tem_manobra and m.t - plano.t_posicao > 40.0:
@@ -347,6 +445,38 @@ func _fase_prender(fresco: Array) -> void:
 			_entra_flanquear()
 		else:
 			_replaneja("a fase de prender travou")
+
+# salva de RPG e lança-granadas sobre todas as posições conhecidas do ponto escolhido, antes de o flanco sair
+func _inicia_salva() -> void:
+	var C: Vector2 = plano.alvo
+	var pts: Array = [C]
+	for id in m.contatos[lado]:
+		var cn = m.contatos[lado][id]
+		if cn.pos.distance_to(C) < 35.0 and m.t - cn.t < K.CONTATO_PARADO_IDADE and not m.soldados[id].vivo == false:
+			var novo := true
+			for q in pts:
+				if q.distance_to(cn.pos) < 3.0: novo = false
+			if novo: pts.append(cn.pos)
+	plano.salva_ate = m.t + K.SALVA_DUR
+	for e in esquadroes_azuis():
+		if plano.papeis.get(e.id, "") == "prender": e.salva = pts.duplicate()
+	_log("Salva de RPG e granadas sobre %d posições conhecidas antes do flanco sair." % pts.size())
+
+# outros grupos defensivos conhecidos (longe do ponto escolhido): vão para plano.grupo2 (evitados, cegados, vigiados)
+func _atualiza_grupo2() -> void:
+	var grupos: Array = []
+	for id in m.contatos[lado]:
+		var cn = m.contatos[lado][id]
+		if not m.soldados[id].vivo or m.t - cn.t > K.CONTATO_PARADO_IDADE: continue
+		if cn.pos.distance_to(plano.alvo) < K.GRUPO_CLUSTER * 1.3: continue
+		var ach = null
+		for g in grupos:
+			if g.centro.distance_to(cn.pos) < K.GRUPO_CLUSTER: ach = g; break
+		if ach == null: grupos.append({"centro": cn.pos, "n": 1, "soma": cn.pos})
+		else:
+			ach.n += 1; ach.soma += cn.pos; ach.centro = ach.soma / ach.n
+	plano.grupo2 = []
+	for g in grupos: plano.grupo2.append(g.centro)
 
 func _esq_do_papel(p: String):
 	for e in esquadroes_azuis():
@@ -488,6 +618,13 @@ func _entra_assaltar(flanco_ok: bool) -> void:
 	var C: Vector2 = plano.alvo
 	var coord: bool = prender != null and prender.em_posicao and (m.t - prender.disparou_t) < 30.0 and plano.rota_valida and flanco_ok
 	m.stats.assaltos += 1
+	var n_at := 0
+	var n_df := 0
+	for so in m.soldados:
+		if not so.vivo: continue
+		if so.lado == lado and so.pos.distance_to(C) < 60.0: n_at += 1
+		elif so.lado != lado and so.pos.distance_to(C) < 25.0: n_df += 1
+	m.stats.razoes.append(float(n_at) / maxf(1.0, n_df))
 	if m.stats.t_assalto < 0.0: m.stats.t_assalto = m.t
 	if coord: m.stats.assaltos_coord += 1
 	plano.coord = coord
@@ -556,8 +693,10 @@ func _entra_consolidar() -> void:
 func _fase_consolidar(fresco: Array) -> void:
 	var novos := contatos_frescos(8.0)
 	for c in novos:
-		if c.pos.distance_to(plano.centro) < 45.0 and m.t - plano.t_fase > 5.0:
-			_entra_prender(c.pos, "apareceu inimigo no quarteirão", false)
+		if c.pos.distance_to(plano.centro) < 130.0 and m.t - plano.t_fase > 5.0:
+			_log("Ponto tomado; passo ao próximo grupo inimigo conhecido.")
+			plano.grupo2 = []
+			_entra_prender(c.pos, "novo grupo inimigo", false)
 			return
 
 # ---------- replanejar ----------

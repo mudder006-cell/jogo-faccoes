@@ -15,6 +15,7 @@ static func passo(m, e) -> void:
 		if s.sup > 0.5: n_sup += 1
 	e.sob_fogo = float(n_sup) / vivos.size()
 	e.supressar = _ponto_supressao(m, e, vivos)
+	if not e.salva.is_empty() and m.lider_atac.plano.get("salva_ate", -1.0) < m.t: e.salva = []
 	e.pontos_sup = _pontos_sup(m, e)
 	_designa_vigias(m, e, vivos)
 	if e.lado == m.atacante and e.ordem.get("tipo", "") == "prender":
@@ -155,7 +156,7 @@ static func _designa_vigias(m, e, vivos: Array) -> void:
 	var tipo: String = e.ordem.get("tipo", "")
 	var pts: Array = []
 	if tipo == "prender":
-		pts = e.pontos_sup.duplicate()
+		pts = e.vigia_extra.duplicate() if not e.vigia_extra.is_empty() else e.pontos_sup.duplicate()
 	elif tipo == "defender" or tipo == "segurar":
 		for id in e.conhecidos:
 			var k = e.conhecidos[id]
@@ -269,16 +270,31 @@ static func _lances(m, e, vivos: Array, metas: Dictionary) -> void:
 	e.tomadas = {}
 	var c: Vector2 = e.centro()
 	var ameaca = _ameaca(m, e, c)
-	# fumaça para cruzar terreno aberto: o granadeiro joga entre o esquadrão e a ameaça conhecida
-	if ameaca != null and e.pedido_fumaca == null and m.t - e.t_fumaca > 35.0:
-		var dam: float = ameaca.distance_to(c)
-		var tem := false
-		for s0 in e.soldados:
-			if s0.vivo and s0.fumacas > 0: tem = true
-		if tem and dam >= 35.0 and dam <= 110.0:
-			e.pedido_fumaca = c + (ameaca - c).normalized() * 18.0
-			e.t_fumaca = m.t
-			m.ev({"t": "texto", "msg": "%s pede fumaça para cruzar o terreno aberto." % e.nome})
+	# Fumaça ANTES de cruzar trecho aberto visto por posição conhecida: o granadeiro joga entre o trecho e a posição,
+	# e o lance só começa quando a fumaça fecha (espera no máximo FUMACA_CRUZ_ESPERA s).
+	if ameaca != null:
+		var alvo_hop: Vector2 = e.via[mini(e.via_i + 2, e.via.size() - 1)] if metas.is_empty() else c
+		var meio: Vector2 = (c + alvo_hop) * 0.5
+		var cm: Vector2i = m.mapa.cel(meio)
+		var aberto: bool = not m.mapa.cover_em.has(cm.y * m.mapa.n + cm.x)
+		var visto: bool = aberto and ameaca.distance_to(meio) < K.VISAO and m.mapa.raio3(ameaca, K.EXPOSTO_ALTURA, meio, 1.0) >= 1.0
+		if visto:
+			if m.fumaca_bloqueia(ameaca, meio):
+				m.stats.fumaca.cruz_fumaca += 1
+			else:
+				var tem := false
+				for s0 in e.soldados:
+					if s0.vivo and s0.fumacas > 0: tem = true
+				if lance.get("t_espera", -1.0) < 0.0: lance.t_espera = m.t
+				if tem and m.t - lance.t_espera < K.FUMACA_CRUZ_ESPERA:
+					if e.pedido_fumaca == null and m.t - e.t_fumaca > 6.0:
+						e.pedido_fumaca = meio + (ameaca - meio).normalized() * 8.0
+						e.t_fumaca = m.t
+					return                                   # espera a fumaça fechar antes de cruzar
+				m.stats.fumaca.cruz_expostos += 1
+		else:
+			m.stats.fumaca.cruz_livres += 1
+	lance.t_espera = -1.0
 	var tgt := Vector2.ZERO
 	if metas.is_empty():
 		var i: int = mini(e.via_i + 2, e.via.size() - 1)
@@ -354,6 +370,7 @@ static func _avanca_via(m, e, vivos: Array, nome: String) -> void:
 	var fim: Vector2 = e.via.back()
 	var todos := true
 	for s in vivos:
+		if s.ferido: continue          # ferido não anda com o esquadrão: não segura a chegada
 		if s.pos.distance_to(fim) > 16.0: todos = false
 	if todos or c.distance_to(fim) < 7.0:
 		if not e.chegou:
@@ -396,7 +413,7 @@ static func _prender(m, e, vivos: Array) -> void:
 			metas[s.id] = m.mapa.covers[i].pos if i >= 0 else e.postos_pos.get(s.id, s.pos)
 	var perto := 0
 	for s in vivos:
-		if metas.has(s.id) and s.pos.distance_to(metas[s.id]) < 4.0: perto += 1
+		if metas.has(s.id) and (s.pos.distance_to(metas[s.id]) < 4.0 or s.ferido): perto += 1
 	if perto >= int(ceil(vivos.size() * 0.6)) or m.t - e.t_ordem > 50.0:
 		e.em_posicao = true
 	if _alerta(m, e) and not e.em_posicao:
@@ -418,6 +435,20 @@ static func _calcula_postos(m, e, vivos: Array, alvo: Vector2) -> void:
 	e.postos_alvo = alvo
 	var c: Vector2 = e.centro()
 	var lista: Array = []
+	# a abertura (janela/porta/trecho de muro) por onde o defensor aparece: a linha de tiro tem de chegar nela, não ao corpo
+	var abertura: Vector2 = alvo
+	var z_ab := 1.0
+	var ca: Vector2i = m.mapa.cel(alvo)
+	var lcov = m.mapa.cover_em.get(ca.y * m.mapa.n + ca.x)
+	if lcov != null:
+		for ci in lcov:
+			var cpa: Dictionary = m.mapa.covers[ci]
+			var oc: Vector2i = cpa.c + Vector2i(cpa.dir)
+			abertura = m.mapa.centro(oc)
+			z_ab = cpa.get("andar", 0) * m.mapa.PE + (1.5 if cpa.tipo == "janela" else 1.2)
+			break
+	# isolar o alvo: evitar postos que o OUTRO grupo inimigo conhecido enxerga (ele apoiaria o alvo com fogo)
+	var evitar: Array = m.lider_atac.plano.get("grupo2", []) if e.lado == m.lider_atac.lado else []
 	var tem_mg := false
 	for s0 in vivos:
 		if s0.papel == "metralhador": tem_mg = true
@@ -432,8 +463,10 @@ static func _calcula_postos(m, e, vivos: Array, alvo: Vector2) -> void:
 			if not m.mapa.protege(cp, (alvo - cp.pos).normalized()): continue
 			var andar: int = cp.get("andar", 0)
 			# o posto tem de enxergar o alvo (raio 3D, do olho no andar da janela até o peito do alvo)
-			if m.mapa.raio3(cp.pos, andar * m.mapa.PE + K.OLHO_DE_PE, alvo, 1.0) < 1.0: continue
-			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - (95.0 if tem_mg else 45.0)) * 0.5 + m.rng.randf() * 3.0 - K.BONUS_ANDAR * andar - 3.0 * m.mapa.res_frac_cover(i)
+			if m.mapa.raio3(cp.pos, andar * m.mapa.PE + K.OLHO_DE_PE, abertura, z_ab) < 1.0: continue
+			var sc: float = c.distance_to(cp.pos) * 0.5 + absf(d - (faixa[1] * 0.9 if tem_mg else 45.0)) * 0.5 + m.rng.randf() * 3.0 - K.BONUS_ANDAR * andar - 3.0 * m.mapa.res_frac_cover(i)
+			for g2 in evitar:
+				if g2.distance_to(cp.pos) < K.VISAO and m.mapa.raio3(g2, K.EXPOSTO_ALTURA, cp.pos, 1.2) >= 1.0: sc += 45.0
 			lista.append([sc, i])
 		if lista.size() >= vivos.size(): break
 	lista.sort_custom(func(a, b): return a[0] < b[0])

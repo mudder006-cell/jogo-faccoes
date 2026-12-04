@@ -165,3 +165,12 @@ const SUPERIORIDADE_MIN_POSICAO := 25.0   # s em posição antes de avaliar a su
 const SUPERIORIDADE_FRACAO := 0.4  # fogo inimigo ouvido nos últimos 20 s <= isto do pico = superioridade
 const PRENDER_MAX := 90.0          # s máximos prendendo antes de flanquear mesmo sem superioridade
 const SUP_COM_COBERTURA_NOVO := 0.7
+
+# --- concentração de força (rodada 4) ---
+const DIST_REUNIAO := 190.0    # m do quarteirão onde os 3 esquadrões se reúnem (fora da visão de 160 m)
+const EIXO_ANGULO := 38.0      # graus entre os eixos de aproximação
+const REUNIAO_ESPERA := 45.0   # s extras de espera por quem ainda não chegou
+const SALVA_DUR := 12.0        # s de salva de explosivos antes do flanco sair
+const SALVA_CD := 3.0          # cadência de RPG/granada durante a salva (s)
+const GRUPO_CLUSTER := 30.0    # m: contatos a menos disso formam um grupo defensivo
+const FUMACA_CRUZ_ESPERA := 8.0  # s máximos esperando a fumaça antes de cruzar

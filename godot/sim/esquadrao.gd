@@ -68,3 +68,6 @@ var alvo_rpg = null
 var pedido_fumaca = null
 var pontos_sup: Array = []
 var t_fumaca := -99.0
+var salva: Array = []
+var vigia_extra: Array = []
+var t_chegada := -1.0

@@ -30,7 +30,7 @@ func roda(sem_mapa: int, sem_combate: int, mem, mapa, rodada: int) -> Dictionary
 		"cob_azul": snappedf(m.porcentagem_cobertura(at), 0.1), "cob_verm": snappedf(m.porcentagem_cobertura(1 - at), 0.1),
 		"assaltos": m.stats.assaltos, "assaltos_coord": m.stats.assaltos_coord, "replanos": m.stats.replanos,
 		"flancos": m.stats.flancos, "ms_total": snappedf(ms, 1.0), "ms_por_passo": snappedf(ms / maxf(1.0, m.stats.ticks), 0.001),
-		"ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0), "acertos_amigos": m.stats.acertos_amigos,
+		"razoes": m.stats.razoes, "sync": m.stats.sync, "fumaca": m.stats.fumaca, "salva": m.stats.salva, "ms_planejando": snappedf(m.stats.tempo_planejando_ms, 1.0), "acertos_amigos": m.stats.acertos_amigos,
 		"baixas_pos": m.stats.baixas_pos, "granadas": m.stats.granadas, "tiros": m.stats.tiros,
 	}
 	return r
@@ -107,6 +107,8 @@ func _resumo(res: Dictionary) -> Dictionary:
 	var bv: Array = []
 	var tem: Array = []
 	var empates := 0
+	var razoes: Array = []
+	var syncs: Array = []
 	for c in cs + res.rodadas:
 		if c.fim == "azul": vit += 1
 		cob_a.append(c.cob_azul); cob_v.append(c.cob_verm)
@@ -114,6 +116,7 @@ func _resumo(res: Dictionary) -> Dictionary:
 		for f in c.flancos:
 			dist.append(f.dist_media); dist_d.append(f.dist_direta); exp.append(f.exposto); exp_d.append(f.exposto_direta)
 		ms.append(c.ms_por_passo); bz.append(c.baixas_azul); bv.append(c.baixas_verm)
+		razoes.append_array(c.razoes); syncs.append_array(c.sync)
 		if c.fim == "empate": empates += 1
 		else: tem.append(c.tempo_s)
 	var todos: Array = cs + res.rodadas
@@ -128,6 +131,23 @@ func _resumo(res: Dictionary) -> Dictionary:
 			por_rodada[k].controle_baixas.append(c.controle_sem_memoria_baixas_azul)
 		por_rodada[k].baixas_azul.append(c.baixas_azul)
 		if c.fim == "azul": por_rodada[k].vitorias += 1
+	# memória: diferença pareada (rodada com memória - controle sem memória, mesma semente) por mapa, com desvio-padrão
+	var difs := {}
+	for c in res.rodadas:
+		if c.has("controle_sem_memoria_baixas_nos_quentes"):
+			var k2 := str(c.rodada)
+			if not difs.has(k2): difs[k2] = []
+			difs[k2].append(float(c.baixas_nos_quentes - c.controle_sem_memoria_baixas_nos_quentes))
+	var memoria := {}
+	for k2 in difs:
+		var l: Array = difs[k2]
+		var mu := 0.0
+		for v in l: mu += v
+		mu /= maxf(1.0, l.size())
+		var vr := 0.0
+		for v in l: vr += (v - mu) * (v - mu)
+		var dp := sqrt(vr / maxf(1.0, l.size() - 1.0))
+		memoria["rodada " + k2] = {"mapas": l.size(), "dif_media_baixas_nos_pontos_quentes": snappedf(mu, 0.01), "desvio_padrao": snappedf(dp, 0.01), "erro_padrao": snappedf(dp / sqrt(maxf(1.0, l.size())), 0.01)}
 	var pr := {}
 	for k in por_rodada:
 		pr[k] = {"media_baixas_nos_pontos_quentes": _media(por_rodada[k].quentes), "media_baixas_azul": _media(por_rodada[k].baixas_azul), "vitorias_azul": por_rodada[k].vitorias,
@@ -142,5 +162,6 @@ func _resumo(res: Dictionary) -> Dictionary:
 		"n_flancos": dist.size(),
 		"baixas_azul_media": _media(bz), "baixas_verm_media": _media(bv), "duracao_media_s_sem_empates": _media(tem), "empates_1200s": empates, "vitorias_vermelho": todos.size() - vit - empates,
 		"ms_por_passo_media": _media(ms),
-		"rodadas": pr,
+		"rodadas": pr, "memoria_pareada": memoria,
+		"razao_local_assalto_media": _media(razoes), "n_assaltos_medidos": razoes.size(), "sincronia_chegada_s": _media(syncs),
 	}

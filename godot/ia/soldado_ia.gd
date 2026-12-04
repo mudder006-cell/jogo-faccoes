@@ -213,6 +213,23 @@ static func _atira(m, s, e, abalado: bool) -> void:
 		if s.pentes > 0: s.recarga = arma.recarga
 		return
 	var alvo = _escolhe_alvo(m, s)
+	# salva (preparação antes do flanco): RPG e granada sobre as posições conhecidas, em cadência curta
+	if not e.salva.is_empty() and not s.movendo:
+		var idx: int = (s.slot + s.foguetes + s.granadas) % e.salva.size()
+		var ps: Vector2 = e.salva[idx]
+		var dps: float = ps.distance_to(s.pos)
+		if s.foguetes > 0 and s.cd_rpg <= 0.0 and dps >= K.RPG_ALC_MIN and dps <= K.RPG_ALC_MAX and _sem_amigo_perto(m, s, ps, K.RPG_RAIO + K.FOGO_AMIGO_MARGEM):
+			m.lanca_explosivo(s, ps, true)
+			s.cd_rpg = K.SALVA_CD
+			s.cd = 1.0
+			s.t_atirou = m.t
+			return
+		if s.granadas > 0 and s.cd_granada <= 0.0 and dps >= 15.0 and dps <= K.GRANADA_ALC_MAX and _sem_amigo_perto(m, s, ps, K.GRANADA_RAIO + K.FOGO_AMIGO_MARGEM):
+			m.lanca_explosivo(s, ps, false)
+			s.cd_granada = K.SALVA_CD
+			s.cd = 1.0
+			s.t_atirou = m.t
+			return
 	# AT: foguete de RPG contra quem está em prédio/janela ou em grupo (o sargento aponta o alvo)
 	if s.foguetes > 0 and s.cd_rpg <= 0.0 and not s.movendo:
 		var pr = _alvo_rpg(m, s, e)
