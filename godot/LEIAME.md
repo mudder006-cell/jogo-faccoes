@@ -47,6 +47,7 @@ Teste: `godot --headless --path godot/ --script res://testes/rodar_testes.gd -- 
 - **Salva:** antes do flanco sair, durante 12 s os esquadrões que prendem disparam RPG e granadas (cadência 3 s) sobre todas as posições conhecidas do ponto.
 - **Prender de longe:** o posto precisa de linha de tiro 3D até a ABERTURA (janela/porta/muro) onde o defensor aparece, não até o corpo; sem posto a 70-120 m, o mais longe possível.
 - **Ferido não segura o esquadrão:** feridos deixaram de contar na regra "chegou ao fim da rota" e na de "em posição" (isso travava flancos por minutos).
+- **Resultado honesto:** mesmo assim o ataque ainda perde quase sempre (ver relatório); os dois grupos defensivos vizinhos (50 m) causam metade das baixas cada, e o flanco/assalto raramente chega coordenado.
 - **Medidas:** `testes/diagnostico.gd` (a)-(i): explosivos, supressão, exposição, distância das mortes, razão local no assalto, sincronia, fumaça, salva. `rodar_testes.gd` agora dá a razão local média, a sincronia e a memória pareada (média e desvio da diferença com memória menos controle, por mapa).
 
 ## Números provisórios
