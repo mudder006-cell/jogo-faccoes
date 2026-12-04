@@ -186,3 +186,16 @@ const SUP_RESERVA_MUNICAO := 0.25   # fração da munição guardada: abaixo dis
 const SUP_CICLO := 12.0            # s do ciclo de revezamento da metralhadora
 const SUP_DUTY := 0.6              # fração do ciclo em que ela atira
 const SUP_FUZIL_PROB := 0.45       # chance de um fuzileiro dar tiro de supressão a cada oportunidade
+
+# ---- rodada 7: exercícios do sargento e gestos (provisórios) ----
+const EX_CD := 20.0              # s até o mesmo exercício poder disparar de novo no esquadrão
+const EX_FUGA_BAIXAS := 0.25     # fuga por moral: fração do esquadrão já perdida
+const EX_PERTO := 40.0           # m: emboscada de perto (abaixo) e de longe (acima)
+const EX_PERTO_MAX := 15.0       # s máximos da emboscada de perto
+const EX_LONGE_MAX := 14.0       # s máximos para sair da linha de tiro
+const EX_RESPOSTA := 6.0         # s de resposta ao fogo no contato de frente
+const EX_PREDIO_DIST := 45.0     # m: distância do prédio para o exercício de entrar
+const EX_PREDIO_MAX := 45.0      # s máximos para limpar o prédio
+const EX_GRANADA_AVISO := 9.0    # m: soldado perto da granada caindo reage
+const GRANADA_PAVIO := 1.5       # s entre a granada cair e explodir (dá tempo de reagir)
+const QUINA_PERFIL := 0.5        # inclinado na quina, o corpo exposto é metade da largura

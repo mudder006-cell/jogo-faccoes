@@ -503,10 +503,10 @@ func _fumaca_grupo2() -> void:
 	for e in esquadroes_azuis():
 		if plano.papeis.get(e.id, "") != "prender" or not _eficaz(e) or e.pedido_fumaca != null: continue
 		if m.t - e.t_fumaca < K.FUMACA_GRUPO2_CD: continue
-		var tem := false
+		var n_fum := 0
 		for s0 in e.soldados:
-			if s0.vivo and s0.fumacas > 0: tem = true
-		if not tem: continue
+			if s0.vivo: n_fum += s0.fumacas
+		if n_fum < 2: continue          # guarda pelo menos 1 fumaça por esquadrão para o assalto
 		for g2 in plano.grupo2:
 			var dg: float = g2.distance_to(e.centro())
 			if dg >= K.FUMACA_ALC_MIN and dg <= K.FUMACA_ALC_MAX and not m.fumaca_em(g2):
@@ -820,7 +820,8 @@ func _confere_replanejo(fresco: Array) -> void:
 	for c in novos:
 		var do_grupo2 := false
 		for g2 in plano.get("grupo2", []):
-			if g2.distance_to(c.pos) < K.GRUPO_CLUSTER * 1.3: do_grupo2 = true     # outro grupo já conhecido: não é novidade
+			# outro grupo já conhecido: não é novidade, salvo se vem para cima de quem prende (contra-ataque da reserva)
+			if g2.distance_to(c.pos) < K.GRUPO_CLUSTER * 1.3 and not (_esq_do_papel("prender") != null and c.pos.distance_to(_esq_do_papel("prender").centro()) < 60.0): do_grupo2 = true
 		if do_grupo2: continue
 		if c.pos.distance_to(plano.alvo) > 55.0 and c.pos.distance_to(plano.centro) < 110.0:
 			var prender = _esq_do_papel("prender")

@@ -51,6 +51,10 @@ var texto_lance := ""
 var postos_pos := {}
 var postos_base := {}
 var t_supr_alta := 0.0
+var ex := {}                  # exercício em curso (ia/exercicios.gd)
+var ex_cd := {}               # nome -> instante em que pode disparar de novo
+var ex_ult_contato := -99.0
+var ex_resgatados: Array = []
 
 func capazes() -> Array:
 	var r: Array = []

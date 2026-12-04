@@ -7,6 +7,7 @@ const Soldado = preload("res://sim/soldado.gd")
 const Esquadrao = preload("res://sim/esquadrao.gd")
 const SoldadoIA = preload("res://ia/soldado_ia.gd")
 const Sargento = preload("res://ia/sargento.gd")
+const Exercicios = preload("res://ia/exercicios.gd")
 const LiderAzul = preload("res://ia/lider.gd")
 const LiderVerm = preload("res://ia/lider_vermelho.gd")
 
@@ -47,6 +48,9 @@ var gravar_eventos := true
 
 var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão de reserva?
 var inicial := [0, 0]
+var exercicios := true           # manual de exercícios do sargento ligado (rodada 7)
+var arrastos: Array = []          # feridos sendo arrastados: {resc, ferido}
+var granadas_pend: Array = []     # granadas no chão esperando o pavio: {t, pos, z, s}
 var sem_plano := false          # modo de comparação: o líder só manda avançar direto ao quarteirão
 var n_esq_atac := 3
 var n_esq_def := 2
@@ -56,6 +60,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 	reserva_vermelha = opcoes.get("reserva_vermelha", false)
 	atacante = opcoes.get("atacante", 0)
 	sem_plano = opcoes.get("plano", "lider") == "nenhum"
+	exercicios = opcoes.get("exercicios", true)
 	n_esq_atac = opcoes.get("esq_atacante", 3)       # cenário: esquadrões de 6 por lado
 	n_esq_def = opcoes.get("esq_defensor", 2)
 	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
@@ -76,7 +81,7 @@ func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
 		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "entradas": [0, 0, 0, 0, 0, 0], "assalto_motivos": {}, "flanco": {"iniciados": 0, "chegaram": 0, "baixas": 0, "perdidos": 0}, "assaltos_total": 0, "razoes": [], "sync": [], "fumaca": {"lancadas": 0, "cruz_fumaca": 0, "cruz_expostos": 0, "cruz_livres": 0}, "salva": {"disp": 0, "perto": 0}, "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
-		"flancos": [], "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
+		"flancos": [], "ex": {}, "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
 # ---------- montagem do cenário ----------
@@ -193,8 +198,20 @@ func passo() -> void:
 	if fim != "": return
 	t += K.DT
 	stats.ticks += 1
+	if not granadas_pend.is_empty():
+		Exercicios.granadas(self)
+		for i in range(granadas_pend.size() - 1, -1, -1):
+			var g: Dictionary = granadas_pend[i]
+			if t < g.t: continue
+			granadas_pend.remove_at(i)
+			ev({"t": "explosivo", "de": g.de, "para": g.pos, "z": g.z, "rpg": false, "lado": g.s.lado, "oz": g.oz})
+			causa = "granada"
+			explosao(g.pos, g.z, g.s, false)
+			causa = "bala"
+			Exercicios.granada_explodiu(self, g)
 	for s in soldados:
 		if s.vivo: SoldadoIA.passo(self, s)
+	if not arrastos.is_empty(): Exercicios.arrasta(self)
 	for e in esquadroes:
 		if e.vivos().is_empty(): continue
 		Sargento.passo(self, e)
@@ -254,7 +271,11 @@ func _confere_fim() -> void:
 		# lado sem nenhum esquadrão em condição de luta perde (igual para os dois)
 		var ef := [0, 0]
 		for e in esquadroes:
-			if e.forca() >= 2.5: ef[e.lado] += 1
+			var fc := 0.0
+			for so in e.soldados:
+				if em_combate(so): fc += 1.0
+				elif so.vivo and so.ferido: fc += 0.5
+			if fc >= 2.5: ef[e.lado] += 1
 		if ef[at] == 0: fim = nome_lado(df)
 		elif ef[df] == 0: fim = nome_lado(at)
 	# colapso por moral, igual para os dois lados: quem sobra com 1/3 ou menos do efetivo contra o dobro desiste
@@ -329,6 +350,26 @@ func cobertura_contra(a, desde: Vector2) -> float:
 			"janela": h = 0.9
 		topo = maxf(topo, h)
 	return topo
+
+# gesto do atirador atrás da cobertura válida contra `desde`: "levanta" (acima do muro baixo), "quina" (inclinado na
+# quina da parede: só uma tira do corpo aparece), "janela" ou "" (sem cobertura: de pé/agachado)
+func gesto_contra(a, desde: Vector2) -> String:
+	if not exercicios: return ""
+	var c = mapa.cel(a.pos)
+	var l = mapa.cover_em.get(c.y * mapa.n + c.x)
+	if l == null: return ""
+	var d: Vector2 = desde - a.pos
+	if d.length() < 0.01: return ""
+	d = d.normalized()
+	var g := ""
+	for i in l:
+		var cp: Dictionary = mapa.covers[i]
+		if cp.get("andar", 0) != a.andar or not mapa.protege(cp, d): continue
+		match cp.tipo:
+			"baixa": g = "levanta"
+			"parede": return "quina"
+			"janela": g = "janela"
+	return g
 
 # Regra única de exposição (provisória, constantes.gd): escondido = 0,5 m e não enxerga por cima da cobertura;
 # olhar por cima expõe só a cabeça (0,25 m acima do topo); atirar expõe cabeça e ombros (0,55 m acima do topo).
@@ -465,6 +506,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 		tiros_t[s.lado].append(t)
 		if tiros_t[s.lado].size() > 400: tiros_t[s.lado] = tiros_t[s.lado].slice(200)
 		s.exposto_ate = t + K.EXPOE_DEPOIS        # tiro mirado: expõe cabeça e ombros
+		s.gesto = gesto_contra(s, a.pos)
 	else:
 		# tiro de supressão é "às cegas": a arma sobe por cima da cobertura mas o corpo não se expõe
 		var topo_c := topo_cobertura_celula(s)
@@ -510,7 +552,8 @@ func dispara(s, a, ponto: Vector2) -> void:
 				var w: Vector2 = e.pos - o
 				var s2 := w.dot(dd)
 				if s2 < maxf(0.5, s_ini - 0.1) or s2 > alc: continue
-				if absf(w.x * dd.y - w.y * dd.x) > K.RAIO_CORPO: continue
+				var larg: float = K.RAIO_CORPO * (K.QUINA_PERFIL if (e.gesto == "quina" and t < e.exposto_ate) else 1.0)
+				if absf(w.x * dd.y - w.y * dd.x) > larg: continue
 				if s2 >= s_vit: continue
 				var zr := oz + slope * s2
 				var base: float = e.andar * mapa.PE
@@ -582,7 +625,7 @@ func _aplica_dano(a, s, dano: float) -> void:
 
 func _mata(a, s) -> void:
 	stats.mortes.append({"lado": a.lado, "t": t, "dist": a.pos.distance_to(s.pos), "movendo": a.movendo, "cob": cobertura_contra(a, s.pos) >= 0.0,
-		"papel": esquadroes[a.esq].papel, "fase": lider_atac.plano.get("fase", -1) if a.lado == 0 else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
+		"papel": esquadroes[a.esq].papel, "fase": lider_atac.plano.get("fase", -1) if a.lado == atacante else -1, "andar_atirador": s.andar, "postura": a.postura, "sup": a.sup,
 		"atirador_exposto": t < s.exposto_ate, "atirador_esq": esquadroes[s.esq].nome, "causa": causa, "ferido": a.ferido})
 	a.vivo = false
 	a.vida = 0.0
@@ -683,6 +726,11 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 		if lider_atac.plano.get("salva_ate", -1.0) > t:
 			stats.salva.disp += 1
 			if dmin < 4.0: stats.salva.perto += 1
+	if not rpg and exercicios:
+		# granada: cai e explode depois do pavio (dá tempo de os soldados perto reagirem)
+		granadas_pend.append({"t": t + K.GRANADA_PAVIO, "pos": pos, "z": zpos, "s": s, "de": o, "oz": oz})
+		_revela(s)
+		return
 	ev({"t": "explosivo", "de": o, "para": pos, "z": zpos, "rpg": rpg, "lado": s.lado, "oz": oz})
 	causa = "rpg" if rpg else "granada"
 	explosao(pos, zpos, s, rpg)

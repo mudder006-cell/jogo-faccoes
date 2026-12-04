@@ -54,3 +54,4 @@ var vigia = null              # posição que este soldado vigia (prontidão) ou
 var vigia_alvo := -1
 var vigia_fogo_t := -1.0
 var mirado := false
+var gesto := ""               # "quina" (inclinado), "levanta" (acima do muro baixo), "janela" ou ""

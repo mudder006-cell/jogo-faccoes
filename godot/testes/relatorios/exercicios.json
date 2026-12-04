@@ -1,0 +1,135 @@
+{
+  "contato de frente": {
+    "baixas_durante_por_exercicio": 0.27,
+    "baixas_durante_total": 7,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 100,
+      "feridos_medio": 0.47,
+      "mortos_medio": 0.83
+    },
+    "cumpridos_%": 80.8,
+    "disparos": 28,
+    "disparou_em_%_dos_cenarios": 93.3,
+    "duracao_media_s": 11,
+    "sem_exercicio": {
+      "a_salvo_%": 100,
+      "feridos_medio": 1.17,
+      "mortos_medio": 0.9
+    }
+  },
+  "emboscada de longe": {
+    "baixas_durante_por_exercicio": 0.4,
+    "baixas_durante_total": 17,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 100,
+      "feridos_medio": 0.8,
+      "mortos_medio": 0.77
+    },
+    "cumpridos_%": 100,
+    "disparos": 49,
+    "disparou_em_%_dos_cenarios": 96.7,
+    "duracao_media_s": 7.3,
+    "sem_exercicio": {
+      "a_salvo_%": 96.7,
+      "feridos_medio": 1.07,
+      "mortos_medio": 1.2
+    }
+  },
+  "emboscada de perto": {
+    "baixas_durante_por_exercicio": 2.33,
+    "baixas_durante_total": 98,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 40,
+      "feridos_medio": 1.8,
+      "mortos_medio": 2.9
+    },
+    "cumpridos_%": 28.6,
+    "disparos": 58,
+    "disparou_em_%_dos_cenarios": 96.7,
+    "duracao_media_s": 8.7,
+    "sem_exercicio": {
+      "a_salvo_%": 43.3,
+      "feridos_medio": 1.33,
+      "mortos_medio": 2.3
+    }
+  },
+  "entrar em prédio": {
+    "baixas_durante_por_exercicio": 0.57,
+    "baixas_durante_total": 17,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 66.7,
+      "feridos_medio": 1,
+      "mortos_medio": 0.9
+    },
+    "cumpridos_%": 56.7,
+    "disparos": 49,
+    "disparou_em_%_dos_cenarios": 100,
+    "duracao_media_s": 22.5,
+    "sem_exercicio": {
+      "a_salvo_%": 76.7,
+      "feridos_medio": 0.6,
+      "mortos_medio": 1.13
+    }
+  },
+  "ferido": {
+    "baixas_durante_por_exercicio": 0.39,
+    "baixas_durante_total": 19,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 50,
+      "feridos_medio": 0.3,
+      "mortos_medio": 1.53
+    },
+    "cumpridos_%": 63.3,
+    "disparos": 55,
+    "disparou_em_%_dos_cenarios": 90,
+    "duracao_media_s": 7.3,
+    "sem_exercicio": {
+      "a_salvo_%": 50,
+      "feridos_medio": 0.8,
+      "mortos_medio": 1.57
+    }
+  },
+  "fuga por moral": {
+    "baixas_durante_por_exercicio": 0.31,
+    "baixas_durante_total": 8,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 23.3,
+      "feridos_medio": 0.47,
+      "mortos_medio": 0.4
+    },
+    "cumpridos_%": 61.5,
+    "disparos": 31,
+    "disparou_em_%_dos_cenarios": 93.3,
+    "duracao_media_s": 25,
+    "sem_exercicio": {
+      "a_salvo_%": 6.7,
+      "feridos_medio": 0.67,
+      "mortos_medio": 0.43
+    }
+  },
+  "granada perto": {
+    "baixas_durante_por_exercicio": 0,
+    "baixas_durante_total": 0,
+    "cenarios": 30,
+    "com_exercicio": {
+      "a_salvo_%": 93.3,
+      "feridos_medio": 0.47,
+      "mortos_medio": 0.07
+    },
+    "cumpridos_%": 91.4,
+    "disparos": 139,
+    "disparou_em_%_dos_cenarios": 100,
+    "duracao_media_s": 1.5,
+    "sem_exercicio": {
+      "a_salvo_%": 93.3,
+      "feridos_medio": 0.8,
+      "mortos_medio": 0.07
+    }
+  }
+}

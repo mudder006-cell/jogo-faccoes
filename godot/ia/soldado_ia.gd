@@ -288,10 +288,11 @@ static func _atira(m, s, e, abalado: bool) -> void:
 			var inicial: int = arma.pente * (1 + arma.pentes)
 			var reserva: float = K.SUP_RESERVA_MUNICAO
 			var fator := 1.0
-			if s.lado == m.lider_atac.lado and not m.sem_plano:
-				var pl: Dictionary = m.lider_atac.plano
-				if K.SUP_RESERVA_ASSALTO and pl.get("fase", 0) == 3: reserva = 0.0      # no assalto usa-se a reserva
-				elif pl.get("fase", 0) <= 2: fator = K.SUP_ECONOMIA
+			if s.lado == m.lider_atac.lado:
+				# regra de soldado, igual com e sem plano: no assalto usa-se a reserva; antes dele gasta-se pouco às cegas
+				if _na_fase_de_assalto(m, e):
+					if K.SUP_RESERVA_ASSALTO: reserva = 0.0
+				else: fator = K.SUP_ECONOMIA
 			if float(total) / inicial > reserva:
 				var topa := false
 				if s.papel == "metralhador":
@@ -304,6 +305,14 @@ static func _atira(m, s, e, abalado: bool) -> void:
 					s.cd += arma.cd * 1.3
 					return
 	s.cd = 0.0
+
+# fase de assalto: com plano, a fase 4 do líder; sem plano, o esquadrão já entrou no quarteirão do objetivo
+static func _na_fase_de_assalto(m, e) -> bool:
+	if m.sem_plano:
+		if m.objetivo < 0: return false
+		var r: Rect2i = m.mapa.quarteiroes[m.objetivo].grow(5)
+		return r.has_point(m.mapa.cel(e.centro()))
+	return m.lider_atac.plano.get("fase", 0) == 3
 
 static func _escolhe_alvo(m, s):
 	var melhor = null
