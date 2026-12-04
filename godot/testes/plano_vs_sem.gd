@@ -18,6 +18,7 @@ func _init() -> void:
 		if a.begins_with("df="): df = int(a.substr(3))
 		if a.begins_with("saida="): saida = a.substr(6)
 		if a == "modos=lider": modos = ["lider"]
+		if a == "modos=nenhum": modos = ["nenhum"]
 	var res := {}
 	for modo in modos:
 		var vit := 0; var emp := 0

@@ -12,10 +12,16 @@ func _media(l: Array) -> float:
 
 func _init() -> void:
 	var n := 20
+	var so := -1
+	var arq := "res://testes/relatorios/curva_forca.json"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="): n = int(a.substr(2))
+		if a.begins_with("linha="): so = int(a.substr(6))
+		if a.begins_with("saida="): arq = a.substr(6)
 	var saida := []
-	for ln in LINHAS:
+	for li in LINHAS.size():
+		if so >= 0 and li != so: continue
+		var ln = LINHAS[li]
 		var vit := 0; var emp := 0
 		var b_at: Array = []; var b_df: Array = []; var dur: Array = []; var razoes: Array = []; var ms: Array = []
 		var ass := 0; var coord := 0
@@ -41,7 +47,7 @@ func _init() -> void:
 			"razao_local_assalto_media": snappedf(_media(razoes), 0.01), "n_assaltos_medidos": razoes.size(), "ms_por_passo": snappedf(_media(ms), 0.01)}
 		saida.append(l)
 		print("LINHA %s: vitória %.0f%% (%d/%d), empates %d, baixas atac %.1f def %.1f, duração %ds, coord %.0f%% (%d assaltos), razão %.2f, %.2f ms/passo" % [l.linha, l["vitoria_atacante_%"], vit, n, emp, l.baixas_atacante_media, l.baixas_defensor_media, int(l.duracao_media_s_sem_empates), l["assaltos_coordenados_%"], ass, l.razao_local_assalto_media, l.ms_por_passo])
-		var f := FileAccess.open("res://testes/relatorios/curva_forca.json", FileAccess.WRITE)
+		var f := FileAccess.open(arq, FileAccess.WRITE)
 		f.store_string(JSON.stringify({"combates_por_linha": n, "sementes": "mapa 100 + i%6, combate 1000 + i, mesmas em todas as linhas", "linhas": saida}, "  "))
 		f.close()
 	quit()

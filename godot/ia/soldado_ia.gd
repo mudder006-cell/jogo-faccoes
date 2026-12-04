@@ -286,12 +286,18 @@ static func _atira(m, s, e, abalado: bool) -> void:
 			# disciplina de munição: supressão às cegas em rajadas com revezamento e reserva para o assalto
 			var total: int = s.municao + s.pentes * arma.pente
 			var inicial: int = arma.pente * (1 + arma.pentes)
-			if float(total) / inicial > K.SUP_RESERVA_MUNICAO:
+			var reserva: float = K.SUP_RESERVA_MUNICAO
+			var fator := 1.0
+			if s.lado == m.lider_atac.lado and not m.sem_plano:
+				var pl: Dictionary = m.lider_atac.plano
+				if K.SUP_RESERVA_ASSALTO and pl.get("fase", 0) == 3: reserva = 0.0      # no assalto usa-se a reserva
+				elif pl.get("fase", 0) <= 2: fator = K.SUP_ECONOMIA
+			if float(total) / inicial > reserva:
 				var topa := false
 				if s.papel == "metralhador":
-					topa = fmod(m.t + s.slot * 2.0, K.SUP_CICLO) < K.SUP_CICLO * K.SUP_DUTY      # MG: rajadas alternadas com descanso
+					topa = fmod(m.t + s.slot * 2.0, K.SUP_CICLO) < K.SUP_CICLO * K.SUP_DUTY * fator      # MG: rajadas alternadas com descanso
 				else:
-					topa = m.rng.randf() < K.SUP_FUZIL_PROB
+					topa = m.rng.randf() < K.SUP_FUZIL_PROB * fator
 				if topa:
 					m.dispara(s, null, pt)
 					s.t_atirou = m.t
