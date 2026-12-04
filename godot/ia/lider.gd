@@ -818,6 +818,10 @@ func _confere_replanejo(fresco: Array) -> void:
 	# inimigo novo, longe do que sabíamos
 	var novos := contatos_frescos(6.0)
 	for c in novos:
+		var do_grupo2 := false
+		for g2 in plano.get("grupo2", []):
+			if g2.distance_to(c.pos) < K.GRUPO_CLUSTER * 1.3: do_grupo2 = true     # outro grupo já conhecido: não é novidade
+		if do_grupo2: continue
 		if c.pos.distance_to(plano.alvo) > 55.0 and c.pos.distance_to(plano.centro) < 110.0:
 			var prender = _esq_do_papel("prender")
 			var cc: Vector2 = _centro_contatos(novos, prender.centro() if prender != null else plano.alvo)

@@ -176,11 +176,11 @@ const GRUPO_CLUSTER := 30.0    # m: contatos a menos disso formam um grupo defen
 const FUMACA_CRUZ_ESPERA := 8.0  # s máximos esperando a fumaça antes de cruzar
 
 # --- plano que importa (rodada 5) ---
-const FORCA_MIN_PAPEL := 3.0   # esquadrão com menos que isto (metade de 6) sai do papel: o líder recua e replaneja
+const FORCA_MIN_PAPEL := 2.5   # esquadrão com menos que isto (metade de 6) sai do papel: o líder recua e replaneja
 const FLANCO_EXPOSTO_MAX := 0.3   # fração da rota de flanco vista por posição conhecida acima da qual se pede fumaça antes
 const FLANCO_ESPERA := 8.0     # s de espera pela fumaça antes de o flanco sair
 const FUMACA_GRUPO2_CD := 22.0 # s entre fumaças sobre o outro grupo inimigo
-const SUP_RESERVA_MUNICAO := 0.35   # fração da munição guardada: abaixo disso não há supressão às cegas
+const SUP_RESERVA_MUNICAO := 0.25   # fração da munição guardada: abaixo disso não há supressão às cegas
 const SUP_CICLO := 12.0            # s do ciclo de revezamento da metralhadora
-const SUP_DUTY := 0.45             # fração do ciclo em que ela atira
-const SUP_FUZIL_PROB := 0.35       # chance de um fuzileiro dar tiro de supressão a cada oportunidade
+const SUP_DUTY := 0.6              # fração do ciclo em que ela atira
+const SUP_FUZIL_PROB := 0.45       # chance de um fuzileiro dar tiro de supressão a cada oportunidade
