@@ -707,7 +707,18 @@ func _entra_assaltar(flanco_ok: bool) -> void:
 	var coord: bool = prender_ativo and plano.rota_valida and flanco_ok
 	var mot: Array = []
 	if prender == null: mot.append("sem esquadrão que prende")
-	elif not prender_ativo: mot.append("nenhum esquadrão que prende estava em posição atirando (30 s)")
+	elif not prender_ativo:
+		var det := "prender: "
+		var algum := false
+		for pe in esquadroes_azuis():
+			if plano.papeis.get(pe.id, "") != "prender": continue
+			algum = true
+			if pe.vivos().is_empty(): det += "[destruído] "
+			elif not pe.em_posicao and (m.t - pe.disparou_t) >= 30.0: det += "[fora de posição e sem atirar] "
+			elif not pe.em_posicao: det += "[fora de posição, mas atirando] "
+			else: det += "[em posição, sem atirar há 30 s] "
+		if not algum: det += "[nenhum esquadrão com papel prender]"
+		mot.append(det)
 	if not plano.rota_valida: mot.append("sem rota de flanco")
 	if not flanco_ok: mot.append("flanco não chegou (tempo esgotado)")
 	if mot.is_empty(): mot.append("coordenado")

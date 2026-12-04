@@ -282,13 +282,21 @@ static func _atira(m, s, e, abalado: bool) -> void:
 		var pt: Vector2 = e.supressar
 		if not e.pontos_sup.is_empty(): pt = e.pontos_sup[s.slot % e.pontos_sup.size()]
 		var d := pt.distance_to(s.pos)
-		if d < 90.0 and d > 8.0 and s.municao > arma.pente * 0.2:
-			var topa: bool = s.papel == "metralhador" or m.rng.randf() < 0.55
-			if topa:
-				m.dispara(s, null, pt)
-				s.t_atirou = m.t
-				s.cd += arma.cd * 1.3
-				return
+		if d < K.VISAO and d > 8.0:
+			# disciplina de munição: supressão às cegas em rajadas com revezamento e reserva para o assalto
+			var total: int = s.municao + s.pentes * arma.pente
+			var inicial: int = arma.pente * (1 + arma.pentes)
+			if float(total) / inicial > K.SUP_RESERVA_MUNICAO:
+				var topa := false
+				if s.papel == "metralhador":
+					topa = fmod(m.t + s.slot * 2.0, K.SUP_CICLO) < K.SUP_CICLO * K.SUP_DUTY      # MG: rajadas alternadas com descanso
+				else:
+					topa = m.rng.randf() < K.SUP_FUZIL_PROB
+				if topa:
+					m.dispara(s, null, pt)
+					s.t_atirou = m.t
+					s.cd += arma.cd * 1.3
+					return
 	s.cd = 0.0
 
 static func _escolhe_alvo(m, s):

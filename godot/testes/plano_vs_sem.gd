@@ -10,13 +10,15 @@ func _med(l: Array) -> float:
 func _init() -> void:
 	var n := 30; var at := 4; var df := 2
 	var saida := "res://testes/relatorios/plano_vs_sem.json"
+	var modos := ["lider", "nenhum"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="): n = int(a.substr(2))
 		if a.begins_with("at="): at = int(a.substr(3))
 		if a.begins_with("df="): df = int(a.substr(3))
 		if a.begins_with("saida="): saida = a.substr(6)
+		if a == "modos=lider": modos = ["lider"]
 	var res := {}
-	for modo in ["lider", "nenhum"]:
+	for modo in modos:
 		var vit := 0; var emp := 0
 		var b_at: Array = []; var b_df: Array = []; var dur: Array = []; var ms: Array = []; var razoes: Array = []
 		var ass := 0; var coord := 0
