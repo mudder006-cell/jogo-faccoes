@@ -60,6 +60,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 	n_esq_def = opcoes.get("esq_defensor", 2)
 	bonus_qualidade = [opcoes.get("bonus_qualidade_azul", 0.0), opcoes.get("bonus_qualidade_vermelho", 0.0)]
 	mapa = mapa_pronto if mapa_pronto != null else Mapa.new(sem_mapa)
+	if mapa.has_method("prepara_combate"): mapa.prepara_combate()      # pedaço do país: coberturas e A* só existem a partir daqui
 	memoria = mem if mem != null else Memoria.new()
 	semente_combate = sem_combate
 	rng.seed = sem_mapa * 1000 + 7      # montagem do cenário: igual em todas as rodadas do mesmo mapa

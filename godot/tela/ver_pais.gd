@@ -1,7 +1,7 @@
 extends Node3D
 # Visualização do país: câmera que voa da vista do país até a rua, vista de cima e câmera livre.
 # Teclas: Espaço = voo automático (pausa/continua) | T = vista de cima (liga/desliga) | 1..6 = pontos prontos
-# (1 país, 2 cidade, 3 cidade velha, 4 bairro novo, 5 vila, 6 industrial) | WASD/setas = mover | roda = altura
+# (1 país, 2 cidade A, 3 cidade velha, 4 cidade B, 5 cidade C, 6 vila, 7 cidadela) | WASD/setas = mover | roda = altura
 # Q/E = girar | Shift = rápido | R = pedaços detalhados ligados/desligados
 const GP = preload("res://sim/gerador_pais.gd")
 const Gestor = preload("res://sim/gestor_pedacos.gd")
@@ -51,13 +51,12 @@ func _ready() -> void:
 	var c = pais.cidades[0]
 	var v = pais.vilas[0]
 	chaves = [
-		[c.x + 1750.0, c.y, 15000.0, 0.0, -68.0, 5.0],
-		[c.x + 1750.0, c.y - 300.0, 7000.0, 0.0, -58.0, 5.0],
-		[c.x, c.y, 2600.0, 0.0, -60.0, 5.0],
-		[c.x - 120.0, c.y - 80.0, 380.0, 0.3, -48.0, 5.0],
-		[c.x - 90.0, c.y - 60.0, 60.0, 0.6, -30.0, 5.0],
-		[c.x + 60.0, c.y + 40.0, 6.0, 1.0, -7.0, 5.0]]
-	pose_olhando(c.x + 1750.0, c.y, 15000.0, 0.0, -68.0)
+		[pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -80.0, 5.0],
+		[c.x + 300.0, c.y, 3800.0, 0.3, -50.0, 5.0],
+		[c.x + 90.0, c.y + 20.0, 700.0, 0.3, -60.0, 5.0],
+		[c.x + 90.0, c.y + 20.0, 120.0, 0.5, -40.0, 5.0],
+		[c.x + 60.0, c.y + 60.0, 6.0, 1.0, -7.0, 5.0]]
+	pose_olhando(pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -90.0)
 	voando = false
 	set_process(true)
 
@@ -101,14 +100,17 @@ func pose_olhando(tx: float, ty: float, h: float, y: float, pitch_graus: float) 
 
 func ponto_pronto(i: int) -> Array:
 	var c = pais.cidades[0]
+	var cb = pais.cidades[1]
+	var cc = pais.cidades[2]
 	var v = pais.vilas[0]
 	match i:
-		1: return [c.x + 1750.0, c.y, 15000.0, 0.0, -68.0]
-		2: return [c.x + 100.0, c.y - 100.0, 2600.0, 0.0, -90.0]
-		3: return [c.x - 130.0, c.y - 90.0, 140.0, 0.4, -42.0]
-		4: return [c.x - 500.0, c.y - 700.0, 150.0, 0.5, -38.0]
-		5: return [v.x, v.y, 150.0, 0.3, -40.0]
-		6: return [c.x + 900.0, c.y + 400.0, 190.0, 0.5, -40.0]
+		1: return [pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -90.0]
+		2: return [c.x + 300.0, c.y, 3800.0, 0.5, -42.0]
+		3: return [c.x + 90.0, c.y + 20.0, 160.0, 0.4, -42.0]
+		4: return [cb.x, cb.y + 500.0, 4200.0, 0.5, -38.0]
+		5: return [cc.x, cc.y, 3600.0, 0.4, -40.0]
+		6: return [v.x, v.y, 150.0, 0.3, -40.0]
+		7: return [c.cid.x, c.cid.y, 520.0, 2.3, -26.0]
 	return [c.x, c.y, 2000.0, 0.0, -60.0]
 
 func vai_para_pronto(i: int) -> void:
@@ -147,7 +149,7 @@ func _atualiza_camera() -> void:
 	cam.near = clampf(ch * 0.01, 0.2, 60.0)
 	cam.far = ch * 10.0 + 4000.0
 	var b: int = pais.bairro_em_global(cx, cy)
-	rotulo.text = "pos global (%.0f, %.0f) m | altura %.0f m | origem flutuante pedaço %s | bairro: %s | pedaços detalhados: %d | [Espaço] voo [T] cima [1-6] pontos" % [cx, cy, ch, str(vis.origem), GP.NOMES_BAIRRO[b], vis.detalhes.size()]
+	rotulo.text = "pos global (%.0f, %.0f) m | altura %.0f m | origem flutuante pedaço %s | bairro: %s | pedaços detalhados: %d | [Espaço] voo [T] cima [1-7] pontos" % [cx, cy, ch, str(vis.origem), GP.NOMES_BAIRRO[b], vis.detalhes.size()]
 
 func _process(dt: float) -> void:
 	if voando: _voo(dt)
@@ -156,15 +158,19 @@ func _process(dt: float) -> void:
 		var d := 0.0
 		if pitch > deg_to_rad(-89.0): d = ch / tan(-pitch)
 		var p := GP.ped_de(cx - sin(yaw) * d, cy - cos(yaw) * d)
-		# um pedaço novo por quadro, para não travar tudo de uma vez
-		var carregou := false
+		# os pedaços nascem em segundo plano (WorkerThreadPool); a tela mostra um por quadro quando chega
+		gestor.recolhe()
+		var mostrou := false
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var k := p + Vector2i(dx, dy)
-				if carregou or k.x < 0 or k.y < 0 or k.x >= pais.nc or k.y >= pais.nc: continue
+				if k.x < 0 or k.y < 0 or k.x >= pais.nc or k.y >= pais.nc: continue
 				if not vis.tem_detalhe(k):
-					vis.mostra_detalhe(gestor.obtem(k))
-					carregou = true
+					if gestor.tem(k):
+						if not mostrou:
+							vis.mostra_detalhe(gestor.cache[k])
+							mostrou = true
+					else: gestor.pede(k)
 		for k in vis.detalhes.keys():
 			if absi(k.x - p.x) > 1 or absi(k.y - p.y) > 1: vis.esconde_detalhe(k)
 	elif ch >= 1200.0:
@@ -228,3 +234,4 @@ func _input(ev: InputEvent) -> void:
 			KEY_4: vai_para_pronto(4)
 			KEY_5: vai_para_pronto(5)
 			KEY_6: vai_para_pronto(6)
+			KEY_7: vai_para_pronto(7)

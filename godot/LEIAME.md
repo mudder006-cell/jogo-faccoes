@@ -80,3 +80,14 @@ Proposta: `propostas/2026-12-04-mapa-definitivo.md`. Referências de estilo: `re
 - **Medidas e capturas:** `godot --headless --path godot --script res://testes/mapa_pais.gd` grava `testes/relatorios/mapa/medidas.json`. Capturas: `xvfb-run -a godot --rendering-driver opengl3 --path godot --script res://testes/captura_pais.gd -- pasta=...`.
 - **Mudança mínima em arquivo existente:** `sim/mapa.gd`: `_init(sem, gera = true)` (o pedaço herda sem gerar o bairro de teste). `mundo.gd` não foi alterado.
 - **Limitações da etapa 1:** o combate no pedaço é plano (morros só visuais); rio e margens são decoração e obstáculo (água não anda; ponte é rua); árvores só visuais; cidadela, aeroporto, refinaria, ferrovia, trevo, cidades pequenas e as demais cidades grandes ficam para a etapa 2; gerar um pedaço bloqueia ~0,2 s (falta gerar em segundo plano); cada pedaço detalhado ocupa ~19 MB (coberturas em Dictionary).
+
+## Mapa do país (etapa 2)
+País de 24 x 24 km em blocos de 8 x 8 km: 3 cidades grandes (A: cidade velha + rio + cidadela; B: planalto moderno; C: vale de montanha com casas-torre), 3 cidades pequenas (encruzilhada, vau), 30 vilas (a 1 km ou mais uma da outra), 258 km de estradas, 11 pontes, barragem com lago, aeroporto pequeno (só a forma: pista de 2,4 km).
+- **Cidade velha e vila orgânicas:** lotes irregulares (Voronoi com sementes tremidas), becos curvos e com fim cego, 1 a 2 eixos de mercado sinuosos, pátios e pracinhas; borda irregular que segue o rio. Vila: casas em grupos ao longo de caminhos tortos, muros de 3,2 m, roças que seguem a água.
+- **Cidadela:** morro de 30 m de altura, muralha, fosso, uma só entrada (rampa).
+- **Relevo no combate:** `Pedaco.raio3` agora considera a altura do chão dentro do pedaço (o morro bloqueia tiro). Entre pedaços diferentes o chão continua plano para o combate.
+- **Memória:** pedaço parado ~1,8 MB (coberturas em vetor compacto). Dicionários de coberturas e grade A* só existem depois de `prepara_combate()` / `garante_astar()`.
+- **Segundo plano:** `GestorPedacos.pede(ped)` põe o pedaço numa fila (WorkerThreadPool); `recolhe()` entrega os prontos na thread principal. `obtem()` espera se preciso. O resultado é igual em qualquer ordem e thread.
+- **Mudança em arquivo existente:** `sim/mundo.gd`, uma linha logo após `mapa = mapa_pronto ...`: chama `mapa.prepara_combate()` se o mapa tiver esse método (pedaço do país).
+- **Capturas e medidas:** mesmos comandos da etapa 1; as imagens novas estão em `testes/relatorios/mapa/` (inclui `antes-e-depois-cidade-velha.png`) e as medidas em `medidas.json`.
+- **Limitações:** resumo do país leva ~2,2 s a 24 km (era 0,1 s); casas-torre 83% construído (meta 85 a 90%); a memória passa de 17 MB por pedaço quando o combate monta os dicionários; o relevo só vale dentro de um pedaço; cerca de 5% dos lotes ficam sem porta.

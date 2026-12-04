@@ -27,51 +27,84 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	ver.set_process(false)
-	var c = ver.pais.cidades[0]
-	var v = ver.pais.vilas[0]
+	var pais = ver.pais
+	var c = pais.cidades[0]
+	var cb = pais.cidades[1]
+	var cc = pais.cidades[2]
+	var v = pais.vilas[0]
+	var cd = c.cid
 	var fotos := [
-		["1-pais-cidade-e-vila.png", [c.x + 1700.0, c.y - 100.0, 6000.0, 0.0, -50.0], 0, false],
-		["2-cidade-vista-de-cima.png", [c.x + 100.0, c.y - 100.0, 2600.0, 0.0, -90.0], 0, false],
-		["3-cidade-velha-vista-de-cima.png", [c.x - 130.0, c.y - 90.0, 520.0, 0.0, -90.0], 1, true],
-		["4-cidade-velha-de-perto.png", [c.x - 130.0, c.y - 90.0, 120.0, 0.4, -40.0], 1, true],
-		["5-bairro-novo-de-perto.png", [c.x - 500.0, c.y - 700.0, 130.0, 0.5, -36.0], 1, true],
-		["6-vila-de-perto.png", [v.x, v.y, 130.0, 0.3, -38.0], 1, true],
-		["7-industrial-de-perto.png", [c.x + 900.0, c.y + 400.0, 170.0, 0.5, -38.0], 1, true],
-		["8-rua-da-cidade-velha.png", null, 1, true]]
+		["1-pais-inteiro-de-cima.png", [pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -90.0], 0, false],
+		["2-cidade-grande-A-velha-e-rio-de-longe.png", [c.x + 300.0, c.y, 2600.0, 0.5, -30.0], 0, false],
+		["3-cidade-grande-B-planalto-de-longe.png", [cb.x, cb.y + 300.0, 2400.0, 0.5, -26.0], 0, false],
+		["4-cidade-grande-C-torres-de-longe.png", [cc.x, cc.y, 1700.0, 0.3, -22.0], 0, false],
+		["5-cidade-velha-vista-de-cima.png", [c.x + 90.0, c.y + 20.0, 640.0, 0.0, -90.0], 1, true],
+		["6-cidade-velha-na-rua.png", null, 1, true],
+		["7-vila-vista-de-cima.png", [v.x, v.y, 420.0, 0.0, -90.0], 1, true],
+		["8-cidadela-de-lado.png", [cd.x, cd.y, 520.0, 2.3, -26.0], 1, true],
+		["8b-cidadela-de-cima.png", [cd.x, cd.y, 700.0, 0.0, -90.0], 1, true],
+		["9-aeroporto-e-barragem.png", [(pais.aero.x0 + pais.aero.x1) * 0.5, pais.aero.y, 2600.0, 0.0, -75.0], 0, false],
+		["9b-barragem.png", [pais.rio_x(pais.rio.y_dam), pais.rio.y_dam, 3200.0, 0.3, -48.0], 0, false],
+		["9c-cidade-torres-na-rua.png", [cc.x + 60.0, cc.y + 40.0, 120.0, 0.6, -35.0], 1, true],
+		["9d-cidade-planalto-de-perto.png", [cb.x + 40.0, cb.y + 60.0, 260.0, 0.5, -38.0], 1, true]]
 	for f in fotos:
 		if so != "" and not f[0].begins_with(so): continue
 		if f[1] == null: f[1] = acha_beco(c)
 		await foto(f[0], f[1], f[2], f[3])
+	if so == "" or so == "antes":
+		_lado_a_lado()
 	quit()
+
+# monta a imagem "antes e depois" da cidade velha vista de cima (antes = captura da etapa 1)
+func _lado_a_lado() -> void:
+	var antes_caminho := "res://testes/relatorios/mapa/antes-etapa1-cidade-velha.png"
+	if not FileAccess.file_exists(antes_caminho): return
+	var a := Image.load_from_file(antes_caminho)
+	var d := Image.load_from_file(pasta + "/5-cidade-velha-vista-de-cima.png")
+	if a == null or d == null: return
+	a.convert(Image.FORMAT_RGB8)
+	d.convert(Image.FORMAT_RGB8)
+	var h := mini(a.get_height(), d.get_height())
+	var img := Image.create(a.get_width() + d.get_width() + 12, h, false, Image.FORMAT_RGB8)
+	img.fill(Color(1, 1, 1))
+	img.blit_rect(a, Rect2i(0, 0, a.get_width(), h), Vector2i(0, 0))
+	img.blit_rect(d, Rect2i(0, 0, d.get_width(), h), Vector2i(a.get_width() + 12, 0))
+	img.save_png(pasta + "/antes-e-depois-cidade-velha.png")
+	print("salvou antes-e-depois-cidade-velha.png")
 
 # procura um beco da cidade velha com casas altas dos dois lados e fica de pé nele, olhando ao longo dele
 func acha_beco(c) -> Array:
 	var gp = load("res://sim/gerador_pais.gd")
-	var p0: Vector2i = gp.ped_de(c.x - 130.0, c.y - 90.0)
+	var p0: Vector2i = gp.ped_de(c.x + 150.0, c.y + 120.0)
 	var pd = ver.gestor.obtem(p0)
 	var n: int = pd.n
 	var melhor := Vector3(-1, -1, -1)
 	var mel_pt := -1
-	for y in range(20, n - 20, 3):
-		for x in range(20, n - 20, 3):
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for y in range(20, n - 20, 2):
+		for x in range(20, n - 20, 2):
 			var i: int = y * n + x
 			if pd.tipo[i] != 1 or pd.macros[(y / 25) * 10 + x / 25] != 1: continue
-			var alt := 0
-			for dy in range(-4, 5):
-				for dx in range(-4, 5):
-					var j: int = (y + dy) * n + x + dx
-					if pd.tipo[j] == 2 and pd.andares_cel[j] >= 3: alt += 1
-			# comprimento livre nas 4 direções
-			var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 			for d in dirs:
 				var k := 0
-				while k < 40 and (y + d.y * k) >= 0 and (y + d.y * k) < n and (x + d.x * k) >= 0 and (x + d.x * k) < n and pd.tipo[(y + d.y * k) * n + x + d.x * k] == 1: k += 1
-				var sc: int = alt + k * 3
+				while k < 50 and (y + d.y * k) >= 0 and (y + d.y * k) < n and (x + d.x * k) >= 0 and (x + d.x * k) < n and pd.tipo[(y + d.y * k) * n + x + d.x * k] == 1: k += 1
+				if k < 14: continue
+				# largura da rua no começo (perpendicular)
+				var w := 0
+				for s in range(-5, 6):
+					var xx: int = x + (s if d.x == 0 else 0)
+					var yy: int = y + (s if d.y == 0 else 0)
+					if pd.tipo[yy * n + xx] == 1: w += 1
+				var alt := 0
+				for dy in range(-6, 7):
+					for dx in range(-6, 7):
+						var j: int = (y + dy) * n + x + dx
+						if pd.tipo[j] == 2 and pd.andares_cel[j] >= 3: alt += 1
+				var sc: int = k * 2 + alt + (w * 6 if w >= 3 else 0)
 				if sc > mel_pt:
 					mel_pt = sc
-					melhor = Vector3(x, y, 0)
-					melhor.z = atan2(-float(d.x), -float(d.y))
+					melhor = Vector3(x, y, atan2(-float(d.x), -float(d.y)))
 	var gx: float = p0.x * 500.0 + melhor.x * 2.0 + 1.0
 	var gy: float = p0.y * 500.0 + melhor.y * 2.0 + 1.0
-	var dd := 2.6 / tan(deg_to_rad(4.0))
-	return [gx - sin(melhor.z) * dd, gy - cos(melhor.z) * dd, 2.6, melhor.z, -4.0]
+	var dd := 3.4 / tan(deg_to_rad(6.0))
+	return [gx - sin(melhor.z) * dd, gy - cos(melhor.z) * dd, 3.4, melhor.z, -6.0]

@@ -10,7 +10,8 @@ const PASSO_T := 100.0           # metros entre vértices do terreno
 const AREIA := Color(0.80, 0.70, 0.52)
 const ROCHA := Color(0.62, 0.53, 0.42)
 const VERDE := Color(0.33, 0.46, 0.22)
-const EXAG := 1.6               # exagero vertical do relevo (só visual)
+const EXAG := 1.0               # relevo na escala real: a altura da tela é a mesma que vale no combate
+const FUNDO_T := 2.0            # o terreno de resumo fica 2 m abaixo, para o chão detalhado dos pedaços ficar por cima
 const AGUA_COR := Color(0.18, 0.40, 0.56)
 
 var pais
@@ -62,9 +63,18 @@ func _ladrilho(t: Vector2i) -> void:
 	var gy0: float = p0.y * GP.PED
 	var alt := PackedFloat32Array()
 	alt.resize((nq + 3) * (nq + 3))
+	var tem_colina := false
+	for tl in pais.tells:
+		if tl.x > gx0 - 400.0 and tl.x < gx0 + LADRILHO * GP.PED + 400.0 and tl.y > gy0 - 400.0 and tl.y < gy0 + LADRILHO * GP.PED + 400.0: tem_colina = true
 	for j in nq + 3:
 		for i in nq + 3:
-			alt[j * (nq + 3) + i] = pais.altura(gx0 + (i - 1) * PASSO_T, gy0 + (j - 1) * PASSO_T)
+			var xx: float = gx0 + (i - 1) * PASSO_T
+			var yy: float = gy0 + (j - 1) * PASSO_T
+			var hh: float = pais.altura(xx, yy)
+			if tem_colina:       # envelope inferior: o terreno grosso nunca fura o chão detalhado da colina
+				for o in [Vector2(-50, -50), Vector2(50, -50), Vector2(-50, 50), Vector2(50, 50)]:
+					hh = minf(hh, pais.altura(xx + o.x, yy + o.y))
+			alt[j * (nq + 3) + i] = hh
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var cs := PackedColorArray()
@@ -78,7 +88,7 @@ func _ladrilho(t: Vector2i) -> void:
 			var h: float = alt[(j + 1) * (nq + 3) + i + 1]
 			var hx: float = alt[(j + 1) * (nq + 3) + i + 2] - alt[(j + 1) * (nq + 3) + i]
 			var hz: float = alt[(j + 2) * (nq + 3) + i + 1] - alt[j * (nq + 3) + i + 1]
-			vs.append(Vector3(i * PASSO_T, h * EXAG, j * PASSO_T))
+			vs.append(Vector3(i * PASSO_T, h * EXAG - FUNDO_T, j * PASSO_T))
 			ns.append(Vector3(-hx * EXAG, 2.0 * PASSO_T, -hz * EXAG).normalized())
 			cs.append(_cor_terreno(gx, gy, h).srgb_to_linear())
 	for j in nq:
@@ -133,14 +143,16 @@ func _overlay(p: Vector2i) -> void:
 		var dx: float = s[2] - s[0]
 		var dy: float = s[3] - s[1]
 		var l := maxf(sqrt(dx * dx + dy * dy), 0.001)
-		var nx: float = -dy / l * (s[4] * 1.1 + 2.5)
-		var ny: float = dx / l * (s[4] * 1.1 + 2.5)
-		var h0: float = pais.altura(s[0], s[1]) * EXAG + 1.0
-		var h1: float = pais.altura(s[2], s[3]) * EXAG + 1.0
+		var nx: float = -dy / l * (s[4] * 1.05 + 0.5)
+		var ny: float = dx / l * (s[4] * 1.05 + 0.5)
+		var h0: float = pais.altura(s[0], s[1]) * EXAG + 0.6
+		var h1: float = pais.altura(s[2], s[3]) * EXAG + 0.6
 		var b := vs.size()
 		vs.append(Vector3(s[0] - gx0 + nx, h0, s[1] - gy0 + ny)); vs.append(Vector3(s[0] - gx0 - nx, h0, s[1] - gy0 - ny))
 		vs.append(Vector3(s[2] - gx0 + nx, h1, s[3] - gy0 + ny)); vs.append(Vector3(s[2] - gx0 - nx, h1, s[3] - gy0 - ny))
-		var cor := Color(0.27, 0.27, 0.28) if s[4] >= 5.0 else Color(0.5, 0.44, 0.34)
+		var cl: float = s[5] if s.size() > 5 else 0.0
+		var cor := Color(0.27, 0.27, 0.28) if (s[4] >= 5.0 or cl >= 2.0) else Color(0.5, 0.44, 0.34)
+		if cl == 1.0: cor = Color(0.5, 0.44, 0.34)
 		for k in 4: cs.append(cor.srgb_to_linear())
 		idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2, b, b + 2, b + 1, b + 1, b + 2, b + 3])
 	if vs.size() > 0:
@@ -181,16 +193,20 @@ func _overlay(p: Vector2i) -> void:
 				var r := GP.alea(gmx, gmy, 9)
 				var cx := mx * 50.0 + 25.0
 				var cz := my * 50.0 + 25.0
+				var y0: float = pais.altura(gx0 + cx, gy0 + cz) * EXAG
 				match b:
-					GP.B_VELHA: caixas.append([Vector3(cx, 4.5 + r * 3.0, cz), Vector3(46, 9.0 + r * 6.0, 46), Color(0.74, 0.65, 0.52).lightened(r * 0.1 - 0.05)])
+					GP.B_VELHA: caixas.append([Vector3(cx, y0 + 4.5 + r * 3.0, cz), Vector3(46, 9.0 + r * 6.0, 46), Color(0.74, 0.65, 0.52).lightened(r * 0.1 - 0.05)])
+					GP.B_TORRES: caixas.append([Vector3(cx, y0 + 11.0 + r * 4.0, cz), Vector3(46, 22.0 + r * 8.0, 46), Color(0.74, 0.62, 0.48).lightened(r * 0.14 - 0.07)])
+					GP.B_CIDADELA: caixas.append([Vector3(cx, y0 + 3.5, cz), Vector3(44, 7.0, 44), Color(0.72, 0.62, 0.46).lightened(r * 0.1 - 0.05)])
+					GP.B_AERO: caixas.append([Vector3(cx, y0 + 3.0, cz), Vector3(44, 6.0, 30), Color(0.78, 0.78, 0.76)])
 					GP.B_NOVO:
-						caixas.append([Vector3(cx - 11, 8 + r * 10.0, cz), Vector3(18, 16 + r * 20.0, 38), Color(0.8, 0.79, 0.76).darkened(r * 0.1)])
-						caixas.append([Vector3(cx + 12, 6, cz), Vector3(14, 12.0, 30), Color(0.74, 0.68, 0.6)])
-					GP.B_INDUSTRIAL: caixas.append([Vector3(cx, 4, cz), Vector3(40, 8, 34), Color(0.74, 0.74, 0.72)])
+						caixas.append([Vector3(cx - 11, y0 + 8 + r * 10.0, cz), Vector3(18, 16 + r * 20.0, 38), Color(0.8, 0.79, 0.76).darkened(r * 0.1)])
+						caixas.append([Vector3(cx + 12, y0 + 6, cz), Vector3(14, 12.0, 30), Color(0.74, 0.68, 0.6)])
+					GP.B_INDUSTRIAL: caixas.append([Vector3(cx, y0 + 4, cz), Vector3(40, 8, 34), Color(0.74, 0.74, 0.72)])
 					GP.B_PERIFERIA:
-						if r > 0.35: caixas.append([Vector3(cx, 2.5, cz), Vector3(24, 5, 20), Color(0.8, 0.72, 0.6).darkened(r * 0.1)])
-					GP.B_VILA: caixas.append([Vector3(cx, 3.5, cz), Vector3(38, 7, 38), Color(0.7, 0.58, 0.45)])
-					GP.B_RUINA: caixas.append([Vector3(cx, 1.5, cz), Vector3(20, 3, 20), Color(0.55, 0.5, 0.44)])
+						if r > 0.35: caixas.append([Vector3(cx, y0 + 2.5, cz), Vector3(24, 5, 20), Color(0.8, 0.72, 0.6).darkened(r * 0.1)])
+					GP.B_VILA: caixas.append([Vector3(cx, y0 + 3.0, cz), Vector3(30, 6, 30), Color(0.7, 0.58, 0.45)])
+					GP.B_RUINA: caixas.append([Vector3(cx, y0 + 1.5, cz), Vector3(20, 3, 20), Color(0.55, 0.5, 0.44)])
 		if not caixas.is_empty():
 			var mm := _multimesh(caixas)
 			mm.name = "Resumo"
@@ -256,7 +272,7 @@ func _cor_predio(ed: Dictionary) -> Color:
 	var c := Color(0.8, 0.72, 0.58)
 	match ed.tipo_ed:
 		Pedaco.E_PATIO: c = Color(0.8, 0.72, 0.58)
-		Pedaco.E_TORRE: c = Color(0.7, 0.57, 0.43)
+		Pedaco.E_TORRE: c = Color(0.72, 0.6, 0.46)
 		Pedaco.E_PREDIO:
 			c = Color(0.82, 0.8, 0.76) if ed.mat == 4 else (Color(0.78, 0.7, 0.58) if ed.mat == 3 else Color(0.84, 0.79, 0.7))
 		Pedaco.E_GALPAO: c = Color(0.74, 0.78, 0.82)
@@ -266,7 +282,10 @@ func _cor_predio(ed: Dictionary) -> Color:
 		Pedaco.E_SOUK: c = Color(0.55, 0.42, 0.33)
 		Pedaco.E_VILA: c = Color(0.74, 0.62, 0.48)
 		Pedaco.E_BARRACO: c = Color(0.6, 0.55, 0.5)
-	return c.lightened((r - 0.5) * 0.14)
+		Pedaco.E_PALACIO: c = Color(0.86, 0.8, 0.66)
+		Pedaco.E_MURALHA: c = Color(0.66, 0.57, 0.44)
+	var var_cor := 0.34 if ed.tipo_ed == Pedaco.E_TORRE else (0.22 if ed.tipo_ed == Pedaco.E_PATIO else 0.14)
+	return c.lightened((r - 0.5) * var_cor)
 
 func _constroi_pedaco(pd) -> Node3D:
 	var no := Node3D.new()
@@ -285,7 +304,9 @@ func _constroi_pedaco(pd) -> Node3D:
 			match t:
 				1:
 					var b: int = pd.macros[(y / 25) * 10 + x / 25]
-					c = Color(0.29, 0.29, 0.31) if (b == 2 or b == 3 or b == 0) else Color(0.55, 0.48, 0.38)
+					var sl: int = pd.solo[i]
+					c = Color(0.29, 0.29, 0.31) if (sl == 12 or b == 2 or b == 3 or b == 9) else Color(0.55, 0.48, 0.38)
+					if sl == 11: c = Color(0.4, 0.38, 0.36)
 				7: c = Color(0.29, 0.29, 0.31)
 				10: c = AGUA_COR
 				0, 6, 8, 9:
@@ -306,14 +327,18 @@ func _constroi_pedaco(pd) -> Node3D:
 			dados[i * 3 + 2] = int(clampf(c.b + h * 0.025, 0.0, 1.0) * 255.0)
 	var img := Image.create_from_data(n, n, false, Image.FORMAT_RGB8, dados)
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(n * C, n * C)
-	mi.mesh = pm
-	mi.position = Vector3(n * C * 0.5, 0.05, n * C * 0.5)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.roughness = 1.0
+	if pd.elev.is_empty():
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(n * C, n * C)
+		mi.mesh = pm
+		mi.position = Vector3(n * C * 0.5, pd.elev_base + 0.05, n * C * 0.5)
+	else:
+		mi.mesh = _terreno_pedaco(pd)       # relevo de verdade (cidadela, encostas): malha de 8 m com a elevação do combate
+		mi.position = Vector3(0.0, 0.05, 0.0)
 	mi.material_override = mat
 	no.add_child(mi)
 	# caixas
@@ -359,7 +384,53 @@ func _constroi_pedaco(pd) -> Node3D:
 		var r := GP.alea(a.x, a.y, 4)
 		var hh := 3.5 + r * 2.5
 		caixas.append([Vector3(a.x * C + C * 0.5, hh * 0.5 + 1.0, a.y * C + C * 0.5), Vector3(3.2 + r, hh, 3.2 + r), Color(0.26, 0.4, 0.18).lightened(r * 0.15)])
+	# sobe cada caixa para o chão do pedaço (a elevação é a mesma usada no tiro)
+	for it in caixas:
+		var p3: Vector3 = it[0]
+		if pd.elev.is_empty(): p3.y += pd.elev_base
+		else:
+			var cxi := clampi(int(p3.x / C), 0, n - 1)
+			var czi := clampi(int(p3.z / C), 0, n - 1)
+			p3.y += pd.elev[czi * n + cxi]
+		it[0] = p3
 	var mm := _multimesh(caixas)
 	mm.name = "Predios"
 	no.add_child(mm)
 	return no
+
+func _terreno_pedaco(pd) -> ArrayMesh:
+	var n: int = pd.n
+	var nv := 63
+	var passo: float = GP.PED / float(nv - 1)
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var hs := PackedFloat32Array()
+	hs.resize(nv * nv)
+	for j in nv:
+		for i in nv:
+			var ci := clampi(int(i * passo / 2.0), 0, n - 1)
+			var cj := clampi(int(j * passo / 2.0), 0, n - 1)
+			hs[j * nv + i] = pd.elev[cj * n + ci]
+	for j in nv:
+		for i in nv:
+			var h := hs[j * nv + i]
+			var hx := hs[j * nv + mini(i + 1, nv - 1)] - hs[j * nv + maxi(i - 1, 0)]
+			var hz := hs[mini(j + 1, nv - 1) * nv + i] - hs[maxi(j - 1, 0) * nv + i]
+			vs.append(Vector3(i * passo, h, j * passo))
+			ns.append(Vector3(-hx, 2.0 * passo, -hz).normalized())
+			uvs.append(Vector2(float(i) / (nv - 1), float(j) / (nv - 1)))
+	for j in nv - 1:
+		for i in nv - 1:
+			var a := j * nv + i
+			idx.append_array([a, a + 1, a + nv, a + 1, a + nv + 1, a + nv])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am

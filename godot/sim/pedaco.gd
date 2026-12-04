@@ -6,6 +6,7 @@ extends "res://sim/mapa.gd"
 # Determinístico: depende só de (semente do país, ped). Não depende da ordem em que os pedaços são gerados.
 const GP = preload("res://sim/gerador_pais.gd")
 
+const DEPURA := false
 const AGUA := 10        # célula de rio: não anda, bala passa (mapa.gd trata o que não conhece como livre para o raio)
 
 const E_CASA := "casa"
@@ -19,6 +20,8 @@ const E_MINARETE := "minarete"
 const E_SOUK := "mercado coberto"
 const E_VILA := "casa da vila"
 const E_BARRACO := "barraco"
+const E_PALACIO := "palácio"
+const E_MURALHA := "muralha"
 
 var pais
 var ped := Vector2i.ZERO
@@ -31,7 +34,13 @@ var contagem := {}                 # bairro -> prédios
 var contagem_tipo := {}            # tipo de edifício -> prédios
 var t_gera_ms := 0.0
 var _bairro_atual := 0
-var _reservado := {}               # macros ocupados por mesquita/souk (índice 0..99)
+var _reservado := {}               # macros reservados: índice 0..99 -> "mesq"/"souk"/"palacio"/"mesq_c"/"mesq_p"
+var elev := PackedFloat32Array()   # elevação do terreno por célula (m); vazio = chão plano
+var elev_base := 0.0               # altura média do pedaço (m), usada pela tela quando elev é vazio
+var estat_org := {}                # distrito orgânico -> contagens (medida de % construído)
+var cov_dados := PackedInt32Array()  # coberturas COMPACTAS (célula | vizinho<<16 | tipo<<18 | andar<<20); vira Dictionary só no combate
+var _combate := false
+var _tem_campo := false
 
 func _init(p_pais, p_ped: Vector2i) -> void:
 	super(p_pais.semente, false)
@@ -175,7 +184,7 @@ func _gera_pedaco() -> void:
 	solo.resize(total)
 	versao = 0
 	edificios.clear(); quarteiroes.clear(); covers.clear(); cover_em.clear(); cover_bucket.clear()
-	contagem.clear(); contagem_tipo.clear(); arvores.clear(); _reservado.clear()
+	contagem.clear(); contagem_tipo.clear(); arvores.clear(); _reservado.clear(); estat_org.clear()
 	macros = pais.macros_do_pedaco(ped)
 	for my in GP.MACRO_N:
 		for mx in GP.MACRO_N:
@@ -188,24 +197,25 @@ func _gera_pedaco() -> void:
 	_rural(f)
 	_gera_materiais()
 	_gera_covers()
-	_gera_astar()
+	_elevacao()
+	# a grade A* (a parte mais pesada da memória) só nasce quando alguém pede caminho ou combate
 
 func _solo_base(f: int) -> void:
 	var cx := gx0 + GP.PED * 0.5
 	var cy := gy0 + GP.PED * 0.5
 	var h: float = pais.altura(cx, cy)
-	var base: int = GP.SOLO_ROCHA if h > 35.0 else GP.SOLO_AREIA
-	if pais.bairro[ped.y * pais.nc + ped.x] != GP.B_NADA: base = GP.SOLO_TERRA
+	var base: int = GP.SOLO_ROCHA if h > 50.0 else GP.SOLO_AREIA
 	solo.fill(base)
 	if f & (GP.F_ROCA | GP.F_RIO | GP.F_MORRO) or true:
 		# amostra a cada 5 células (10 m) só onde há algo a pintar
-		var perto: bool = (f & (GP.F_ROCA | GP.F_RIO)) != 0 or pais.dist_polilinha(cx, cy, pais.uadi) < 600.0
+		var perto: bool = (f & (GP.F_ROCA | GP.F_RIO)) != 0 or pais._perto_agua_vila(cx, cy, 1000.0)
 		if f & GP.F_MORRO: perto = true
 		if perto:
 			for by in n / 5:
 				for bx in n / 5:
 					var s: int = pais.solo_em(gx0 + (bx * 5 + 2.5) * 2.0, gy0 + (by * 5 + 2.5) * 2.0)
 					if s == GP.SOLO_AGUA: s = GP.SOLO_MARGEM
+					if s == GP.SOLO_CAMPO: _tem_campo = true
 					if s != base:
 						for yy in 5:
 							var o := (by * 5 + yy) * n + bx * 5
@@ -253,9 +263,11 @@ func _estradas() -> void:
 				var qy := ay + t * dy - py
 				if qx * qx + qy * qy <= meia * meia:
 					var i := y * n + x
-					if tipo[i] == AGUA: solo[i] = GP.SOLO_PONTE
+					if tipo[i] == AGUA or (s.size() > 5 and s[5] >= 2.0): solo[i] = GP.SOLO_PONTE
 					if tipo[i] == CHAO or tipo[i] == AGUA:
 						tipo[i] = RUA
+						if s.size() > 5 and s[5] == 1.0: solo[i] = GP.SOLO_TERRA
+						elif solo[i] != GP.SOLO_PONTE: solo[i] = GP.SOLO_ASFALTO
 	for r in pais.rot_por_ped.get(ped, []):
 		var rx: float = r.x - gx0
 		var ry: float = r.y - gy0
@@ -271,45 +283,11 @@ func _estradas() -> void:
 				if d < rr - 8.0:
 					if tipo[i] == RUA or tipo[i] == CHAO: tipo[i] = CHAO; solo[i] = GP.SOLO_PRACA     # ilha da rotatória
 				elif d <= rr:
-					if tipo[i] == CHAO or tipo[i] == AGUA: tipo[i] = RUA
+					if tipo[i] == CHAO or tipo[i] == AGUA:
+						tipo[i] = RUA
+						solo[i] = GP.SOLO_ASFALTO
 
 # ---------- bairros ----------
-func _urbano() -> void:
-	var tem_velha := false
-	var tem_ind := {}
-	for i in 100:
-		if macros[i] == GP.B_VELHA or macros[i] == GP.B_RUINA: tem_velha = true
-	var c = pais.cidades[0]
-	# macros reservados à mesquita e ao mercado coberto (se caem neste pedaço)
-	for k in ["mesq", "souk"]:
-		var m: Vector2i = c[k] - ped * GP.MACRO_N
-		if m.x >= 0 and m.y >= 0 and m.x < 10 and m.y < 10: _reservado[m.y * 10 + m.x] = k
-	# ruas das macros que usam grade (bairro novo, industrial em grupo, periferia)
-	for my in GP.MACRO_N:
-		for mx in GP.MACRO_N:
-			var b: int = macros[my * 10 + mx]
-			var R := Rect2i(mx * 25, my * 25, 25, 25)
-			_bairro_atual = b
-			match b:
-				GP.B_NOVO: _macro_novo(R, mx, my)
-				GP.B_INDUSTRIAL: _macro_industrial(R, mx, my)
-				GP.B_PERIFERIA: _macro_periferia(R)
-				GP.B_VILA: _macro_vila(R, mx, my)
-				GP.B_RUINA: _macro_ruina(R)
-	if tem_velha:
-		_bairro_atual = GP.B_VELHA
-		_reservadas_velha()
-		_bsp(Rect2i(2, 2, n - 4, n - 4), 0)
-		# vãos que sobraram nas macros da cidade velha viram beco (RUA)
-		for my in GP.MACRO_N:
-			for mx in GP.MACRO_N:
-				if macros[my * 10 + mx] == GP.B_VELHA:
-					for y in range(my * 25, my * 25 + 25):
-						var o := y * n
-						for x in range(mx * 25, mx * 25 + 25):
-							if tipo[o + x] == CHAO and predio[o + x] < 0: tipo[o + x] = RUA
-	_carros()
-
 func _carros() -> void:
 	var cont := 0
 	for i in 100:
@@ -422,33 +400,40 @@ func _macro_ruina(R: Rect2i) -> void:
 			for j in range(1, rng.randi_range(2, 5)):
 				_obs(x + (j if horiz else 0), y + (0 if horiz else j), MURO, 1.2)
 
-func _macro_vila(R: Rect2i, mx: int, my: int) -> void:
-	var v = pais.vilas[0]
-	var vm := Vector2i(int(floor(v.x / GP.MACRO_M)), int(floor(v.y / GP.MACRO_M))) - ped * GP.MACRO_N
-	if mx == vm.x and my == vm.y:
-		_mesquita_pequena(R)
-		return
-	if rng.randf() < 0.12: return           # lote vazio: aglomerado irregular
-	var aw := rng.randi_range(16, 21)
-	var ah := rng.randi_range(16, 21)
-	var anel := Rect2i(R.position.x + rng.randi_range(1, 24 - aw), R.position.y + rng.randi_range(1, 24 - ah), aw, ah)
-	_muro_anel(anel, 2, rng.randi_range(0, 3))
-	var qs := [0, 1, 2, 3]
-	for i in range(3, 0, -1):
-		var j := rng.randi_range(0, i)
-		var t = qs[i]; qs[i] = qs[j]; qs[j] = t
-	var ncasas := rng.randi_range(2, 4)
-	for k in ncasas:
-		var q: int = qs[k]
-		var r := Rect2i(anel.position.x + 2 + (q % 2) * ((aw - 4) / 2), anel.position.y + 2 + (q / 2) * ((ah - 4) / 2), rng.randi_range(5, 7), rng.randi_range(5, 6))
-		if not _livre(r): continue
-		var andares: int = [1, 1, 2, 2, 3][rng.randi_range(0, 4)]
-		var patio := Rect2i()
-		if r.size.x >= 7 and r.size.y >= 6 and rng.randf() < 0.4:
-			patio = Rect2i(r.position.x + 2, r.position.y + 2, r.size.x - 4, r.size.y - 4)
-		_predio(r, andares, MAT_BLOCO if rng.randf() < 0.8 else MAT_TIJOLO, E_TORRE if andares == 3 else E_VILA, 0.45, patio)
-	for k in 3: _obs(anel.position.x + rng.randi_range(2, aw - 3), anel.position.y + rng.randi_range(2, ah - 3), ENTULHO, 0.8)
-	if rng.randf() < 0.5: arvores.append(Vector2i(R.position.x + rng.randi_range(5, 20), R.position.y + rng.randi_range(5, 20)))
+# ---------- bairros ----------
+func _urbano() -> void:
+	_reservado = pais.reservas_do_pedaco(ped)
+	for my in GP.MACRO_N:
+		for mx in GP.MACRO_N:
+			var b: int = macros[my * 10 + mx]
+			var R := Rect2i(mx * 25, my * 25, 25, 25)
+			_bairro_atual = b
+			match b:
+				GP.B_NOVO: _macro_novo(R, mx, my)
+				GP.B_INDUSTRIAL: _macro_industrial(R, mx, my)
+				GP.B_PERIFERIA: _macro_periferia(R)
+				GP.B_AERO: _macro_aero(R, mx, my)
+	_reservadas()
+	_cidadela()
+	_organico()
+	_carros()
+
+func _macro_aero(R: Rect2i, mx: int, my: int) -> void:
+	var gmx: int = ped.x * 10 + mx
+	var gmy: int = ped.y * 10 + my
+	var mid := int(floor((pais.aero.x0 + pais.aero.x1) * 0.5 / GP.MACRO_M))
+	for y in range(R.position.y, R.end.y):
+		for x in range(R.position.x, R.end.x):
+			if tipo[y * n + x] == CHAO: tipo[y * n + x] = RUA
+			solo[y * n + x] = GP.SOLO_PONTE
+	if gmy == int(floor((pais.aero.y + 58.0) / GP.MACRO_M)) + 0:
+		if gmx == mid - 1 or gmx == mid:
+			_predio(Rect2i(R.position.x + 1, R.position.y + 6, 24, 12), 1, MAT_CONCRETO, E_PREDIO, 0.6, Rect2i(), 3)       # terminal (2 quarteirões = 100 m)
+		elif gmx == mid - 4 or gmx == mid + 3:
+			_predio(Rect2i(R.position.x + 1, R.position.y + 4, 23, 16), 1, MAT_LATARIA, E_GALPAO, 0.0, Rect2i(), 2)         # hangar
+	else:
+		for k in 3:
+			_obs(R.position.x + rng.randi_range(2, 22), R.position.y + rng.randi_range(2, 22), CARRO, 1.4)
 
 func _mesquita_pequena(R: Rect2i) -> void:
 	for y in range(R.position.y, R.position.y + 25):
@@ -458,20 +443,27 @@ func _mesquita_pequena(R: Rect2i) -> void:
 	_predio(r, 1, MAT_TIJOLO, E_MESQUITA, 0.5, Rect2i(r.position.x + 2, r.position.y + 2, 11, 4))
 	_predio(Rect2i(R.position.x + 20, R.position.y + 3, 3, 3), 5, MAT_TIJOLO, E_MINARETE, 0.0, Rect2i(), 0, true)
 
-func _reservadas_velha() -> void:
+func _reservadas() -> void:
 	for mi in _reservado:
 		var mx: int = mi % 10
 		var my: int = mi / 10
 		var R := Rect2i(mx * 25, my * 25, 25, 25)
-		_bairro_atual = GP.B_VELHA
+		var kind: String = _reservado[mi]
+		_bairro_atual = macros[mi] if macros[mi] != GP.B_NADA else GP.B_VELHA
+		if kind == "mesq_p" or kind == "mesq_c":
+			_mesquita_pequena(R)
+			continue
 		for y in range(R.position.y, R.position.y + 25):
 			for x in range(R.position.x, R.position.x + 25): solo[y * n + x] = GP.SOLO_PRACA
-		if _reservado[mi] == "mesq":
+		if kind == "mesq":
 			# grande retângulo com pátio (sahn) e sala de oração, minarete no canto
 			var r := Rect2i(R.position.x + 1, R.position.y + 3, 20, 21)
 			if _livre(r): _predio(r, 1, MAT_TIJOLO, E_MESQUITA, 0.5, Rect2i(r.position.x + 2, r.position.y + 2, 16, 11), 1)
 			var mi2 := Rect2i(R.position.x + 21, R.position.y + 1, 3, 3)
 			if _livre(mi2): _predio(mi2, 6, MAT_TIJOLO, E_MINARETE, 0.0, Rect2i(), 0, true)
+		elif kind == "palacio":
+			var rp := Rect2i(R.position.x + 1, R.position.y + 1, 23, 23)
+			if _livre(rp): _predio(rp, 2, MAT_TIJOLO, E_PALACIO, 0.4, Rect2i(rp.position.x + 5, rp.position.y + 5, 13, 13), 1)
 		else:
 			var r2 := Rect2i(R.position.x + 1, R.position.y + 9, 19, 7)
 			if _livre(r2):
@@ -480,60 +472,545 @@ func _reservadas_velha() -> void:
 					_obs(xx, r2.position.y + 2, MURO, 1.2)
 					_obs(xx, r2.end.y - 3, MURO, 1.2)
 
-# subdivisão recursiva: cidade velha com tecido contínuo, 1-3 ruas-espinha mais largas, becos de 4 m, alguns sem saída
-func _bsp(r: Rect2i, prof: int) -> void:
-	var w := r.size.x
-	var h := r.size.y
-	if w < 5 or h < 5: return
-	var alvo := rng.randi_range(7, 12)
-	if (w <= alvo and h <= alvo) or prof > 7:
-		_folha_velha(r)
-		return
-	var gap := 2
-	# atlas: becos de 1,5-3 m (1 célula = 2 m), ruas internas de 3-8 m, casas coladas (85-90% construído)
-	if prof == 0: gap = 3
-	elif prof == 1: gap = 2
-	elif prof >= 2 and rng.randf() < 0.3: gap = 0      # casas coladas: beco que morre na parede
-	else: gap = 1
-	var longo := maxi(w, h)
-	var corte := int(longo * rng.randf_range(0.38, 0.62))
-	if w >= h:
-		_bsp(Rect2i(r.position.x, r.position.y, corte, h), prof + 1)
-		_bsp(Rect2i(r.position.x + corte + gap, r.position.y, w - corte - gap, h), prof + 1)
-	else:
-		_bsp(Rect2i(r.position.x, r.position.y, w, corte), prof + 1)
-		_bsp(Rect2i(r.position.x, r.position.y + corte + gap, w, h - corte - gap), prof + 1)
+# ---------- cidadela: colina de 30 m, muralha com torres, fosso seco e UMA entrada ----------
+func _cidadela() -> void:
+	var c = pais.cidades[0]
+	var cd = c.cid
+	if gx0 + GP.PED < cd.x - cd.rx * 1.8 or gx0 > cd.x + cd.rx * 1.8 or gy0 + GP.PED < cd.y - cd.ry * 1.8 or gy0 > cd.y + cd.ry * 1.8: return
+	var id := edificios.size()
+	var ed := {"mat": MAT_TIJOLO, "id": id, "rect": Rect2i(0, 0, n, n), "andares": 3, "cor": 0, "portas": [], "janelas": [],
+		"lote": Rect2i(0, 0, n, n), "tipo_ed": E_MURALHA, "patio": Rect2i(), "bairro": GP.B_CIDADELA}
+	edificios.append(ed)
+	var raio_med: float = (cd.rx + cd.ry) * 0.5
+	for y in n:
+		var py: float = gy0 + y * 2.0 + 1.0
+		var ey: float = (py - cd.y) / cd.ry
+		if absf(ey) > 1.75: continue
+		for x in n:
+			var px: float = gx0 + x * 2.0 + 1.0
+			var ex: float = (px - cd.x) / cd.rx
+			var d2: float = ex * ex + ey * ey
+			if d2 > 3.1: continue
+			var i := y * n + x
+			if tipo[i] == AGUA: continue
+			var d: float = sqrt(d2)
+			if d < 0.93:
+				if tipo[i] == CHAO: solo[i] = GP.SOLO_TERRA
+			elif d < 1.0 + 0.0:
+				if tipo[i] != CHAO: continue
+				var ang := atan2(ey, ex)
+				var s := ang * raio_med                                   # posição ao longo da muralha (m)
+				var na := 4 if (fposmod(s, 38.0) < 7.0) else 3            # torre a cada 38 m
+				# torres de guarda dos dois lados da porta
+				var da: float = absf(wrapf(ang - cd.ang, -PI, PI)) * raio_med
+				if da > 6.0 and da < 14.0: na = 5
+				tipo[i] = PAREDE
+				altura_cel[i] = PE * na
+				andares_cel[i] = na
+				predio[i] = id
+				solo[i] = GP.SOLO_TERRA
+			elif d < 1.36:
+				if tipo[i] == CHAO: solo[i] = GP.SOLO_ROCHA                  # escarpa
+			elif d < 1.52:
+				if tipo[i] == CHAO: solo[i] = GP.SOLO_LEITO                  # fosso seco
 
-func _folha_velha(r: Rect2i) -> void:
-	var cx := r.position.x + r.size.x / 2
-	var cy := r.position.y + r.size.y / 2
-	var mi := (cy / 25) * 10 + (cx / 25)
-	if macros[mi] != GP.B_VELHA or _reservado.has(mi): return
-	if rng.randf() < 0.05: return           # praça minúscula
-	var w := r.size.x
-	var h := r.size.y
-	if not _livre(r): return
-	_bairro_atual = GP.B_VELHA
-	# recuos irregulares: becos de largura variável e quinas que não alinham
-	var a := 1 if rng.randf() < 0.15 else 0
-	var b := 1 if rng.randf() < 0.15 else 0
-	var c2 := 0
-	var d2 := 0
-	if w - a - c2 >= 5 and h - b - d2 >= 5:
-		r = Rect2i(r.position.x + a, r.position.y + b, w - a - c2, h - b - d2)
-		w = r.size.x; h = r.size.y
-	if mini(w, h) <= 7 and rng.randf() < 0.3:
-		_predio(r, rng.randi_range(4, 7), MAT_TIJOLO, E_TORRE, 0.6)
-		return
-	var andares: int = [1, 2, 2, 2, 3, 3][rng.randi_range(0, 5)]
-	var rm := rng.randf()
-	var mat: int = MAT_BLOCO if rm < 0.5 else (MAT_TIJOLO if rm < 0.9 else MAT_MADEIRA)
-	var patio := Rect2i()
-	if w >= 7 and h >= 7:
-		var pw := rng.randi_range(2, mini(4, w - 4))
-		var ph := rng.randi_range(2, mini(4, h - 4))
-		patio = Rect2i(r.position.x + 2 + rng.randi_range(0, w - 4 - pw), r.position.y + 2 + rng.randi_range(0, h - 4 - ph), pw, ph)
-	_predio(r, andares, mat, E_PATIO if patio.size.x > 0 else E_CASA, 0.35, patio)
+# ---------- cidade orgânica: lotes irregulares (Voronoi), becos curvos, pátios, praças ----------
+func _pm(d: int) -> Dictionary:
+	match d:
+		GP.B_TORRES:
+			return {"S": 5.8, "vivo": 0.94, "junta": 0.10, "beco": 0.10, "larg": 1.05, "patio": 0.0, "and": [4, 5, 5, 6, 6, 7], "pb": 0.25, "pt": 0.65,
+				"jan": 0.55, "praca": 0.012, "vazio": 0.0, "te": E_TORRE, "comp": false, "cth": 3.6}
+		GP.B_CIDADELA:
+			return {"S": 8.0, "vivo": 0.84, "junta": 0.30, "beco": 0.42, "larg": 1.3, "patio": 0.9, "and": [1, 1, 2, 2, 3], "pb": 0.40, "pt": 0.50,
+				"jan": 0.30, "praca": 0.05, "vazio": 0.20, "te": E_PATIO, "comp": false, "cth": 3.6}
+		GP.B_VILA:
+			return {"S": 10.0, "vivo": 0.86, "junta": 0.10, "beco": 0.60, "larg": 2.3, "patio": 0.0, "and": [1, 1, 2, 2, 3], "pb": 0.70, "pt": 0.20,
+				"jan": 0.45, "praca": 0.02, "vazio": 0.08, "te": E_VILA, "comp": true, "cth": 3.4}
+	return {"S": 7.8, "vivo": 0.90, "junta": 0.26, "beco": 0.12, "larg": 1.05, "patio": 0.80, "and": [1, 2, 2, 2, 3, 3], "pb": 0.50, "pt": 0.40,
+		"jan": 0.35, "praca": 0.025, "vazio": 0.0, "te": E_PATIO, "comp": false, "cth": 3.6}
+
+const _DK := [1, -1, 8192, -8192]
+
+func _vivo(i: int, j: int, pm: Dictionary, sd: int) -> bool:
+	return GP.alea(i, j, sd + 3) < pm.vivo
+
+func _alvo_junta(i: int, j: int, sd: int) -> Vector2i:
+	return Vector2i(i - 1, j) if GP.alea(i, j, sd + 5) < 0.5 else Vector2i(i, j - 1)
+
+func _raw(i: int, j: int, pm: Dictionary, sd: int) -> bool:
+	if not _vivo(i, j, pm, sd): return false
+	var t := _alvo_junta(i, j, sd)
+	return _vivo(t.x, t.y, pm, sd) and GP.alea(i, j, sd + 4) < pm.junta
+
+func _chave(i: int, j: int, pm: Dictionary, sd: int) -> int:
+	if not _vivo(i, j, pm, sd): return -1
+	if _raw(i, j, pm, sd):
+		var t := _alvo_junta(i, j, sd)
+		if not _raw(t.x, t.y, pm, sd): return (t.y + 8) * 8192 + (t.x + 8)
+	return (j + 8) * 8192 + (i + 8)
+
+func _organico() -> void:
+	# precisa? algum quarteirão orgânico ou vizinho de um
+	var precisa := false
+	for k in 100:
+		var b: int = macros[k]
+		if b == GP.B_VELHA or b == GP.B_TORRES or b == GP.B_CIDADELA or b == GP.B_VILA: precisa = true; break
+		if b == GP.B_NADA and pais._perto_org(gx0 + (k % 10) * 50.0 + 25.0, gy0 + (k / 10) * 50.0 + 25.0): precisa = true; break
+	if not precisa: return
+	var NP := n + 2
+	var mem := PackedByteArray()
+	mem.resize(NP * NP)
+	var presente := {}
+	for yy in range(0, NP, 2):
+		var py: float = gy0 + (yy - 1) * 2.0 + 1.0
+		for xx in range(0, NP, 2):
+			var d: int = pais.org_em(gx0 + (xx - 1) * 2.0 + 1.0, py)
+			if d == 0: continue
+			presente[d] = true
+			for dy in 2:
+				if yy + dy >= NP: continue
+				for dx in 2:
+					if xx + dx < NP: mem[(yy + dy) * NP + xx + dx] = d
+	if presente.is_empty(): return
+	# quarteirões reservados (mesquita, souk, palácio) ficam de fora
+	for mi in _reservado:
+		var mx0: int = (mi % 10) * 25 + 1
+		var my0: int = (mi / 10) * 25 + 1
+		for yy in range(my0, my0 + 25):
+			for xx in range(mx0, mx0 + 25): mem[yy * NP + xx] = 0
+	var orig := tipo.duplicate()
+	for d in presente:
+		_org_distrito(d, mem, NP, orig)
+
+func _org_distrito(d: int, mem: PackedByteArray, NP: int, orig: PackedByteArray) -> void:
+	var pm := _pm(d)
+	var sd: int = d * 64 + pais.semente * 4096
+	var S: float = pm.S
+	var comp: bool = pm.comp
+	var gcx0: int = ped.x * n - 1
+	var gcy0: int = ped.y * n - 1
+	# limites dos pontos-semente
+	var i0 := int(floor(float(gcx0) / S)) - 1
+	var i1 := int(floor(float(gcx0 + NP) / S)) + 1
+	var j0 := int(floor(float(gcy0) / S)) - 1
+	var j1 := int(floor(float(gcy0 + NP) / S)) + 1
+	var W := i1 - i0 + 1
+	var ppx := PackedFloat64Array()
+	var ppy := PackedFloat64Array()
+	var pkey := PackedInt32Array()
+	ppx.resize(W * (j1 - j0 + 1)); ppy.resize(W * (j1 - j0 + 1)); pkey.resize(W * (j1 - j0 + 1))
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var e := (j - j0) * W + (i - i0)
+			ppx[e] = (i + 0.1 + 0.8 * GP.alea(i, j, sd + 1)) * S
+			ppy[e] = (j + 0.1 + 0.8 * GP.alea(i, j, sd + 2)) * S
+			pkey[e] = _chave(i, j, pm, sd)
+	var kid := PackedInt32Array()
+	var k2a := PackedInt32Array()
+	var mm := PackedFloat32Array()
+	kid.resize(NP * NP); k2a.resize(NP * NP); mm.resize(NP * NP)
+	kid.fill(-1)
+	var cx_ := PackedFloat64Array(); cx_.resize(9)
+	var cy_ := PackedFloat64Array(); cy_.resize(9)
+	var ck_ := PackedInt32Array(); ck_.resize(9)
+	var bi0 := int(floor(float(gcx0) / S))
+	var bi1 := int(floor(float(gcx0 + NP - 1) / S))
+	var bj0 := int(floor(float(gcy0) / S))
+	var bj1 := int(floor(float(gcy0 + NP - 1) / S))
+	for bj in range(bj0, bj1 + 1):
+		var ya := maxi(int(ceil(bj * S)), gcy0)
+		var yb := mini(int(ceil((bj + 1) * S)) - 1, gcy0 + NP - 1)
+		for bi in range(bi0, bi1 + 1):
+			var xa := maxi(int(ceil(bi * S)), gcx0)
+			var xb := mini(int(ceil((bi + 1) * S)) - 1, gcx0 + NP - 1)
+			var nc_ := 0
+			for dj in range(-1, 2):
+				for di in range(-1, 2):
+					var e := (bj + dj - j0) * W + (bi + di - i0)
+					if pkey[e] < 0: continue
+					cx_[nc_] = ppx[e]; cy_[nc_] = ppy[e]; ck_[nc_] = pkey[e]
+					nc_ += 1
+			if nc_ == 0: continue
+			for gy in range(ya, yb + 1):
+				var fy: float = gy + 0.5
+				var oy := (gy - gcy0) * NP
+				for gx in range(xa, xb + 1):
+					var pi := oy + gx - gcx0
+					if mem[pi] != d: continue
+					var fx: float = gx + 0.5
+					var d1 := 1e9
+					var k1 := -1
+					var dd2 := 1e9
+					var kk2 := -1
+					for q in nc_:
+						var ddx := fx - cx_[q]
+						var ddy := fy - cy_[q]
+						var dq := ddx * ddx + ddy * ddy
+						var kq := ck_[q]
+						if dq < d1:
+							if kq != k1:
+								dd2 = d1; kk2 = k1
+							d1 = dq; k1 = kq
+						elif kq != k1 and dq < dd2:
+							dd2 = dq; kk2 = kq
+					kid[pi] = k1
+					k2a[pi] = kk2
+					mm[pi] = sqrt(dd2) - sqrt(d1) if kk2 >= 0 else 9.0
+	# classe de cada célula: 0 lote, 1 beco, 2 praça, 3 lote vazio
+	var larg: float = pm.larg
+	var plots := {}
+	var pares := {}
+	var cls := PackedByteArray()
+	cls.resize(NP * NP)
+	for pi in NP * NP:
+		if mem[pi] != d: continue
+		var k: int = kid[pi]
+		if k < 0: continue
+		var info = plots.get(k)
+		if info == null:
+			info = _novo_lote(k, pm, sd, d)
+			plots[k] = info
+		if info.praca: cls[pi] = 2; continue
+		var k2: int = k2a[pi]
+		if k2 >= 0:
+			var kk := mini(k, k2) * 67108864 + maxi(k, k2)
+			var w = pares.get(kk)
+			if w == null:
+				w = _largura_beco(k, k2, pm, sd)
+				pares[kk] = w
+			if mm[pi] < w: cls[pi] = 1; continue
+		if info.vazio: cls[pi] = 3
+	# pass 2: constrói
+	var st := {"total": 0, "predio": 0, "coberto": 0, "patio": 0, "rua": 0, "praca": 0, "vazio": 0, "plots": 0, "plots_porta": 0, "recinto": 0, "rua_ext": 0}
+	var jan: float = pm.jan
+	var ands: Array = pm["and"]
+	var cth: float = pm.cth
+	var OFF := [1, -1, NP, -NP]
+	for y in n:
+		var oy2 := (y + 1) * NP + 1
+		for x in n:
+			var pi := oy2 + x
+			if mem[pi] != d: continue
+			var i := y * n + x
+			if orig[i] != CHAO:
+				st.total += 1
+				if orig[i] == RUA: st.rua_ext += 1       # eixo, rua de entrada ou anel que passa pelo distrito
+				continue
+			var k: int = kid[pi]
+			if k < 0: continue
+			st.total += 1
+			var cl: int = cls[pi]
+			var info: Dictionary = plots[k]
+			if cl == 1:
+				tipo[i] = RUA; solo[i] = GP.SOLO_TERRA; st.rua += 1
+				continue
+			if cl == 2:
+				solo[i] = GP.SOLO_PRACA; st.praca += 1
+				continue
+			if cl == 3:
+				solo[i] = GP.SOLO_TERRA; st.vazio += 1
+				var hh := GP.hash3(x + ped.x * n, y + ped.y * n, 77) & 255
+				var borda := false
+				for o in OFF:
+					if cls[pi + o] != 3 or kid[pi + o] != k: borda = true
+				if borda and hh < 110: tipo[i] = MURO; altura_cel[i] = 1.2
+				elif hh < 14: tipo[i] = ENTULHO; altura_cel[i] = 0.8
+				continue
+			# parede? (vizinho que não é do mesmo lote, ou é beco/praça/vazio/fora, ou rua de fora)
+			var parede := false
+			var fachada := false
+			for o in OFF:
+				var q: int = pi + o
+				var xx := (q % NP) - 1
+				var yy := (q / NP) - 1
+				var nb_rua := false
+				if xx >= 0 and yy >= 0 and xx < n and yy < n:
+					if orig[yy * n + xx] != CHAO: parede = true; nb_rua = orig[yy * n + xx] == RUA
+				if mem[q] != d:
+					parede = true
+					if not nb_rua: nb_rua = true
+				elif cls[q] != 0:
+					parede = true
+					if cls[q] != 3: nb_rua = true
+				elif kid[q] != k and k < kid[q]:
+					parede = true
+				if nb_rua: fachada = true
+			# cria o edifício do lote na primeira célula
+			if info.ed < 0:
+				var id := edificios.size()
+				var mat := MAT_MADEIRA
+				if info.rm < pm.pb: mat = MAT_BLOCO
+				elif info.rm < pm.pb + pm.pt: mat = MAT_TIJOLO
+				var ed := {"mat": mat, "id": id, "rect": Rect2i(x, y, 1, 1), "andares": info.andares, "cor": info.cor, "portas": [], "janelas": [],
+					"lote": Rect2i(x, y, 1, 1), "tipo_ed": pm.te, "patio": Rect2i(), "bairro": d}
+				edificios.append(ed)
+				info.ed = id
+				st.plots += 1
+				contagem[d] = contagem.get(d, 0) + 1
+				contagem_tipo[pm.te] = contagem_tipo.get(pm.te, 0) + 1
+			var edi: Dictionary = edificios[info.ed]
+			var r: Rect2i = edi.rect
+			if x < r.position.x or y < r.position.y or x >= r.end.x or y >= r.end.y:
+				r = r.expand(Vector2i(x, y)); r = r.expand(Vector2i(x + 1, y + 1))
+				edi.rect = r; edi.lote = r
+			predio[i] = info.ed
+			st.predio += 1
+			solo[i] = GP.SOLO_TERRA
+			var and_n: int = info.andares
+			var gxc: int = ped.x * n + x
+			var gyc: int = ped.y * n + y
+			if comp:
+				# recinto com muro alto de 1 andar; a casa fica no miolo do lote
+				if parede:
+					tipo[i] = PAREDE; altura_cel[i] = PE; andares_cel[i] = 1; st.recinto += 1
+					if fachada:
+						var sc := absf(fposmod(gxc + gyc, 2.0)) 
+						if sc == 1.0:
+							var dd: float = (gxc - info.ax) * (gxc - info.ax) + (gyc - info.ay) * (gyc - info.ay)
+							if dd < info.dscore: info.dscore = dd; info.dcell = i
+					continue
+				var nucleo: bool = mm[pi] > cth
+				if nucleo:
+					var borda2 := false
+					for o in OFF:
+						var q2: int = pi + o
+						if mem[q2] != d or kid[q2] != k or cls[q2] != 0 or mm[q2] <= cth: borda2 = true; break
+					if borda2:
+						tipo[i] = PAREDE; altura_cel[i] = PE * and_n; andares_cel[i] = and_n; st.coberto += 1
+						if ((gxc + gyc) & 1) == 0 and GP.alea(gxc, gyc, 31) < jan:
+							tipo[i] = JANELA; edi.janelas.append(Vector2i(x, y))
+						else: info.nucleo_borda.append(i)
+					else:
+						tipo[i] = PISO; altura_cel[i] = PE * and_n; andares_cel[i] = and_n; st.coberto += 1
+				else:
+					solo[i] = GP.SOLO_TERRA     # quintal: chão aberto dentro do muro
+				continue
+			if parede:
+				tipo[i] = PAREDE; altura_cel[i] = PE * and_n; andares_cel[i] = and_n; st.coberto += 1
+				if fachada:
+					if ((gxc + gyc) & 1) == 0:
+						if GP.alea(gxc, gyc, 31) < jan:
+							tipo[i] = JANELA; edi.janelas.append(Vector2i(x, y))
+					else:
+						var dd2: float = (gxc - info.ax) * (gxc - info.ax) + (gyc - info.ay) * (gyc - info.ay)
+						if dd2 < info.dscore: info.dscore = dd2; info.dcell = i
+			elif info.patio and mm[pi] > cth:
+				solo[i] = GP.SOLO_PATIO; st.patio += 1       # pátio interno: chão aberto dentro da casa
+			else:
+				tipo[i] = PISO; altura_cel[i] = PE * and_n; andares_cel[i] = and_n; st.coberto += 1
+	# portas: uma por lote, na fachada mais perto do ponto-âncora do lote
+	for k in plots:
+		var info: Dictionary = plots[k]
+		if info.ed < 0: continue
+		var edi: Dictionary = edificios[info.ed]
+		if info.dcell >= 0:
+			tipo[info.dcell] = PORTA
+			edi.portas.append(Vector2i(info.dcell % n, info.dcell / n))
+			st.plots_porta += 1
+			if comp and not info.nucleo_borda.is_empty():
+				var melhor := -1
+				var md := 1e18
+				var gcell := Vector2i(info.dcell % n, info.dcell / n)
+				for ci in info.nucleo_borda:
+					var dd3 := Vector2(ci % n - gcell.x, ci / n - gcell.y).length_squared()
+					if dd3 < md: md = dd3; melhor = ci
+				if melhor >= 0:
+					tipo[melhor] = PORTA
+					edi.portas.append(Vector2i(melhor % n, melhor / n))
+	st["bairro"] = d
+	estat_org[d] = st
+
+func _novo_lote(k: int, pm: Dictionary, sd: int, d: int) -> Dictionary:
+	var ki := (k % 8192) - 8
+	var kj := (k / 8192) - 8
+	var h1 := GP.alea(ki, kj, sd + 11)
+	var h2 := GP.alea(ki, kj, sd + 12)
+	var S: float = pm.S
+	var ands: Array = pm["and"]
+	var ang := GP.alea(ki, kj, sd + 15) * TAU
+	return {"ed": -1, "praca": GP.alea(ki, kj, sd + 13) < pm.praca, "vazio": GP.alea(ki, kj, sd + 14) < pm.vazio,
+		"andares": ands[int(h1 * ands.size()) % ands.size()], "rm": h2,
+		"cor": int(GP.alea(ki, kj, sd + 16) * 8.0) % 8, "patio": GP.alea(ki, kj, sd + 17) < pm.patio,
+		"ax": (ki + 0.5) * S + cos(ang) * S * 0.5, "ay": (kj + 0.5) * S + sin(ang) * S * 0.5,
+		"dscore": 1e18, "dcell": -1, "nucleo_borda": []}
+
+# largura (em células) do beco entre dois lotes; 0 = parede compartilhada
+func _largura_beco(k1: int, k2: int, pm: Dictionary, sd: int) -> float:
+	var a := mini(k1, k2)
+	var b := maxi(k1, k2)
+	var forca := false
+	var da: int = int(GP.alea(a % 8192, a / 8192, sd + 18) * 4.0) % 4
+	if a + _DK[da] == b: forca = true
+	var db: int = int(GP.alea(b % 8192, b / 8192, sd + 18) * 4.0) % 4
+	if b + _DK[db] == a: forca = true
+	if forca or GP.alea(a, b, sd + 19) < pm.beco:
+		return pm.larg * (1.9 if GP.alea(a, b, sd + 20) < 0.08 else 1.0)
+	return 0.0
+
+# ---------- elevação do terreno e raio 3D que a respeita ----------
+func _elevacao() -> void:
+	elev = PackedFloat32Array()
+	# amostra a cada 8 m (4 células) e interpola; só guarda se o pedaço tem relevo de verdade (> 1,5 m)
+	var M := n / 4 + 2
+	var am := PackedFloat32Array()
+	am.resize(M * M)
+	var mn := 1e9
+	var mx := -1e9
+	var soma := 0.0
+	for j in M:
+		for i in M:
+			var h: float = pais.altura(gx0 + i * 8.0, gy0 + j * 8.0)
+			am[j * M + i] = h
+			mn = minf(mn, h); mx = maxf(mx, h); soma += h
+	elev_base = soma / (M * M)
+	if mx - mn < 1.5: return
+	elev.resize(n * n)
+	for y in n:
+		var fy: float = (y + 0.5) / 4.0
+		var j := int(fy)
+		var ty := fy - j
+		for x in n:
+			var fx: float = (x + 0.5) / 4.0
+			var ii := int(fx)
+			var tx := fx - ii
+			var a := am[j * M + ii]
+			var b := am[j * M + ii + 1]
+			var c := am[(j + 1) * M + ii]
+			var dd := am[(j + 1) * M + ii + 1]
+			elev[y * n + x] = lerpf(lerpf(a, b, tx), lerpf(c, dd, tx), ty)
+
+func elev_em(i: int) -> float:
+	return elev[i] if not elev.is_empty() else 0.0
+
+# Raio 3D com o terreno: z de a e b é a altura em relação ao chão de cada ponto. O terreno bloqueia a linha de tiro
+# (morro entre os dois), e quem está no alto vê e atira por cima do que está embaixo (a altura das paredes é
+# relativa ao chão da própria célula).
+func raio3(a: Vector2, za: float, b: Vector2, zb: float, testa_inicio: bool = false) -> float:
+	if elev.is_empty(): return super(a, za, b, zb, testa_inicio)
+	var ax := a.x / K.CELULA
+	var ay := a.y / K.CELULA
+	var bx := b.x / K.CELULA
+	var by := b.y / K.CELULA
+	var x := clampi(int(ax), 0, n - 1)
+	var y := clampi(int(ay), 0, n - 1)
+	var ex := int(bx)
+	var ey := int(by)
+	var dx := bx - ax
+	var dy := by - ay
+	var sx := 1 if dx > 0.0 else -1
+	var sy := 1 if dy > 0.0 else -1
+	var tdx := absf(1.0 / dx) if absf(dx) > 0.000001 else 1e30
+	var tdy := absf(1.0 / dy) if absf(dy) > 0.000001 else 1e30
+	var tmx := (((x + 1) - ax) if sx > 0 else (ax - x)) * tdx
+	var tmy := (((y + 1) - ay) if sy > 0 else (ay - y)) * tdy
+	var e_a: float = elev[clampi(int(ay), 0, n - 1) * n + clampi(int(ax), 0, n - 1)]
+	var e_b: float = elev[clampi(int(by), 0, n - 1) * n + clampi(int(bx), 0, n - 1)]
+	var za_abs := e_a + za
+	var dz := (e_b + zb) - za_abs
+	if testa_inicio:
+		var i0 := y * n + x
+		var t0 := tipo[i0]
+		if t0 != CHAO and t0 != RUA:
+			var t_sai0 := minf(minf(tmx, tmy), 1.0)
+			var zr0 := za_abs - elev[i0]
+			if _bloqueia(i0, t0, minf(zr0, zr0 + dz * t_sai0), maxf(zr0, zr0 + dz * t_sai0)):
+				ult_bloqueio = i0
+				ult_saida = t_sai0
+				return 0.0
+	var guarda := 0
+	while (x != ex or y != ey) and guarda < 500:
+		guarda += 1
+		var t_ent := 0.0
+		if tmx < tmy:
+			t_ent = tmx; tmx += tdx; x += sx
+		else:
+			t_ent = tmy; tmy += tdy; y += sy
+		if t_ent >= 1.0: break
+		if x < 0 or y < 0 or x >= n or y >= n:
+			ult_bloqueio = -1
+			return t_ent
+		if x == ex and y == ey: break
+		var i := y * n + x
+		var t_sai := minf(minf(tmx, tmy), 1.0)
+		var z_a := za_abs + dz * t_ent
+		var z_b := za_abs + dz * t_sai
+		var h_terra: float = elev[i]
+		# o terreno (morro/escarpa) corta a linha: o raio entra abaixo do chão da célula
+		if minf(z_a, z_b) < h_terra - 0.15:
+			if DEPURA: print("terreno bloqueia em ", x, ",", y, " z ", z_a, " ", z_b, " terra ", h_terra, " t ", t_ent)
+			ult_bloqueio = -1
+			ult_saida = t_sai
+			return t_ent
+		var t := tipo[i]
+		if t != CHAO and t != RUA:
+			if _bloqueia(i, t, minf(z_a, z_b) - h_terra, maxf(z_a, z_b) - h_terra):
+				ult_bloqueio = i
+				ult_saida = t_sai
+				return t_ent
+	return 1.0
+
+# ---------- memória: coberturas compactas e grade A* sob demanda ----------
+func _gera_covers() -> void:
+	# mesma regra de mapa.gd, mas guarda um inteiro por cobertura (em vez de um Dictionary de ~400 bytes)
+	cov_dados = PackedInt32Array()
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var t0 := tipo[i]
+			if not (t0 == CHAO or t0 == RUA or t0 == PISO or t0 == PORTA or t0 == ESCOMBRO): continue
+			for vi in 4:
+				var v: Vector2i = VIZ[vi]
+				var xx := x + v.x
+				var yy := y + v.y
+				if xx < 0 or yy < 0 or xx >= n or yy >= n: continue
+				var td := tipo[yy * n + xx]
+				if t0 == PISO and td == JANELA:
+					for k in range(maxi(1, andares_cel[i])):
+						cov_dados.append(i | (vi << 16) | (0 << 18) | (mini(k, 7) << 20))
+				elif t0 != PISO and (td == MURO or td == CARRO or td == ENTULHO):
+					cov_dados.append(i | (vi << 16) | (1 << 18))
+				elif t0 != PISO and td == PAREDE:
+					cov_dados.append(i | (vi << 16) | (2 << 18))
+
+func n_covers() -> int:
+	return covers.size() if _combate else cov_dados.size()
+
+# Antes do combate: transforma as coberturas compactas nos Dictionary que sim/mundo.gd e ia/* usam.
+func prepara_combate() -> void:
+	if _combate: return
+	_combate = true
+	covers.clear(); cover_em.clear(); cover_bucket.clear()
+	var nomes := ["janela", "baixa", "parede"]
+	for v in cov_dados:
+		var i: int = v & 0xffff
+		var vi: int = (v >> 16) & 3
+		var tp: int = (v >> 18) & 3
+		var andar: int = (v >> 20) & 7
+		var c := Vector2i(i % n, i / n)
+		var a := {"c": c, "pos": centro(c), "dir": Vector2(VIZ[vi]), "tipo": nomes[tp]}
+		if tp == 0: a["andar"] = andar
+		covers.append(a)
+		var ci := covers.size() - 1
+		if not cover_em.has(i): cover_em[i] = []
+		cover_em[i].append(ci)
+		var bk := Vector2i(int(a.pos.x / 10.0), int(a.pos.y / 10.0))
+		if not cover_bucket.has(bk): cover_bucket[bk] = []
+		cover_bucket[bk].append(ci)
+	garante_astar()
+
+func garante_astar() -> void:
+	if astar != null: return
+	astar = _novo_astar()
+	grades = [astar]
+
+func libera_astar() -> void:
+	if _combate: return
+	astar = null
+	grades = []
+
+func caminho(a: Vector2, b: Vector2, grade: AStarGrid2D = null) -> Array:
+	garante_astar()
+	return super(a, b, grade)
 
 # ---------- campo ----------
 func _rural(f: int) -> void:
@@ -545,16 +1022,21 @@ func _rural(f: int) -> void:
 		var y := rng.randi_range(0, n - 3)
 		if solo[y * n + x] == GP.SOLO_AGUA or solo[y * n + x] == GP.SOLO_CAMPO: continue
 		if _obs(x, y, ENTULHO, 0.8) and rng.randf() < 0.5: _obs(x + 1, y, ENTULHO, 0.8)
-	# roças: muro baixo de terraço (com vãos), canais e árvores
-	if f & GP.F_ROCA:
+	# roças: muros baixos de terraço que SEGUEM a água (paralelos ao leito/canal/rio mais perto), com vãos, e árvores
+	if _tem_campo:
+		var dir: Vector2 = pais.dir_agua(gx0 + GP.PED * 0.5, gy0 + GP.PED * 0.5)
+		var nrm := Vector2(-dir.y, dir.x)
 		for y in n:
 			var gcy := ped.y * n + y
 			var o := y * n
 			for x in n:
 				if solo[o + x] != GP.SOLO_CAMPO or tipo[o + x] != CHAO: continue
 				var gcx := ped.x * n + x
-				if gcy % 11 == 0 and ((gcx / 7 + GP.hash3(gcx / 7, gcy / 11, 5)) % 3) != 0:
-					tipo[o + x] = MURO; altura_cel[o + x] = 1.2
+				var linha := int(floor(gcx * nrm.x + gcy * nrm.y))      # distância (em células) medida de través da água
+				if linha % 11 == 0:
+					var ao_longo := int(floor(gcx * dir.x + gcy * dir.y))
+					if ((ao_longo / 7 + GP.hash3(ao_longo / 7, linha / 11, 5)) % 3) != 0:
+						tipo[o + x] = MURO; altura_cel[o + x] = 1.2
 		for k in 60:
 			var x := rng.randi_range(2, n - 3)
 			var y := rng.randi_range(2, n - 3)
@@ -565,4 +1047,4 @@ func _rural(f: int) -> void:
 # gera_materiais do pai usa edificios[predio[i]].mat; nada a sobrescrever. Cobertura, A* e raio3 vêm do pai.
 
 func estatisticas() -> Dictionary:
-	return {"predios": edificios.size(), "covers": covers.size(), "por_bairro": contagem, "por_tipo": contagem_tipo}
+	return {"predios": edificios.size(), "covers": n_covers(), "por_bairro": contagem, "por_tipo": contagem_tipo, "org": estat_org}

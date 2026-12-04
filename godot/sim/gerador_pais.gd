@@ -24,7 +24,10 @@ const B_INDUSTRIAL := 3
 const B_PERIFERIA := 4
 const B_VILA := 5
 const B_RUINA := 6
-const NOMES_BAIRRO := ["campo", "cidade velha", "bairro novo", "industrial", "periferia", "vila", "ruínas"]
+const B_TORRES := 7
+const B_CIDADELA := 8
+const B_AERO := 9
+const NOMES_BAIRRO := ["campo", "cidade velha", "bairro novo", "industrial", "periferia", "vila", "ruínas", "casas-torre", "cidadela", "aeroporto"]
 
 const T_DESERTO := 0
 const T_MORRO := 1
@@ -49,18 +52,25 @@ const SOLO_PATIO := 6
 const SOLO_LEITO := 7
 const SOLO_PRACA := 9
 const SOLO_PONTE := 11
+const SOLO_ASFALTO := 12
 
 var semente := 0
 var nc := 48                 # pedaços por lado
 var tam := 24000.0           # metros por lado
-var cidades: Array = []      # {x, y, raio, mesq: Vector2i (macro global), souk: Vector2i}
+var cidades: Array = []      # {nome, tipo, grande, x, y, raio, velha{...}, cid{...}, reservas{}}
+var tells: Array = []        # colinas (cidadela): {x, y, rx, ry, h}
+var pracas: Array = []       # praças fixas {x, y, r}
+var plato := {}              # planalto da cidade B
+var aero := {}               # pista do aeroporto
+var entradas: Array = []     # pontos onde as rodovias chegam no anel de cada cidade
+var _congelado := false
 var vilas: Array = []        # {x, y, raio}
 var morros: Array = []       # {x, y, r, h}
 var rio := {}
-var uadi := PackedFloat64Array()   # leito seco (polilinha) que desce para o rio, ao lado da vila
+var uadi := PackedFloat64Array()   # leito seco da vila de referência (as outras vilas têm o seu em v.agua)
 var estradas: Array = []     # {pts: PackedFloat64Array, meia: float, classe: String}
 var rotatorias: Array = []   # {x, y, r}
-var seg_por_ped := {}        # Vector2i -> Array de PackedFloat64Array [x0, y0, x1, y1, meia]
+var seg_por_ped := {}        # Vector2i -> Array de PackedFloat64Array [x0, y0, x1, y1, meia, classe(0 estrada,1 rua/caminho,2 pista/barragem)]
 var rot_por_ped := {}        # Vector2i -> Array de {x, y, r}
 var bairro := PackedByteArray()    # bairro dominante de cada pedaço
 var terreno := PackedByteArray()   # terreno dominante
@@ -75,9 +85,11 @@ func _init(sem: int = 1, tam_ped: int = 48) -> void:
 	nc = tam_ped
 	tam = nc * PED
 	_monta_features()
+	uadi = vilas[0].agua
 	_monta_estradas()
 	_monta_resumo()
 	_monta_grafo()
+	_congelado = true
 	t_resumo_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 # ---------- ruído determinístico (inteiros, igual em qualquer máquina) ----------
@@ -107,36 +119,155 @@ func fbm(x: float, y: float, s: int) -> float:
 	return ruido(x, y, s) * 0.55 + ruido(x * 2.1, y * 2.1, s + 1) * 0.3 + ruido(x * 4.3, y * 4.3, s + 2) * 0.15
 
 # ---------- elementos do país ----------
+# O país tem 3 cidades grandes (uma com cidadela e rio, uma de planalto moderno, uma de vale com casas-torre),
+# 3 cidades pequenas (2 encruzilhadas e 1 vau), vilas a 1-3 km uma da outra, rodovias, pontes, uma barragem
+# e um aeroporto pequeno (só a forma). Tudo vem de hash da semente: nada aleatório de verdade.
 func _monta_features() -> void:
-	var cx := tam * 0.5
-	var cy := tam * 0.5
-	var gmx := int(floor(cx / MACRO_M))
-	var gmy := int(floor(cy / MACRO_M))
-	cidades = [{"x": cx, "y": cy, "raio": 1650.0, "mesq": Vector2i(gmx - 2, gmy - 2), "souk": Vector2i(gmx - 1, gmy - 2)}]
-	vilas = [{"x": cx + 3500.0, "y": cy - 700.0, "raio": 115.0}]
-	var c = cidades[0]
-	rio = {"x0": c.x + 2250.0, "a1": 200.0, "l1": 1100.0, "f1": 1.3, "a2": 60.0, "l2": 420.0, "f2": 0.4, "meia": 80.0}
-	var v = vilas[0]
-	# leito seco (wadi): desce dos morros ao nordeste da vila, passa a oeste dela e entra no rio
-	var pts := PackedFloat64Array()
-	var k := 0
-	for p in [[v.x + 500.0, v.y - 1500.0], [v.x + 250.0, v.y - 900.0], [v.x - 120.0, v.y - 450.0], [v.x - 330.0, v.y + 50.0],
-			[v.x - 280.0, v.y + 500.0], [v.x - 700.0, v.y + 900.0], [rio_x(v.y + 1100.0), v.y + 1100.0]]:
-		pts.append(p[0]); pts.append(p[1]); k += 1
-	uadi = pts
+	var ax := tam * 0.5 + 250.0
+	var ay := tam * 0.5 + 250.0
+	rio = {"a1": 200.0, "l1": 1100.0, "f1": 1.3, "a2": 60.0, "l2": 420.0, "f2": 0.4, "meia": 80.0,
+		"y_dam": 2300.0, "lago": 380.0, "x0": 0.0}
+	var ref_x := ax + 900.0           # o rio passa 900 m a leste do centro da cidade velha
+	rio.x0 = ref_x - (rio.a1 * sin(ay / rio.l1 + rio.f1) + rio.a2 * sin(ay / rio.l2 + rio.f2))
+	cidades = []
+	tells = []
+	pracas = []
+	# --- cidade grande A: velha, com rio e cidadela ---
+	var ca := {"nome": "Cidade velha do rio", "tipo": "velha_rio", "grande": true, "x": ax, "y": ay, "raio": 1700.0, "p0": 1900.0, "p1": 2500.0}
+	ca["velha"] = _velha(ax, ay, 720.0, 560.0, B_VELHA, true, 61)
+	ca["cid"] = {"x": ax - 190.0, "y": ay - 130.0, "rx": 210.0, "ry": 160.0, "h": 30.0, "ang": 0.5}
+	cidades.append(ca)
+	# --- cidade grande B: planalto moderno em grade e anéis, com aeroporto ao sul ---
+	var bx := 19500.0
+	var by := 5000.0
+	cidades.append({"nome": "Cidade do planalto", "tipo": "planalto", "grande": true, "x": bx, "y": by, "raio": 1800.0, "p0": 2000.0, "p1": 2500.0})
+	# --- cidade grande C: vale entre montanhas, casas-torre ---
+	var cx := 4500.0
+	var cy := 19500.0
+	var cc := {"nome": "Cidade das torres", "tipo": "montanha", "grande": true, "x": cx, "y": cy, "raio": 1500.0, "p0": 1000.0, "p1": 1500.0}
+	cc["velha"] = _velha(cx, cy, 640.0, 460.0, B_TORRES, false, 62)
+	cidades.append(cc)
+	# --- cidades pequenas ---
+	var s1 := {"nome": "Encruzilhada do norte", "tipo": "pequena", "grande": false, "x": 7000.0, "y": 4500.0, "raio": 520.0, "p0": 700.0, "p1": 1100.0}
+	s1["velha"] = _velha(7000.0, 4500.0, 170.0, 130.0, B_VELHA, false, 63)
+	var s2y := 19800.0
+	var s2 := {"nome": "Vau do sul", "tipo": "pequena", "grande": false, "x": 0.0, "y": s2y, "raio": 520.0, "p0": 700.0, "p1": 1100.0}
+	s2.x = rio_x(s2y) - 20.0
+	s2["velha"] = _velha(s2.x - 230.0, s2y, 170.0, 130.0, B_VELHA, false, 64)
+	var s3 := {"nome": "Encruzilhada do leste", "tipo": "pequena", "grande": false, "x": 20500.0, "y": 15500.0, "raio": 520.0, "p0": 700.0, "p1": 1100.0}
+	s3["velha"] = _velha(20500.0, 15500.0, 170.0, 130.0, B_VELHA, false, 65)
+	cidades.append(s1); cidades.append(s2); cidades.append(s3)
+	# cidadela: colina de 30 m (tell) com escarpa, fosso seco e praça no pé da rampa
+	var cd = ca.cid
+	tells.append({"x": cd.x, "y": cd.y, "rx": cd.rx, "ry": cd.ry, "h": cd.h})
+	var gx: float = cd.x + 1.88 * cd.rx * cos(cd.ang)
+	var gy: float = cd.y + 1.88 * cd.ry * sin(cd.ang)
+	pracas.append({"x": gx, "y": gy, "r": 36.0})
+	# planalto de 40 m (cidade B) e a pista do aeroporto
+	plato = {"x": bx, "y": by, "r0": 2000.0, "r1": 2500.0, "h": 40.0}
+	aero = {"x0": 18300.0, "x1": 20700.0, "y": 8300.0, "meia": 22.0}
+	# vilas: a primeira é a de referência (nordeste da cidade velha, do outro lado do rio)
+	vilas = []
+	vilas.append(_vila(ax + 3500.0, ay - 700.0, 115.0, 0))
+	var passo := 2400.0
+	var nv := int(tam / passo)
+	for j in nv:
+		for i in nv:
+			if alea(i, j, 101) > 0.36: continue
+			var px: float = (i + 0.15 + 0.7 * alea(i, j, 102)) * passo
+			var py: float = (j + 0.15 + 0.7 * alea(i, j, 103)) * passo
+			if _vila_ok(px, py): vilas.append(_vila(px, py, 80.0 + alea(i, j, 104) * 70.0, vilas.size()))
 	morros = [
-		{"x": v.x + 900.0, "y": v.y - 1300.0, "r": 800.0, "h": 150.0},
-		{"x": v.x + 2600.0, "y": v.y + 300.0, "r": 1500.0, "h": 210.0},
-		{"x": c.x - 3200.0, "y": c.y - 2600.0, "r": 1400.0, "h": 180.0},
-		{"x": c.x - 2600.0, "y": c.y + 3400.0, "r": 1700.0, "h": 230.0},
-		{"x": c.x + 1000.0, "y": c.y + 4200.0, "r": 1100.0, "h": 120.0},
-		{"x": c.x + 1500.0, "y": c.y - 4200.0, "r": 1300.0, "h": 140.0}]
+		{"x": ax + 4400.0, "y": ay - 1300.0, "r": 800.0, "h": 150.0},
+		{"x": ax + 6100.0, "y": ay + 300.0, "r": 1500.0, "h": 210.0},
+		{"x": ax - 3200.0, "y": ay - 2600.0, "r": 1400.0, "h": 180.0},
+		{"x": ax - 2600.0, "y": ay + 3400.0, "r": 1700.0, "h": 230.0},
+		{"x": ax + 1000.0, "y": ay + 4200.0, "r": 1100.0, "h": 120.0},
+		{"x": ax + 1500.0, "y": ay - 4200.0, "r": 1300.0, "h": 140.0},
+		# serra do nordeste (25-35% do mapa, segundo o atlas): morros altos longe das cidades
+		{"x": 22200.0, "y": 1800.0, "r": 3000.0, "h": 330.0},
+		{"x": 22800.0, "y": 9800.0, "r": 2200.0, "h": 260.0},
+		{"x": 17000.0, "y": 1600.0, "r": 1500.0, "h": 190.0},
+		# garganta da barragem: dois morros ladeando o rio
+		{"x": rio_x(2300.0) - 1300.0, "y": 2300.0, "r": 900.0, "h": 150.0},
+		{"x": rio_x(2300.0) + 1300.0, "y": 2300.0, "r": 900.0, "h": 150.0},
+		# vale da cidade C: quatro montanhas em volta
+		{"x": cx - 2300.0, "y": cy - 700.0, "r": 1500.0, "h": 240.0},
+		{"x": cx + 2400.0, "y": cy - 400.0, "r": 1500.0, "h": 230.0},
+		{"x": cx - 300.0, "y": cy - 2500.0, "r": 1500.0, "h": 260.0},
+		{"x": cx + 200.0, "y": cy + 2500.0, "r": 1500.0, "h": 220.0},
+		{"x": 1800.0, "y": 11000.0, "r": 2000.0, "h": 200.0},
+		{"x": 8500.0, "y": 21800.0, "r": 1300.0, "h": 130.0}]
 
+func _velha(cx: float, cy: float, rx: float, ry: float, id: int, rio_clip: bool, s: int) -> Dictionary:
+	return {"cx": cx, "cy": cy, "rx": rx, "ry": ry, "id": id, "rio": rio_clip, "margem": 110.0,
+		"k1": 0.13, "k2": 0.07, "k3": 0.12, "f1": alea(s, 1, 7) * TAU, "f2": alea(s, 2, 7) * TAU, "f3": alea(s, 3, 7) * 50.0,
+		"rmax": maxf(rx, ry) * 1.5}
+
+# vila com leito/canal d'água, caminhos tortos e mesquita pequena
+func _vila(x: float, y: float, raio: float, k: int) -> Dictionary:
+	var v := {"x": x, "y": y, "raio": raio, "k": k}
+	# água: canal/uádi que desce da vila rumo ao rio (se perto) ou ao sul
+	var alvo_x: float = rio_x(y + 900.0)
+	var alvo_y: float = y + 900.0
+	if absf(x - alvo_x) > 3200.0:
+		alvo_x = x + (alea(k, 1, 110) - 0.5) * 900.0
+		alvo_y = y + 1300.0
+	var ag := PackedFloat64Array()
+	var n := 7
+	for i in n:
+		var t := float(i) / (n - 1)
+		var px: float = lerpf(x + (alea(k, 2, 110) - 0.5) * 500.0, alvo_x, t)
+		var py: float = lerpf(y - 1100.0, alvo_y, t)
+		if i > 0 and i < n - 1:
+			px += (alea(k, i, 111) - 0.5) * 220.0
+		ag.append(px); ag.append(py)
+	# o uádi passa a oeste da vila (a vila fica na borda seca, acima da roça)
+	v["agua"] = ag
+	# caminhos tortos que saem do centro
+	var cam: Array = []
+	var nc2 := 3 + int(alea(k, 3, 112) * 2.0)
+	for q in nc2:
+		var a0 := alea(k, q, 113) * TAU
+		var L := 150.0 + alea(k, q, 114) * 130.0
+		var pts := PackedFloat64Array()
+		var px2 := x
+		var py2 := y
+		var ang := a0
+		pts.append(px2); pts.append(py2)
+		for s in 6:
+			ang += (alea(k, q * 7 + s, 115) - 0.5) * 1.1
+			px2 += cos(ang) * L / 6.0
+			py2 += sin(ang) * L / 6.0
+			pts.append(px2); pts.append(py2)
+		cam.append(pts)
+	v["caminhos"] = cam
+	v["mesq"] = Vector2i(int(floor(x / MACRO_M)), int(floor(y / MACRO_M)))
+	return v
+
+func _vila_ok(px: float, py: float) -> bool:
+	for c in cidades:
+		var dx: float = px - c.x
+		var dy: float = py - c.y
+		if dx * dx + dy * dy < pow(c.raio + 1200.0, 2.0): return false
+	if px < 600.0 or py < 600.0 or px > tam - 600.0 or py > tam - 600.0: return false
+	if absf(px - rio_x(py)) < 750.0 and py < 3600.0: return false      # lago da barragem
+	if absf(px - rio_x(py)) < 560.0: return false                      # vila fica na borda seca, acima da água
+	if absf(py - aero.y) < 700.0 and px > aero.x0 - 700.0 and px < aero.x1 + 700.0: return false
+	for v in vilas:
+		var dx2: float = px - v.x
+		var dy2: float = py - v.y
+		if dx2 * dx2 + dy2 * dy2 < 900.0 * 900.0: return false
+	return true
+
+# água do rio
 func rio_x(y: float) -> float:
 	return rio.x0 + rio.a1 * sin(y / rio.l1 + rio.f1) + rio.a2 * sin(y / rio.l2 + rio.f2)
 
 func rio_meia(y: float) -> float:
-	return rio.meia + 12.0 * sin(y / 700.0 + 2.0)
+	var m: float = rio.meia + 12.0 * sin(y / 700.0 + 2.0)
+	if y < rio.y_dam: m += rio.lago * smoothstep(rio.y_dam, rio.y_dam - 700.0, y)       # lago a montante da barragem
+	return m
 
 func _dist_seg(px: float, py: float, x0: float, y0: float, x1: float, y1: float) -> float:
 	var dx := x1 - x0
@@ -156,33 +287,298 @@ func dist_polilinha(px: float, py: float, pts: PackedFloat64Array) -> float:
 		i += 2
 	return d
 
+# ---------- borda irregular da cidade velha ----------
+# raio da borda (m) na direção th. Ondulada por senos e ruído; no lado do rio ela encosta na margem verde.
+func rb_velha(v: Dictionary, th: float) -> float:
+	var ct := cos(th)
+	var st := sin(th)
+	var base: float = v.rx * v.ry / sqrt(pow(v.ry * ct, 2.0) + pow(v.rx * st, 2.0))
+	var m: float = 1.0 + v.k1 * sin(3.0 * th + v.f1) + v.k2 * sin(5.0 * th + v.f2) \
+		+ v.k3 * (ruido(2.3 * ct + v.f3, 2.3 * st + v.f3, semente + 60) - 0.5) * 2.0
+	var r: float = base * m
+	if v.rio and ct > 0.02:
+		var yy: float = v.cy + r * st
+		var lim: float = rio_x(yy) - rio_meia(yy) - v.margem
+		if v.cx + r * ct > lim: r = maxf(80.0, (lim - v.cx) / ct)
+	return r
+
+# distrito orgânico (cidade velha, casas-torre, cidadela) ou 0, num ponto em metros globais
+func org_cidade(c: Dictionary, x: float, y: float) -> int:
+	var cd = c.get("cid")
+	if cd != null:
+		var ex: float = (x - cd.x) / cd.rx
+		var ey: float = (y - cd.y) / cd.ry
+		var d2: float = ex * ex + ey * ey
+		if d2 < 0.8464: return B_CIDADELA           # dentro da muralha (0,92)
+		if d2 < 3.0: return 0                        # muralha, escarpa, fosso e rua do pé da colina
+	var v = c.get("velha")
+	if v == null: return 0
+	var dx: float = x - v.cx
+	var dy: float = y - v.cy
+	var rm: float = v.rmax
+	if absf(dx) > rm or absf(dy) > rm: return 0
+	var r2 := dx * dx + dy * dy
+	if r2 > rm * rm: return 0
+	if r2 >= pow(rb_velha(v, atan2(dy, dx)), 2.0): return 0
+	for p in pracas:
+		var qx: float = x - p.x
+		var qy: float = y - p.y
+		if qx * qx + qy * qy < p.r * p.r: return 0
+	return v.id
+
+func _perto_org(x: float, y: float) -> bool:
+	for c in cidades:
+		if not c.has("velha"): continue
+		var rm: float = c.velha.rmax + 90.0
+		if absf(x - c.velha.cx) < rm and absf(y - c.velha.cy) < rm: return true
+	for v in vilas:
+		var rv: float = v.raio * 2.6 + 90.0
+		if absf(x - v.x) < rv and absf(y - v.y) < rv: return true
+	return false
+
+# dentro da borda da cidade velha (mais 70 m) ou da colina da cidadela: nenhum bairro moderno entra aqui
+func _zona_velha(x: float, y: float) -> bool:
+	for c in cidades:
+		var v = c.get("velha")
+		if v == null: continue
+		var dx: float = x - v.cx
+		var dy: float = y - v.cy
+		if absf(dx) > v.rmax + 80.0 or absf(dy) > v.rmax + 80.0: continue
+		if sqrt(dx * dx + dy * dy) < rb_velha(v, atan2(dy, dx)) + 70.0: return true
+	return false
+
+func org_em(x: float, y: float) -> int:
+	for c in cidades:
+		var r: float = c.raio
+		if absf(x - c.x) > r or absf(y - c.y) > r: continue
+		var o := org_cidade(c, x, y)
+		if o != 0: return o
+	for v in vilas:
+		if absf(x - v.x) > v.raio * 2.6 or absf(y - v.y) > v.raio * 2.6: continue
+		if vila_em(v, x, y): return B_VILA
+	return 0
+
+# a vila é um miolo irregular mais faixas de ~40 m ao longo dos caminhos tortos
+func vila_em(v: Dictionary, x: float, y: float) -> bool:
+	var dx: float = x - v.x
+	var dy: float = y - v.y
+	var d2 := dx * dx + dy * dy
+	var rr: float = v.raio * (0.5 + 0.35 * ruido(x / 60.0, y / 60.0, semente + 31))
+	if d2 < rr * rr: return true
+	if d2 > pow(v.raio * 2.4, 2.0): return false
+	var lim: float = 36.0 + 18.0 * ruido(x / 40.0, y / 40.0, semente + 32)
+	for cam in v.caminhos:
+		if dist_polilinha(x, y, cam) < lim: return true
+	return false
+
+# ---------- estradas ----------
+func _grande_perto(x: float, y: float) -> float:
+	var d := 1e18
+	for c in cidades:
+		if not c.grande: continue
+		d = minf(d, sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y)))
+	return d
+
+# ponto em que a reta que vem de fora chega no anel viário da cidade com núcleo orgânico
+func _corta_anel(c: Dictionary, x0: float, y0: float) -> Array:
+	var v = c.velha
+	var dx: float = v.cx - x0
+	var dy: float = v.cy - y0
+	var l := sqrt(dx * dx + dy * dy)
+	var passos := int(l / 15.0)
+	for i in passos:
+		var px: float = x0 + dx * float(i) * 15.0 / l
+		var py: float = y0 + dy * float(i) * 15.0 / l
+		var rx: float = px - v.cx
+		var ry: float = py - v.cy
+		if rx * rx + ry * ry < pow(rb_velha(v, atan2(ry, rx)) + 34.0, 2.0): return [px, py]
+	return [v.cx, v.cy]
+
+func _ponta(c: Dictionary, ox: float, oy: float) -> Array:
+	if c.has("velha") and c.grande:
+		var p: Array = _corta_anel(c, ox, oy)
+		entradas.append({"cidade": c, "x": p[0], "y": p[1]})
+		rotatorias.append({"x": p[0], "y": p[1], "r": 18.0})
+		return p
+	return [c.x, c.y]
+
+func _liga(a: Dictionary, b: Dictionary, meia: float, classe: String, amp: float, sid: int) -> void:
+	var pa: Array = _ponta(a, b.x, b.y)
+	var pb: Array = _ponta(b, a.x, a.y)
+	_estrada([pa, pb], meia, classe, amp, sid)
+
 func _monta_estradas() -> void:
-	estradas.clear(); rotatorias.clear()
-	var c = cidades[0]
-	var v = vilas[0]
-	# rodovia dupla vila - cidade (28 m; cruza o rio por ponte) e estradas simples de 10 m
-	_estrada([[v.x, v.y], [c.x + 1900.0, c.y + 40.0], [c.x, c.y]], 14.0, "rodovia", 80.0, 1)
-	_estrada([[v.x, v.y], [tam, v.y + 250.0]], 5.0, "estrada", 80.0, 2)
-	_estrada([[c.x, c.y], [c.x + 120.0, 0.0]], 7.0, "estrada", 100.0, 3)
-	_estrada([[c.x, c.y], [c.x - 100.0, tam]], 7.0, "estrada", 100.0, 4)
-	_estrada([[c.x, c.y], [0.0, c.y - 80.0]], 7.0, "estrada", 100.0, 5)
-	# mais duas pontes sobre o rio (2 a 4 por cidade grande, segundo o atlas)
-	_estrada([[c.x + 600.0, c.y - 650.0], [c.x + 1700.0, c.y - 1050.0], [tam, c.y - 1250.0]], 5.0, "estrada", 80.0, 7)
-	_estrada([[c.x + 600.0, c.y + 650.0], [c.x + 1700.0, c.y + 1000.0], [tam, c.y + 1300.0]], 5.0, "estrada", 80.0, 8)
-	# trilha da vila para as roças
-	_estrada([[v.x, v.y], [v.x - 100.0, v.y - 500.0]], 3.0, "trilha", 20.0, 6)
-	# anel viário em volta da cidade velha
+	estradas.clear(); rotatorias.clear(); entradas = []
+	var A = cidades[0]
+	var B = cidades[1]
+	var C = cidades[2]
+	var S1 = cidades[3]
+	var S2 = cidades[4]
+	var S3 = cidades[5]
+	# rodovias duplas entre as cidades grandes; estradas simples para as pequenas
+	_liga(A, B, 14.0, "rodovia", 90.0, 1)
+	_liga(A, C, 14.0, "rodovia", 90.0, 2)
+	_liga(A, S1, 7.0, "estrada", 90.0, 3)
+	_liga(A, S2, 7.0, "estrada", 90.0, 4)
+	_liga(A, S3, 7.0, "estrada", 90.0, 5)
+	_liga(B, S3, 7.0, "estrada", 90.0, 6)
+	_liga(B, S1, 7.0, "estrada", 90.0, 7)
+	_liga(C, S1, 7.0, "estrada", 90.0, 8)
+	_liga(C, S2, 7.0, "estrada", 90.0, 9)
+	_liga(S2, S3, 7.0, "estrada", 90.0, 10)
+	# barragem: a crista é uma ponte de 1,5 km; estradas das duas margens até ela
+	var yd: float = rio.y_dam
+	var xd: float = rio_x(yd)
+	_estrada([[xd - 760.0, yd], [xd + 760.0, yd]], 7.0, "barragem", 0.0, 11)
+	_estrada([[xd - 760.0, yd], [S1.x, S1.y]], 5.0, "estrada", 80.0, 12)
+	_estrada([[xd + 760.0, yd], [B.x, B.y]], 5.0, "estrada", 80.0, 13)
+	# duas pontes locais da cidade velha para a margem leste (2 a 4 por cidade grande, segundo o atlas)
+	var vA = A.velha
+	var pt1: Array = _corta_anel(A, A.x + 1900.0, A.y - 560.0)
+	var pt2: Array = _corta_anel(A, A.x + 1900.0, A.y + 600.0)
+	entradas.append({"cidade": A, "x": pt1[0], "y": pt1[1]}); entradas.append({"cidade": A, "x": pt2[0], "y": pt2[1]})
+	rotatorias.append({"x": pt1[0], "y": pt1[1], "r": 18.0}); rotatorias.append({"x": pt2[0], "y": pt2[1], "r": 18.0})
+	_estrada([pt1, [A.x + 1900.0, A.y - 560.0]], 5.0, "estrada", 0.0, 14)
+	_estrada([pt2, [A.x + 1900.0, A.y + 600.0]], 5.0, "estrada", 0.0, 15)
+	# aeroporto: pista, taxiway paralelo e estrada até a cidade B
+	_estrada([[aero.x0, aero.y], [aero.x1, aero.y]], aero.meia, "pista", 0.0, 16)
+	_estrada([[aero.x0 + 100.0, aero.y + 52.0], [aero.x1 - 100.0, aero.y + 52.0]], 6.0, "pista", 0.0, 17)
+	_estrada([[(aero.x0 + aero.x1) * 0.5, aero.y + 52.0], [B.x, B.y]], 7.0, "estrada", 60.0, 18)
+	# vilas: cada uma liga à cidade/vila mais próxima do MESMO lado do rio (sem ponte nova)
+	var nos: Array = []
+	for c in cidades: nos.append({"x": c.x, "y": c.y})
+	for k in vilas.size():
+		var v = vilas[k]
+		var lado: float = signf(v.x - rio_x(v.y))
+		var melhor := -1
+		var md := 1e18
+		for i in nos.size():
+			var no = nos[i]
+			if signf(no.x - rio_x(no.y)) != lado and absf(no.x - rio_x(no.y)) > 200.0: continue
+			var d: float = (no.x - v.x) * (no.x - v.x) + (no.y - v.y) * (no.y - v.y)
+			if d < md: md = d; melhor = i
+		if melhor >= 0:
+			var no2 = nos[melhor]
+			var pp: Array = [no2.x, no2.y]
+			for c in cidades:               # termina na borda da cidade, não no centro
+				if c.x == no2.x and c.y == no2.y and c.has("velha") and c.grande: pp = _corta_anel(c, v.x, v.y)
+			_estrada([[v.x, v.y], pp], 5.0, "estrada", 70.0, 20 + k)
+		nos.append({"x": v.x, "y": v.y})
+		# caminhos tortos da vila (ruas de aldeia de 2-4 m)
+		for cam in v.caminhos:
+			estradas.append({"pts": cam, "meia": 2.0, "classe": "caminho"})
+	# anel viário em volta de cada cidade com núcleo orgânico e eixos sinuosos de mercado
+	for c in cidades:
+		if c.has("velha") and c.grande: _interior_organico(c)
+	# cidade B: anel e avenidas (planejada)
+	_anel_moderno(B, 1000.0, 800.0)
+	rotatorias.append({"x": B.x, "y": B.y, "r": 26.0})
+	_reservas()
+
+func _interior_organico(c: Dictionary) -> void:
+	var v = c.velha
+	var cd = c.get("cid")
+	# anel viário: segue a borda irregular a 32 m para fora
+	var anel := PackedFloat64Array()
+	for i in 97:
+		var a := TAU * float(i % 96) / 96.0
+		var r: float = rb_velha(v, a) + 32.0
+		anel.append(v.cx + cos(a) * r); anel.append(v.cy + sin(a) * r)
+	estradas.append({"pts": anel, "meia": 9.0, "classe": "anel"})
+	var sid := 1 if c.tipo == "velha_rio" else 2
+	var th0 := alea(sid, 5, 120) * TAU
+	var e1 := _eixo(v, cd, th0, th0 + PI + 0.35, 55.0, sid * 10 + 1)
+	var e2 := _eixo(v, cd, th0 + 1.9, th0 + 1.9 + PI - 0.5, 45.0, sid * 10 + 2)
+	estradas.append({"pts": e1, "meia": 3.6, "classe": "eixo"})
+	estradas.append({"pts": e2, "meia": 3.2, "classe": "eixo"})
+	c["eixos"] = [e1, e2]
+	# cruzamento dos dois eixos: praça do mercado, mesquita e souk ao lado
+	var cruz := _cruzamento(e1, e2)
+	c["cruz"] = cruz
+	# anel interno ao pé da colina e rampa da cidadela
+	if cd != null:
+		var pe := PackedFloat64Array()
+		for i in 49:
+			var a2 := TAU * float(i % 48) / 48.0
+			pe.append(cd.x + cos(a2) * cd.rx * 1.66); pe.append(cd.y + sin(a2) * cd.ry * 1.66)
+		estradas.append({"pts": pe, "meia": 6.0, "classe": "rua"})
+		var rp := PackedFloat64Array()
+		for i in 6:
+			var d: float = 0.9 + 0.2 * i
+			rp.append(cd.x + cos(cd.ang) * cd.rx * d); rp.append(cd.y + sin(cd.ang) * cd.ry * d)
+		estradas.append({"pts": rp, "meia": 4.0, "classe": "rampa"})
+	# ruas de entrada: de cada rodovia até o eixo mais próximo, sinuosas
+	var k := 0
+	for en in entradas:
+		if en.cidade != c: continue
+		k += 1
+		var melhor := Vector2.ZERO
+		var md := 1e18
+		for e in [e1, e2]:
+			var i := 0
+			while i < e.size():
+				var dd: float = (e[i] - en.x) * (e[i] - en.x) + (e[i + 1] - en.y) * (e[i + 1] - en.y)
+				if dd < md: md = dd; melhor = Vector2(e[i], e[i + 1])
+				i += 2
+		if md < 50.0 * 50.0: continue
+		var pts := PackedFloat64Array()
+		var n := 6
+		var dx: float = melhor.x - en.x
+		var dy: float = melhor.y - en.y
+		var l := sqrt(dx * dx + dy * dy)
+		for i in n + 1:
+			var t := float(i) / n
+			var off: float = (ruido(t * 4.0 + k, k * 3.1, semente + 75) - 0.5) * 2.0 * 35.0 * sin(PI * t)
+			pts.append(en.x + dx * t - dy / l * off); pts.append(en.y + dy * t + dx / l * off)
+		estradas.append({"pts": pts, "meia": 2.4, "classe": "rua"})
+
+func _eixo(v: Dictionary, cd, th0: float, th1: float, amp: float, sid: int) -> PackedFloat64Array:
+	var r0: float = rb_velha(v, th0) * 0.96
+	var r1: float = rb_velha(v, th1) * 0.96
+	var p0x: float = v.cx + cos(th0) * r0
+	var p0y: float = v.cy + sin(th0) * r0
+	var p1x: float = v.cx + cos(th1) * r1
+	var p1y: float = v.cy + sin(th1) * r1
+	var dx := p1x - p0x
+	var dy := p1y - p0y
+	var l := sqrt(dx * dx + dy * dy)
+	var pts := PackedFloat64Array()
+	var n := 22
+	for i in n + 1:
+		var t := float(i) / n
+		var off: float = (fbm(t * 3.4 + sid * 2.7, sid * 1.3, semente + 71) - 0.5) * 2.0 * amp * sin(PI * t) * 1.6
+		var px := p0x + dx * t - dy / l * off
+		var py := p0y + dy * t + dx / l * off
+		if cd != null:
+			var ex: float = (px - cd.x) / cd.rx
+			var ey: float = (py - cd.y) / cd.ry
+			var d: float = sqrt(ex * ex + ey * ey)
+			if d < 1.95:
+				var f := 1.95 / maxf(d, 0.05)
+				px = cd.x + (px - cd.x) * f; py = cd.y + (py - cd.y) * f
+		pts.append(px); pts.append(py)
+	return pts
+
+func _cruzamento(a: PackedFloat64Array, b: PackedFloat64Array) -> Vector2:
+	var i := 0
+	while i + 3 < a.size():
+		var j := 0
+		while j + 3 < b.size():
+			var p = _inter(a[i], a[i + 1], a[i + 2], a[i + 3], b[j], b[j + 1], b[j + 2], b[j + 3])
+			if p != null: return Vector2(p[0], p[1])
+			j += 2
+		i += 2
+	return Vector2(a[a.size() / 2], a[a.size() / 2 + 1])
+
+func _anel_moderno(c: Dictionary, rx: float, ry: float) -> void:
 	var anel := PackedFloat64Array()
 	for i in 65:
 		var a := TAU * float(i % 64) / 64.0
-		var rr: float = 1.0 + 0.04 * sin(a * 3.0 + 0.5)
-		anel.append(c.x + cos(a) * 735.0 * rr); anel.append(c.y + sin(a) * 555.0 * rr)
+		anel.append(c.x + cos(a) * rx); anel.append(c.y + sin(a) * ry)
 	estradas.append({"pts": anel, "meia": 10.0, "classe": "anel"})
-	# rotatória no centro e onde o anel cruza as saídas
-	rotatorias.append({"x": c.x, "y": c.y, "r": 24.0})
-	var radiais := estradas.slice(0, 7)
+	var radiais := estradas.slice(0, 20)
 	for e in radiais:
-		_cruza(anel, e.pts)
+		if e.classe == "rodovia" or e.classe == "estrada": _cruza(anel, e.pts)
 
 func _cruza(a: PackedFloat64Array, b: PackedFloat64Array) -> void:
 	var i := 0
@@ -202,9 +598,8 @@ func _inter(ax: float, ay: float, bx: float, by: float, cx: float, cy: float, dx
 	if t < 0.0 or t > 1.0 or u < 0.0 or u > 1.0: return null
 	return [ax + t * (bx - ax), ay + t * (by - ay)]
 
-# polilinha com ondulação suave (só longe da cidade); amp em metros
+# polilinha com ondulação suave (só longe das cidades grandes); amp em metros
 func _estrada(ptos: Array, meia: float, classe: String, amp: float, sid: int) -> void:
-	var c = cidades[0]
 	var pts := PackedFloat64Array()
 	for k in range(ptos.size() - 1):
 		var x0: float = ptos[k][0]
@@ -220,45 +615,110 @@ func _estrada(ptos: Array, meia: float, classe: String, amp: float, sid: int) ->
 			var px := x0 + (x1 - x0) * t
 			var py := y0 + (y1 - y0) * t
 			var w := 0.0
-			if i > 0 and not (k == ptos.size() - 2 and i == passos):
-				var dc := sqrt((px - c.x) * (px - c.x) + (py - c.y) * (py - c.y))
-				var f := clampf((dc - 1800.0) / 700.0, 0.0, 1.0)
+			if i > 0 and not (k == ptos.size() - 2 and i == passos) and amp > 0.0:
+				var f := clampf((_grande_perto(px, py) - 1800.0) / 700.0, 0.0, 1.0)
 				w = (ruido(px / 700.0, py / 700.0, semente + 40 + sid) - 0.5) * 2.0 * amp * f
 			pts.append(px + nx * w); pts.append(py + ny * w)
 	estradas.append({"pts": pts, "meia": meia, "classe": classe})
+
+# macros reservados à mesquita, ao mercado coberto, ao palácio e às mesquitas pequenas das vilas
+func _reservas() -> void:
+	for c in cidades:
+		var r := {}
+		var mc := Vector2i(int(floor(c.x / MACRO_M)), int(floor(c.y / MACRO_M)))
+		if c.has("cruz"):
+			var k0 := Vector2i(int(floor(c.cruz.x / MACRO_M)), int(floor(c.cruz.y / MACRO_M)))
+			var achou := false
+			for off in [Vector2i(0, 0), Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 0), Vector2i(0, -2), Vector2i(2, 2), Vector2i(-2, -2), Vector2i(3, 0), Vector2i(0, 3), Vector2i(-3, 0), Vector2i(0, -3)]:
+				var k: Vector2i = k0 + off
+				if _macro_org(c, k + Vector2i(-1, -1)) and _macro_org(c, k + Vector2i(1, 0)):
+					r["mesq"] = k + Vector2i(-1, -1)
+					r["souk"] = k + Vector2i(1, 0)
+					achou = true
+					break
+			if not achou: r["mesq"] = k0
+		elif c.has("velha"):
+			var vv = c.velha
+			var kk := Vector2i(int(floor(vv.cx / MACRO_M)), int(floor(vv.cy / MACRO_M)))
+			r["mesq"] = kk
+		if c.has("cid"):
+			var cd = c.cid
+			var kc := Vector2i(int(floor(cd.x / MACRO_M)), int(floor(cd.y / MACRO_M)))
+			r["palacio"] = kc
+			r["mesq_c"] = kc + Vector2i(2, 1)
+		c["reservas"] = r
+	for v in vilas:
+		v["reservas"] = {"mesq_p": v.mesq}
+
+func _macro_org(c: Dictionary, k: Vector2i) -> bool:
+	var px: float = (k.x + 0.5) * MACRO_M
+	var py: float = (k.y + 0.5) * MACRO_M
+	for o in [Vector2(0, 0), Vector2(-22, -22), Vector2(22, -22), Vector2(-22, 22), Vector2(22, 22)]:
+		if org_cidade(c, px + o.x, py + o.y) != B_VELHA and org_cidade(c, px + o.x, py + o.y) != B_TORRES: return false
+	return true
+
+# reservas que caem num pedaço: índice de macro (0..99) -> tipo
+func reservas_do_pedaco(p: Vector2i) -> Dictionary:
+	var r := {}
+	for c in cidades:
+		for k in c.get("reservas", {}):
+			var m: Vector2i = c.reservas[k] - p * MACRO_N
+			if m.x >= 0 and m.y >= 0 and m.x < MACRO_N and m.y < MACRO_N: r[m.y * MACRO_N + m.x] = k
+	for v in vilas:
+		var m2: Vector2i = v.mesq - p * MACRO_N
+		if m2.x >= 0 and m2.y >= 0 and m2.x < MACRO_N and m2.y < MACRO_N: r[m2.y * MACRO_N + m2.x] = "mesq_p"
+	return r
 
 # ---------- bairros ----------
 func bairro_macro(gmx: int, gmy: int) -> int:
 	var px := (gmx + 0.5) * MACRO_M
 	var py := (gmy + 0.5) * MACRO_M
-	for v in vilas:
-		var dx: float = px - v.x
-		var dy: float = py - v.y
-		var lim: float = v.raio + (ruido(px / 90.0, py / 90.0, semente + 31) - 0.5) * 50.0
-		if dx * dx + dy * dy < lim * lim: return B_VILA
-	for c in cidades:
+	# aeroporto: pátio e terminal ao sul da pista
+	if px > aero.x0 + 500.0 and px < aero.x1 - 500.0 and py > aero.y + 58.0 and py < aero.y + 160.0: return B_AERO
+	# organico (cidade velha, torres, cidadela, vilas): o centro do quarteirão decide; se só uma ponta toca, é faixa vazia
+	var o := 0
+	var toca := false
+	if _perto_org(px, py):
+		o = org_em(px, py)
+		if o != 0: return o
+	for d in [Vector2(-25, -25), Vector2(25, -25), Vector2(-25, 25), Vector2(25, 25), Vector2(0, -25), Vector2(0, 25), Vector2(-25, 0), Vector2(25, 0)]:
+		if not _perto_org(px, py): break
+		if org_em(px + d.x, py + d.y) != 0: toca = true; break
+	if toca: return B_NADA
+	if _zona_velha(px, py): return B_NADA
+	if absf(px - rio_x(py)) < rio_meia(py) + 45.0: return B_NADA
+	for ci in cidades.size():
+		var c = cidades[ci]
 		var dx: float = px - c.x
 		var dy: float = py - c.y
 		var R: float = c.raio
 		if absf(dx) > R * 1.3 or absf(dy) > R * 1.3: continue
-		# cidade velha: oval de 1,4 x 1,0 km com borda dura (o anel viário corre por fora dela)
-		var ox := dx / 700.0
-		var oy := dy / 520.0
-		var dov := sqrt(ox * ox + oy * oy) + (ruido(px / 200.0, py / 200.0, semente + 15) - 0.5) * 0.08
-		if dov < 1.0:
-			if dov < 0.9 and ruido(px / 250.0, py / 250.0, semente + 12) > 0.9: return B_RUINA
-			return B_VELHA
 		var d := pow(pow(absf(dx), 3.0) + pow(absf(dy), 3.0), 1.0 / 3.0) / R
 		d += (ruido(px / 600.0, py / 600.0, semente + 11) - 0.5) * 0.2
 		if d > 1.08: continue
 		var s := atan2(dy, dx) + (ruido(px / 500.0, py / 500.0, semente + 14) - 0.5) * 0.9
-		# industrial na borda, ao longo da rodovia (leste); periferia ao sul e na franja; o resto é bairro novo
-		if s > -0.6 and s < 0.9 and d > 0.5: return B_INDUSTRIAL
-		if s >= 0.9 and d > 0.75: return B_PERIFERIA
-		if d > 0.95:
-			if ruido(px / 300.0, py / 300.0, semente + 13) > 0.3: return B_PERIFERIA
-			continue
-		return B_NOVO
+		match c.tipo:
+			"velha_rio":
+				# industrial na margem leste, ao longo da rodovia; periferia ao sul e na franja; o resto é bairro novo
+				if s > -0.6 and s < 0.9 and d > 0.5: return B_INDUSTRIAL
+				if s >= 0.9 and d > 0.75: return B_PERIFERIA
+				if d > 0.95:
+					if ruido(px / 300.0, py / 300.0, semente + 13) > 0.3: return B_PERIFERIA
+					continue
+				return B_NOVO
+			"planalto":
+				if s > 0.5 and s < 2.3 and d > 0.5: return B_INDUSTRIAL
+				if (s > 2.5 or s < -2.4) and d > 0.6: return B_PERIFERIA
+				if d > 1.0: continue
+				return B_NOVO
+			"montanha":
+				var dd2: float = sqrt(pow(dx / 1.0, 2.0) + pow(dy / 0.75, 2.0)) / R
+				if dd2 > 1.0: continue
+				if dd2 > 0.55 or absf(dy) > 330.0: return B_PERIFERIA       # bairros informais sobem as encostas
+				return B_NOVO                                                # avenidas no fundo do vale
+			_:
+				if d < 0.6: return B_NOVO
+				if d < 0.95 and ruido(px / 200.0, py / 200.0, semente + 16) > 0.35: return B_PERIFERIA
 	return B_NADA
 
 func macros_do_pedaco(p: Vector2i) -> PackedByteArray:
@@ -268,7 +728,7 @@ func macros_do_pedaco(p: Vector2i) -> PackedByteArray:
 	for my in MACRO_N:
 		for mx in MACRO_N:
 			m[my * MACRO_N + mx] = bairro_macro(p.x * MACRO_N + mx, p.y * MACRO_N + my)
-	macros_cache[p] = m
+	if not _congelado: macros_cache[p] = m      # depois do resumo o cache não cresce (threads só leem)
 	return m
 
 func _perto_de_algo(p: Vector2i) -> bool:
@@ -277,17 +737,23 @@ func _perto_de_algo(p: Vector2i) -> bool:
 	for c in cidades:
 		if absf(cx - c.x) < c.raio * 1.3 + PED and absf(cy - c.y) < c.raio * 1.3 + PED: return true
 	for v in vilas:
-		if absf(cx - v.x) < v.raio + 300.0 + PED and absf(cy - v.y) < v.raio + 300.0 + PED: return true
+		if absf(cx - v.x) < v.raio * 2.6 + PED and absf(cy - v.y) < v.raio * 2.6 + PED: return true
+	if absf(cx - (aero.x0 + aero.x1) * 0.5) < 1300.0 and absf(cy - aero.y - 100.0) < 400.0: return true
 	return false
 
 # ---------- terreno ----------
 func planura(x: float, y: float) -> float:
 	var f := 1.0
 	for c in cidades:
-		f = minf(f, smoothstep(1900.0, 2500.0, sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y))))
+		var dx: float = x - c.x
+		var dy: float = y - c.y
+		if absf(dx) > c.p1 or absf(dy) > c.p1: continue
+		f = minf(f, smoothstep(c.p0, c.p1, sqrt(dx * dx + dy * dy)))
 	for v in vilas:
+		if absf(x - v.x) > 800.0 or absf(y - v.y) > 800.0: continue
 		f = minf(f, smoothstep(300.0, 800.0, sqrt((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y))))
 	f = minf(f, smoothstep(450.0, 900.0, absf(x - rio_x(y))))
+	f = minf(f, smoothstep(500.0, 900.0, _dist_seg(x, y, aero.x0, aero.y, aero.x1, aero.y)))
 	return f
 
 func altura(x: float, y: float) -> float:
@@ -295,11 +761,23 @@ func altura(x: float, y: float) -> float:
 	var m := clampf((h - 0.56) * 4.0, 0.0, 1.0)
 	var alt := m * m * (3.0 - 2.0 * m) * 200.0 * (0.6 + 0.8 * ruido(x / 700.0, y / 700.0, semente + 6))
 	for mo in morros:
+		if absf(x - mo.x) > mo.r or absf(y - mo.y) > mo.r: continue
 		var d: float = sqrt((x - mo.x) * (x - mo.x) + (y - mo.y) * (y - mo.y)) / mo.r
 		if d < 1.0:
 			var q: float = 1.0 - d * d
 			alt = maxf(alt, q * q * mo.h * (0.8 + 0.4 * ruido(x / 300.0, y / 300.0, semente + 7)))
-	return alt * planura(x, y)
+	alt *= planura(x, y)
+	for t in tells:                       # colina da cidadela: topo plano de 30 m e escarpa
+		var ex: float = (x - t.x) / t.rx
+		var ey: float = (y - t.y) / t.ry
+		if absf(ex) < 1.4 and absf(ey) < 1.4:
+			alt += t.h * smoothstep(1.35, 1.0, sqrt(ex * ex + ey * ey))
+	if not plato.is_empty():
+		var px: float = x - plato.x
+		var py: float = y - plato.y
+		if absf(px) < plato.r1 and absf(py) < plato.r1:
+			alt += plato.h * smoothstep(plato.r1, plato.r0, sqrt(px * px + py * py))
+	return alt
 
 func agua_em(x: float, y: float) -> bool:
 	return absf(x - rio_x(y)) < rio_meia(y)
@@ -311,14 +789,16 @@ func solo_em(x: float, y: float, h: float = -1.0) -> int:
 	var mw := rio_meia(y)
 	if adx < mw: return SOLO_AGUA
 	if adx < mw + 250.0: return SOLO_MARGEM
-	if dist_polilinha(x, y, uadi) < 7.0: return SOLO_LEITO
-	if dist_polilinha(x, y, uadi) < 150.0: return SOLO_CAMPO
 	if adx < mw + 420.0 and ruido(x / 200.0, y / 200.0, semente + 21) > 0.25: return SOLO_CAMPO
 	for v in vilas:
+		if absf(x - v.x) > 1500.0 or absf(y - v.y) > 1500.0: continue
+		var da: float = dist_polilinha(x, y, v.agua)
 		var d: float = sqrt((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y))
+		if da < 7.0: return SOLO_LEITO
+		if da < 150.0 and d > v.raio * 1.1: return SOLO_CAMPO           # roça colada à água, nunca em cima da vila
 		if d > v.raio + 20.0 and d < 480.0 and ruido(x / 120.0, y / 120.0, semente + 22) > 0.4: return SOLO_CAMPO
 	if h < 0.0: h = altura(x, y)
-	return SOLO_ROCHA if h > 35.0 else SOLO_AREIA
+	return SOLO_ROCHA if h > 50.0 else SOLO_AREIA
 
 # ---------- resumo por pedaço ----------
 func _monta_resumo() -> void:
@@ -330,7 +810,7 @@ func _monta_resumo() -> void:
 		var pts: PackedFloat64Array = e.pts
 		var i := 0
 		while i + 3 < pts.size():
-			_registra_seg(PackedFloat64Array([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], e.meia]))
+			_registra_seg(PackedFloat64Array([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], e.meia, _classe_cod(e.classe)]))
 			i += 2
 	for r in rotatorias:
 		var c0 := _ped_de(r.x - r.r - 10.0, r.y - r.r - 10.0)
@@ -352,10 +832,10 @@ func _monta_resumo() -> void:
 			var dom := B_NADA
 			if _perto_de_algo(p):
 				var m := macros_do_pedaco(p)
-				var cont := [0, 0, 0, 0, 0, 0, 0]
+				var cont := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 				for b in m: cont[b] += 1
 				var melhor := 0
-				for b in range(1, 7):
+				for b in range(1, 10):
 					if cont[b] > melhor: melhor = cont[b]; dom = b
 				if melhor < 8: dom = B_NADA
 			bairro[i] = dom
@@ -363,10 +843,39 @@ func _monta_resumo() -> void:
 			var t := T_DESERTO
 			if dom != B_NADA: t = T_URBANO
 			elif absf(cx - rio_x(cy)) < 330.0: t = T_MARGEM
-			elif h > 35.0: t = T_MORRO; f |= F_MORRO
-			elif solo_em(cx, cy, h) == SOLO_CAMPO or dist_polilinha(cx, cy, uadi) < 320.0: t = T_ROCA; f |= F_ROCA
+			elif h > 50.0: t = T_MORRO; f |= F_MORRO
+			elif solo_em(cx, cy, h) == SOLO_CAMPO or _perto_agua_vila(cx, cy): t = T_ROCA; f |= F_ROCA
 			terreno[i] = t
 			flags[i] = f
+
+func _perto_agua_vila(x: float, y: float, r: float = 320.0) -> bool:
+	for v in vilas:
+		if absf(x - v.x) > 1600.0 + r or absf(y - v.y) > 1600.0 + r: continue
+		if dist_polilinha(x, y, v.agua) < r: return true
+	return false
+
+# direção (unitária) da água mais perto de um ponto: leito/canal de vila ou o rio. As roças alinham os muros por ela.
+func dir_agua(x: float, y: float) -> Vector2:
+	var md: float = absf(x - rio_x(y)) - rio_meia(y)
+	var dxr: float = rio_x(y + 10.0) - rio_x(y - 10.0)
+	var melhor := Vector2(dxr, 20.0).normalized()
+	for v in vilas:
+		if absf(x - v.x) > 1600.0 or absf(y - v.y) > 1600.0: continue
+		var pts: PackedFloat64Array = v.agua
+		var i := 0
+		while i + 3 < pts.size():
+			var d := _dist_seg(x, y, pts[i], pts[i + 1], pts[i + 2], pts[i + 3])
+			if d < md:
+				md = d
+				melhor = Vector2(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1]).normalized()
+			i += 2
+	return melhor
+
+func _classe_cod(cl: String) -> float:
+	match cl:
+		"rua", "eixo", "rampa", "caminho", "anel_int": return 1.0
+		"pista", "barragem": return 2.0
+	return 0.0
 
 func _registra_seg(s: PackedFloat64Array) -> void:
 	var l := sqrt((s[2] - s[0]) * (s[2] - s[0]) + (s[3] - s[1]) * (s[3] - s[1]))
