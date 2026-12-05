@@ -107,6 +107,31 @@ Código: `ia/exercicios.gd` (chamado por `ia/sargento.gd` a cada decisão do sar
 | 0,3 | 32,9% | 16,2% | +16,7 (9,0 a 24,4) | 46,6% | 73% |
 - **Conclusão honesta:** a meta (melhor valor acima de 0,0) NÃO foi atingida: quanto menos fogo às cegas, mais o plano vence, mesmo no flanco. Com 0,0 a diferença passa de 25 mas a medida de "assalto coordenado" (quem prende atira nos 30 s anteriores) cai a 11% por definição. Deixei 0,1 por ser o valor em que quem prende ainda atira de vez em quando (coordenados 57%). Hipótese não testada: o tiro às cegas revela quem atira (`_revela`) e atrai fogo de volta, e quem prende já sofre 44% das mortes do atacante.
 
+## Rodada 8 (versão 1.0.8)
+**Versões (1.0.N = rodada N; a versão aparece pequena no canto da tela, "v1.0.8"):**
+| Versão | Rodada |
+|---|---|
+| 1.0.1 | 1: jogo base, câmera, tiro |
+| 1.0.2 | 2: IA tática em 3 níveis |
+| 1.0.3 | 3: superioridade de fogo |
+| 1.0.4 | 4: concentrar a força |
+| 1.0.5 | 5: curva de força, plano importa |
+| 1.0.6 | 6: medição com 60 combates, 36 x 12, empates |
+| 1.0.7 | 7: exercícios do sargento, gestos, fuga, ferido arrastado |
+| 1.0.8 | 8: chaves separadas, sem onisciência, emboscada de perto, defensor com ferido e fuga |
+
+- **Chaves:** `exercicios=false` desliga só os exercícios; pavio da granada e perfil da quina têm chave própria (`K.FISICA_R7`). O controle de `testes/exercicios.gd` (SEM) agora mantém pavio e quina ligados nos dois lados.
+- **Sem onisciência:** `_relata` só passa o que o esquadrão viu (ou a posição do som com erro proporcional à distância); a reação à granada só com linha de visão ou a até 5 m (`EX_GRANADA_OUVE`).
+- **Emboscada de perto:** lances curtos de cobertura em cobertura, atirando andando, com quem fica cobrindo atirando; sem cobertura responde ao fogo e sai para a cobertura mais próxima longe do inimigo; só avança correndo se está exposto e sem baixas.
+- **Defensor** também usa "ferido" e "fuga por moral".
+- **Bugs menores:** quina só do lado que a parede protege e gesto limpo ao sair do lugar; ferido sem teleporte e `arrastos` limpo ao fim; comentário 25/40 m; `_livre_s`; fuga não dispara com todos feridos; "ferido" não segura esquadrão com ordem de assalto.
+- **`plano_vs_sem.gd`** aceita `atacante=1` (espelho: o vermelho ataca) e conta por papel (atacante/defensor).
+- **Supressão revela só posição aproximada (testado e REMOVIDO):** tiro às cegas passava a gerar só um ruído com erro de 4 m + 15% da distância, sem contato preciso. 120 combates: com a ideia, plano 61,7% contra 47,5% sem plano (+14,2; coordenados 66%); sem a ideia, 66,7% contra 42,5% (+24,2; coordenados 54%). Defensores suprimidos continuaram em 3 a 4%. Não ajudou a diferença do plano (dentro do ruído de ±13, mas na direção errada), então foi removido. A hipótese de que o tiro às cegas atrai fogo não se sustenta como causa do pouco efeito da supressão.
+- **Medida final (24 x 12, 240 combates por modo, exercícios ligados, economia 0,1, mesmas sementes):** com plano 65,0% (156/240), sem plano 40,0% (96/240): **+25,0 pontos** (±2 desvios: 16,2 a 33,8). Baixas do atacante 7,54 com plano contra 10,99 sem (69%). Coordenados 58,7%. Empates 2 com plano (0,8%), 10 sem plano. ms/passo 3,19 (um processo, 12 combates; 3,26 com 4 processos em paralelo).
+- **Espelho (vermelho ataca, mesmos 240):** com plano 67,9%, sem plano 7,1% (+60,8; o mapa favorece o defensor azul que ocupa os prédios, então o sem plano de vermelho é pior); baixas 8,14 contra 12,19 (67%); coordenados 70,5%; empates 3.
+- **Exercícios, controle justo (60 cenários cada; mortos por cenário COM contra SEM):** contato de frente 0,65 contra 1,18; entrar em prédio 0,85 contra 1,30; granada perto 0,10 contra 0,10; fuga por moral 0,62 contra 0,62; emboscada de perto 0,80 contra 0,68; emboscada de longe 1,17 contra 0,98; ferido 1,88 contra 1,78. Os três últimos têm mais mortos com o exercício, mas a diferença está dentro do ruído de n=60 (cerca de ±0,25); não consegui mostrar que baixam as mortes. `relatorios/exercicios.json` guarda só a última execução (fuga por moral).
+- **Curva de força:** `relatorios/curva_forca.md` (20 combates por linha, ruído ±20 pontos): 18 x 12 20%, 24 x 12 60%, 30 x 12 80%, 36 x 12 70% (a linha ainda não sobe de forma monótona), 18 x 6 85%, 12 x 6 70%; espelho 18 x 12 30%.
+
 ## Números provisórios
 Todos em `sim/constantes.gd` (comentados): tamanho de célula/mapa, passo 0,25 s, armas (dano, cadência, pente, recarga), pontaria e queda com distância, multiplicadores de cobertura/postura, supressão, moral, granada (raio 5 m, dano 48, 4 por granadeiro), lance de 20 m, limites de recuo, tempos do líder (fase travada 180 s, prender 12 s antes do flanco), raio do flanco 42 m, pesos de perigo/exposição na rota, memória (célula 10 m, decaimento 0,85 por rodada). Atributos: os dois lados usam a MESMA faixa (pontaria 0,35-0,75, reação 0,3-0,8); qualquer diferença de qualidade é parâmetro do cenário (`bonus_qualidade_azul`/`bonus_qualidade_vermelho`, padrão 0). Os números novos (dispersão, alturas, resistência, explosivos, visão) estão no fim de `sim/constantes.gd`.
 
@@ -114,7 +139,7 @@ Todos em `sim/constantes.gd` (comentados): tamanho de célula/mapa, passo 0,25 s
 - Sons não foram ouvidos por mim (ambiente sem áudio); traçante, poeira e fumaça só vistos em captura estática.
 - Os andares são simulados só nos postos de janela (subir a escada é abstrato); não há movimento livre dentro do prédio por andar.
 - Sem médico, sem rendição, sem veículos; ferido nunca se recupera.
-- Memória de "de onde veio o tiro" usa a posição real do atirador (o líder não precisa tê-lo visto): simplificação.
+- Memória de "de onde veio o tiro": o relato dos exercícios já é só o visto ou o som com erro; a memória de perigo do líder ainda usa a posição real do atirador: simplificação.
 - **Equilíbrio (meta não atingida):** atacante 18 (3 esquadrões) contra defensor 12 (2 esquadrões, reserva opcional: `Mundo.new(..., {"reserva_vermelha": true})`), regras iguais para os dois lados. O azul vence pouco (números e causas no relatório da rodada). A vantagem de quem está abrigado é grande no modelo de exposição atual e a IA do ataque ainda não a vence.
-- Desempenho medido só na simulação (2,93 ms por passo com plano e 2,5 sem plano em 24 x 12, um processo; 3,9 a 4,2 ms com 5 a 6 esquadrões atacantes, acima da meta de 3,2 nessas linhas); render não medido em PC real.
+- Desempenho medido só na simulação (3,19 ms por passo com plano e cerca de 2,8 sem plano em 24 x 12, um processo, na rodada 8; 3,9 a 4,2 ms com 5 a 6 esquadrões atacantes, acima da meta de 3,2 nessas linhas); render não medido em PC real.
 - Nova ordem/rodada reiniciam o plano; sem seleção de esquadrão pelo jogador.
