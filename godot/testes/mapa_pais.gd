@@ -57,6 +57,11 @@ func componente_maior(pd) -> float:
 		maior = maxi(maior, tam)
 	return float(maior) / maxf(1.0, total)
 
+func minf_arr(a: Array) -> float:
+	var m := 1e18
+	for v in a: m = minf(m, v)
+	return m
+
 func tempo_raio3(m, n_raios: int, seed_: int) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_
@@ -187,6 +192,50 @@ func _init() -> void:
 	pais_info["pedacos_por_bairro_dominante"] = cont_b
 	rel["pais"] = pais_info
 	print("PAÍS: %s" % str(pais_info))
+	# regiões (amostra a cada 250 m), rio até o mar, pontos estratégicos, início de facção e sede do governo
+	var regc := [0, 0, 0, 0]
+	var ns := 96
+	for jj in ns:
+		for ii in ns: regc[pais.regiao_em((ii + 0.5) * 250.0, (jj + 0.5) * 250.0)] += 1
+	var regs := {}
+	for q in 4: regs[GP.NOMES_REGIAO[q]] = 100.0 * regc[q] / float(ns * ns)
+	rel["regioes_pct_do_pais"] = regs
+	var yfoz: float = pais.tam - 400.0
+	var xfoz: float = pais.rio_x(yfoz)
+	var y_entra := -1.0
+	var yy := 18000.0
+	while yy < pais.tam:
+		if pais.mar_em(pais.rio_x(yy), yy): y_entra = yy; break
+		yy += 20.0
+	rel["rio_chega_ao_mar"] = {"sim": y_entra > 0.0, "foz_x_m": pais.rio_x(y_entra), "foz_y_m": y_entra, "largura_na_foz_m": pais.rio_meia(y_entra) * 2.0}
+	var tipos_pt := {}
+	for p in pais.pontos: tipos_pt[p.tipo] = tipos_pt.get(p.tipo, 0) + 1
+	rel["pontos_estrategicos"] = {"por_tipo": tipos_pt, "lista": pais.pontos}
+	rel["inicios_de_faccao"] = pais.inicios
+	rel["sede_do_governo"] = pais.governo
+	var dcap: Array = []
+	for q in pais.inicios: dcap.append(q.dist_capital_m)
+	rel["inicios_dist_capital_km"] = {"min": minf_arr(dcap) / 1000.0, "max": maximo(dcap) / 1000.0}
+	print("REGIÕES (%% do país): %s | rio chega ao mar em y=%.0f (foz de %.0f m) | pontos estratégicos %s | inícios de facção %d | governo em %s" % [str(regs), y_entra, pais.rio_meia(y_entra) * 2.0, str(tipos_pt), pais.inicios.size(), pais.governo.cidade])
+	# porto: o que há nos pedaços do porto e da refinaria
+	var ptc := {}
+	var celulas_conteiner := 0
+	for pyy in range(GP.ped_de(0.0, pais.porto.y - 700.0).y, GP.ped_de(0.0, pais.porto.y + 700.0).y + 1):
+		for pxx in range(GP.ped_de(pais.porto.x - 800.0, 0.0).x, GP.ped_de(pais.porto.x + 800.0, 0.0).x + 1):
+			var ppd = Pedaco.new(pais, Vector2i(pxx, pyy))
+			for t in ppd.contagem_tipo: ptc[t] = ptc.get(t, 0) + ppd.contagem_tipo[t]
+			for tt in ppd.tipo:
+				if tt == 7: celulas_conteiner += 1
+			for ed in ppd.edificios:
+				if ed.tipo_ed == "quebra-mar": ptc["quebra-mar (trechos)"] = ptc.get("quebra-mar (trechos)", 0) + 1
+	var rfc := {}
+	for pyy in range(GP.ped_de(0.0, pais.porto.ref.y0).y, GP.ped_de(0.0, pais.porto.ref.y1).y + 1):
+		for pxx in range(GP.ped_de(pais.porto.ref.x0, 0.0).x, GP.ped_de(pais.porto.ref.x1, 0.0).x + 1):
+			var rpd = Pedaco.new(pais, Vector2i(pxx, pyy))
+			for t in rpd.contagem_tipo: rfc[t] = rfc.get(t, 0) + rpd.contagem_tipo[t]
+	rel["porto"] = {"edificios_por_tipo": ptc, "celulas_de_conteiner": celulas_conteiner}
+	rel["refinaria"] = {"edificios_por_tipo": rfc}
+	print("PORTO: %s, %d células de contêiner | REFINARIA: %s" % [str(ptc), celulas_conteiner, str(rfc)])
 
 	# ---------- 3. determinismo ----------
 	var pais_b = GP.new(SEM, 48)
@@ -198,7 +247,7 @@ func _init() -> void:
 	var det_ped: bool = assina_pedaco(p1) == assina_pedaco(p2)
 	var dif_sem: bool = assina_pedaco(Pedaco.new(GP.new(SEM + 1, 48), pc)) != assina_pedaco(p1)
 	# em threads, em ordem inversa
-	var lista: Array = [pc, pc + Vector2i(-1, 0), GP.ped_de(cc.x, cc.y), GP.ped_de(cb.x, cb.y), GP.ped_de(v.x, v.y), GP.ped_de(pais.cidades[4].x, pais.cidades[4].y), GP.ped_de(pais.aero.x0 + 1200.0, pais.aero.y), GP.ped_de(pais.rio_x(pais.rio.y_dam), pais.rio.y_dam)]
+	var lista: Array = [pc, pc + Vector2i(-1, 0), GP.ped_de(cc.x, cc.y), GP.ped_de(cb.x, cb.y), GP.ped_de(v.x, v.y), GP.ped_de(pais.cidades[4].x, pais.cidades[4].y), GP.ped_de(pais.aero.x0 + 1200.0, pais.aero.y), GP.ped_de(pais.rio_x(pais.rio.y_dam), pais.rio.y_dam), GP.ped_de(pais.porto.x, pais.porto.y - 100.0), GP.ped_de(pais.porto.x, pais.porto.y + 500.0), GP.ped_de(pais.porto.ref.x0 + 400.0, pais.porto.ref.y0 + 300.0), Vector2i(20, 47)]
 	var ref := {}
 	for p in lista: ref[p] = assina_pedaco(Pedaco.new(pais, p))
 	var gt = Gestor.new(GP.new(SEM, 48))
@@ -306,8 +355,9 @@ func _init() -> void:
 	var cd = c.cid
 	var gcd := Vector2(cd.x - pcd.x * 500.0, cd.y - pcd.y * 500.0)
 	var eixo := Vector2(cos(cd.ang), sin(cd.ang))
+	var fpol: float = pais.cid_f(cd, cd.ang)       # a cidadela é um polígono: distância relativa ao contorno na direção da porta
 	var ponto_eixo := func(dd: float, lateral: float) -> Vector2:
-		return gcd + Vector2(cos(cd.ang) * cd.rx * dd, sin(cd.ang) * cd.ry * dd) + Vector2(-eixo.y, eixo.x) * lateral
+		return gcd + Vector2(cos(cd.ang) * cd.rx * dd * fpol, sin(cd.ang) * cd.ry * dd * fpol) + Vector2(-eixo.y, eixo.x) * lateral
 	var cont := {"t1": [0, 0, 0], "t2": [0, 0, 0], "t3": [0, 0, 0]}
 	var lib_alto := 0
 	var bloq_morro := 0      # [pares, livres com relevo, livres com chão plano]
@@ -352,6 +402,31 @@ func _init() -> void:
 		"T1_da_crista_para_o_pe_da_rampa": {"pares": cont.t1[0], "livres_com_relevo": cont.t1[1], "livres_chao_plano": cont.t1[2]},
 		"T2_do_pe_da_rampa_para_atras_da_crista": {"pares": cont.t2[0], "livres_com_relevo": cont.t2[1], "livres_chao_plano": cont.t2[2]},
 		"T3_da_crista_contra_ruas_da_cidade": {"pares": cont.t3[0], "livres_com_relevo": cont.t3[1], "livres_chao_plano": cont.t3[2], "liberados_por_estar_no_alto": lib_alto, "bloqueados_pelo_morro": bloq_morro}}
+	# relevo contínuo entre pedaços: raios de céu aberto que saem do pedaço para o vizinho a oeste (o morro do vizinho bloqueia?)
+	var xp := {"pares": 0, "livres_saindo_do_pedaco": 0, "bloqueados_dentro_do_pedaco": 0, "bloqueados_pelo_morro_do_vizinho": 0, "pedacos_testados": []}
+	var rr3 := RandomNumberGenerator.new()
+	rr3.seed = 21
+	var alvos_xp: Array = [GP.ped_de(pais.passo_pos.x, pais.passo_pos.y), GP.ped_de(pais.passo_pos.x, pais.passo_pos.y) + Vector2i(0, 1), Vector2i(44, 3), Vector2i(45, 20), Vector2i(10, 12), pcd + Vector2i(1, 0)]
+	for pk in alvos_xp:
+		var pxk = Pedaco.new(pais, pk)
+		xp.pedacos_testados.append("%s (relevo %s, relevo ao redor %s)" % [str(pk), str(not pxk.elev.is_empty()), str(pxk._relevo_vizinho)])
+		var feitos2 := 0
+		var tent3 := 0
+		while feitos2 < 300 and tent3 < 20000:
+			tent3 += 1
+			var a4 := Vector2(rr3.randf_range(4.0, 160.0), rr3.randf_range(20.0, 480.0))
+			if not pxk.anda(pxk.cel(a4)) or pxk.tipo[pxk.idx(pxk.cel(a4))] != 0: continue
+			var b4 := a4 + Vector2(rr3.randf_range(-450.0, -60.0), rr3.randf_range(-150.0, 150.0))
+			if b4.x >= -10.0: continue
+			feitos2 += 1
+			xp.pares += 1
+			var tb: float = (0.0 - a4.x) / (b4.x - a4.x)          # fração do raio em que ele cruza a borda do pedaço
+			var rv: float = pxk.raio3(a4, 1.6, b4, 1.6)
+			if rv >= 1.0: xp.livres_saindo_do_pedaco += 1
+			elif rv > tb + 0.001: xp.bloqueados_pelo_morro_do_vizinho += 1
+			else: xp.bloqueados_dentro_do_pedaco += 1
+	rel["relevo_entre_pedacos"] = xp
+	print("RELEVO ENTRE PEDAÇOS (tiros de céu aberto para o pedaço vizinho a oeste; antes todo raio que saía era barrado na borda): %s" % str(xp))
 	print("CIDADELA no tiro (topo a %.0f m): T1 alto->pé da rampa %s | T2 pé->alto %s | T3 alto->ruas da cidade %s (liberados por estar no alto %d, bloqueados pelo morro %d)  [pares, livres com relevo, livres com chão plano]" % [rel.cidadela_tiro.topo_m, str(cont.t1), str(cont.t2), str(cont.t3), lib_alto, bloq_morro])
 
 	# ---------- 8. caminho longo e curto ----------
@@ -365,12 +440,12 @@ func _init() -> void:
 	var ts_diag: Array = []
 	for i in 50:
 		var t1 := Time.get_ticks_usec()
-		pais.caminho_longo(100.0, 100.0, pais.tam - 100.0, pais.tam - 100.0)
+		pais.caminho_longo(500.0, 500.0, 22000.0, 19000.0)
 		ts_diag.append(ms(t1))
 	var ts_50: Array = []
 	for i in 20:
 		var t1 := Time.get_ticks_usec()
-		pais50.caminho_longo(100.0, 100.0, pais50.tam - 100.0, pais50.tam - 100.0)
+		pais50.caminho_longo(500.0, 500.0, 46000.0, 40000.0)
 		ts_50.append(ms(t1))
 	var comp_long := 0.0
 	for i in range(res.size() - 1):

@@ -217,7 +217,7 @@ func _monta_features() -> void:
 	for j in nv:
 		for i in nv:
 			var py0: float = (j + 0.15 + 0.7 * alea(i, j, 103)) * passo
-			var lim := 0.36 if py0 < 14500.0 else 0.22          # deserto do sul: oásis raros
+			var lim := 0.45 if py0 < 14500.0 else 0.28          # deserto do sul: oásis raros
 			if alea(i, j, 101) > lim: continue
 			var px: float = (i + 0.15 + 0.7 * alea(i, j, 102)) * passo
 			var py: float = py0
@@ -456,6 +456,11 @@ func rb_velha(v: Dictionary, th: float) -> float:
 	var t: float = u - floorf(u)
 	return lerpf(tab[i], tab[(i + 1) % N_BORDA], t)
 
+func _em_colina(x: float, y: float) -> bool:
+	for t in tells:
+		if cid_rho(t.cid, x, y) < 1.8: return true
+	return false
+
 # tabela da borda de cada cidade orgânica: formas + línguas ao longo das estradas + corte pelo rio e pelo relevo
 func _monta_bordas() -> void:
 	for ci in cidades.size():
@@ -493,7 +498,7 @@ func _monta_bordas() -> void:
 			while rr < r:
 				var px: float = v.cx + ct * rr
 				var py: float = v.cy + st * rr
-				if altura(px, py) > 22.0 or py > costa_y(px) - 200.0:
+				if (altura(px, py) > 22.0 and not _em_colina(px, py)) or py > costa_y(px) - 200.0:
 					r = maxf(70.0, rr - 20.0)
 					break
 				rr += 40.0

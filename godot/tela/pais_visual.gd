@@ -429,9 +429,10 @@ func _constroi_pedaco(pd) -> Node3D:
 				continue
 			if t == 6:
 				var x0 := x
-				while x < n and pd.tipo[o + x] == 6: x += 1
+				while x < n and pd.tipo[o + x] == 6 and pd.altura_cel[o + x] == pd.altura_cel[i]: x += 1
 				var w := (x - x0) * C
-				caixas.append([Vector3(x0 * C + w * 0.5, 0.6, y * C + C * 0.5), Vector3(w, 1.2, C), Color(0.76, 0.68, 0.54)])
+				var hm: float = maxf(pd.altura_cel[i], 1.2)
+				caixas.append([Vector3(x0 * C + w * 0.5, hm * 0.5, y * C + C * 0.5), Vector3(w, hm, C), Color(0.76, 0.68, 0.54)])
 				continue
 			if t == 8:
 				var hh := 0.5 + float((x * 7 + y * 13) % 5) * 0.12
