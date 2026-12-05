@@ -33,24 +33,42 @@ func _init() -> void:
 	var cc = pais.cidades[2]
 	var v = pais.vilas[0]
 	var cd = c.cid
+	var pt = pais.porto
+	var oasis = null
+	for vv in pais.vilas:
+		if vv.get("oasis", false): oasis = vv; break
+	if oasis == null: oasis = pais.vilas[pais.vilas.size() - 1]
+	var bn = Vector2(11250.0, 11750.0)
 	var fotos := [
-		["1-pais-inteiro-de-cima.png", [pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -90.0], 0, false],
-		["2-cidade-grande-A-velha-e-rio-de-longe.png", [c.x + 300.0, c.y, 2600.0, 0.5, -30.0], 0, false],
-		["3-cidade-grande-B-planalto-de-longe.png", [cb.x, cb.y + 300.0, 2400.0, 0.5, -26.0], 0, false],
-		["4-cidade-grande-C-torres-de-longe.png", [cc.x, cc.y, 1700.0, 0.3, -22.0], 0, false],
+		["1-pais-inteiro-regioes-e-mar.png", [pais.tam * 0.5, pais.tam * 0.5, 21500.0, 0.0, -90.0], 0, false, true],
+		["2-porto-de-cima.png", [pt.x, pt.y - 330.0, 1500.0, 0.0, -90.0], 1, true],
+		["2b-porto-do-mar.png", [pt.x - 100.0, pt.y - 200.0, 260.0, 0.35, -17.0], 1, true],
+		["2c-porto-e-refinaria-de-longe.png", [pt.x + 700.0, pt.y - 700.0, 3200.0, 0.2, -40.0], 0, false, true],
+		["3-capital-B-planalto-de-longe.png", [cb.x, cb.y + 300.0, 2600.0, 0.5, -26.0], 0, false],
+		["3b-capital-B-de-perto.png", [cb.x + 40.0, cb.y + 60.0, 260.0, 0.5, -38.0], 1, true],
+		["4-cidade-A-velha-rio-e-cidadela-de-longe.png", [c.x + 300.0, c.y, 3000.0, 0.5, -34.0], 0, false],
+		["4b-cidade-A-de-cima.png", [c.x - 150.0, c.y, 4600.0, 0.0, -90.0], 0, false],
+		["4c-cidade-C-torres-de-longe.png", [cc.x, cc.y, 2200.0, 0.3, -24.0], 0, false],
 		["5-cidade-velha-vista-de-cima.png", [c.x + 90.0, c.y + 20.0, 640.0, 0.0, -90.0], 1, true],
 		["6-cidade-velha-na-rua.png", null, 1, true],
 		["7-vila-vista-de-cima.png", [v.x, v.y, 420.0, 0.0, -90.0], 1, true],
 		["8-cidadela-de-lado.png", [cd.x, cd.y, 520.0, 2.3, -26.0], 1, true],
 		["8b-cidadela-de-cima.png", [cd.x, cd.y, 700.0, 0.0, -90.0], 1, true],
-		["9-aeroporto-e-barragem.png", [(pais.aero.x0 + pais.aero.x1) * 0.5, pais.aero.y, 2600.0, 0.0, -75.0], 0, false],
-		["9b-barragem.png", [pais.rio_x(pais.rio.y_dam), pais.rio.y_dam, 3200.0, 0.3, -48.0], 0, false],
-		["9c-cidade-torres-na-rua.png", [cc.x + 60.0, cc.y + 40.0, 120.0, 0.6, -35.0], 1, true],
-		["9d-cidade-planalto-de-perto.png", [cb.x + 40.0, cb.y + 60.0, 260.0, 0.5, -38.0], 1, true]]
+		["9-bairro-novo-de-cima.png", [bn.x, bn.y, 560.0, 0.0, -90.0], 1, true],
+		["9b-bairro-novo-na-rua.png", [bn.x + 20.0, bn.y + 30.0, 140.0, 0.6, -30.0], 1, true],
+		["a-deserto-oasis-de-cima.png", [oasis.x, oasis.y, 700.0, 0.0, -90.0], 1, true],
+		["a2-deserto-estrada-longa.png", [oasis.x, oasis.y + 600.0, 2600.0, 0.2, -22.0], 0, false],
+		["b-aeroporto.png", [(pais.aero.x0 + pais.aero.x1) * 0.5, pais.aero.y, 2600.0, 0.0, -75.0], 0, false],
+		["b2-barragem.png", [pais.rio_x(pais.rio.y_dam), pais.rio.y_dam, 3200.0, 0.3, -48.0], 0, false],
+		["b3-passo-de-montanha.png", [pais.passo_pos.x, pais.passo_pos.y, 2600.0, 0.6, -38.0], 0, false, true],
+		["c-torres-na-rua.png", [cc.x + 60.0, cc.y + 40.0, 120.0, 0.6, -35.0], 1, true]]
 	for f in fotos:
 		if so != "" and not f[0].begins_with(so): continue
 		if f[1] == null: f[1] = acha_beco(c)
+		var com_rotulos: bool = f.size() > 4 and f[4]
+		if com_rotulos: ver.vis.rotulos(true, 1.0 if f[0].begins_with("1-") else 0.4)
 		await foto(f[0], f[1], f[2], f[3])
+		if com_rotulos: ver.vis.rotulos(false)
 	if so == "" or so == "antes":
 		_lado_a_lado()
 	quit()

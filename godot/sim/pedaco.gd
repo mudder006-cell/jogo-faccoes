@@ -22,6 +22,11 @@ const E_VILA := "casa da vila"
 const E_BARRACO := "barraco"
 const E_PALACIO := "palácio"
 const E_MURALHA := "muralha"
+const E_NAVIO := "navio"
+const E_GUINDASTE := "guindaste"
+const E_TANQUE := "tanque"
+const E_CHAMINE := "chaminé"
+const E_QUEBRAMAR := "quebra-mar"
 
 var pais
 var ped := Vector2i.ZERO
@@ -192,6 +197,7 @@ func _gera_pedaco() -> void:
 	var f: int = pais.flags[ped.y * pais.nc + ped.x]
 	_solo_base(f)
 	_rio()
+	_mar(f)
 	_estradas()
 	_urbano()
 	_rural(f)
@@ -208,7 +214,7 @@ func _solo_base(f: int) -> void:
 	solo.fill(base)
 	if f & (GP.F_ROCA | GP.F_RIO | GP.F_MORRO) or true:
 		# amostra a cada 5 células (10 m) só onde há algo a pintar
-		var perto: bool = (f & (GP.F_ROCA | GP.F_RIO)) != 0 or pais._perto_agua_vila(cx, cy, 1000.0)
+		var perto: bool = (f & (GP.F_ROCA | GP.F_RIO | GP.F_MAR)) != 0 or pais._perto_agua_vila(cx, cy, 1000.0)
 		if f & GP.F_MORRO: perto = true
 		if perto:
 			for by in n / 5:
@@ -400,6 +406,146 @@ func _macro_ruina(R: Rect2i) -> void:
 			for j in range(1, rng.randi_range(2, 5)):
 				_obs(x + (j if horiz else 0), y + (0 if horiz else j), MURO, 1.2)
 
+# ---------- mar, porto e refinaria ----------
+func _mar(f: int) -> void:
+	if not (f & GP.F_MAR): return
+	for x in n:
+		var cyl: float = pais.costa_y(gx0 + (x + 0.5) * 2.0) - gy0        # y local da costa
+		for y in n:
+			var py := (y + 0.5) * 2.0
+			var i := y * n + x
+			if py > cyl:
+				tipo[i] = AGUA
+				solo[i] = GP.SOLO_AGUA
+			elif py > cyl - 26.0 and tipo[i] == CHAO:
+				solo[i] = GP.SOLO_PRAIA
+
+func _edif_estrutura(te: String, bairro: int) -> int:
+	var id := edificios.size()
+	edificios.append({"mat": MAT_CONCRETO, "id": id, "rect": Rect2i(0, 0, n, n), "andares": 1, "cor": 0, "portas": [], "janelas": [],
+		"lote": Rect2i(0, 0, n, n), "tipo_ed": te, "patio": Rect2i(), "bairro": bairro})
+	return id
+
+# retângulo global (metros) -> células do pedaço (vazio se fora)
+func _cel_rect(x0: float, y0: float, x1: float, y1: float) -> Rect2i:
+	var a := Vector2i(int(floor((x0 - gx0) / 2.0)), int(floor((y0 - gy0) / 2.0)))
+	var b := Vector2i(int(ceil((x1 - gx0) / 2.0)), int(ceil((y1 - gy0) / 2.0)))
+	var r := Rect2i(a, b - a)
+	var q := r.intersection(Rect2i(0, 0, n, n))
+	return q
+
+# quebra-mares (muralhas dentro d'água), três cais e dois navios do porto
+func _porto_obras() -> void:
+	var pt: Dictionary = pais.porto
+	if pt.is_empty(): return
+	if absf(gx0 + 250.0 - pt.x) > pt.hx0 + 800.0 or gy0 < pt.y - 800.0 or gy0 > pt.y + 1400.0: return
+	var qm := -1
+	var polis: Array = pt.molhes
+	for pl in polis:
+		var pts: PackedFloat64Array = pl
+		var xmin := 1e18; var xmax := -1e18; var ymin := 1e18; var ymax := -1e18
+		var k := 0
+		while k < pts.size():
+			xmin = minf(xmin, pts[k]); xmax = maxf(xmax, pts[k]); ymin = minf(ymin, pts[k + 1]); ymax = maxf(ymax, pts[k + 1]); k += 2
+		if xmax + 10.0 < gx0 or xmin - 10.0 > gx0 + GP.PED or ymax + 10.0 < gy0 or ymin - 10.0 > gy0 + GP.PED: continue
+		if qm < 0: qm = _edif_estrutura(E_QUEBRAMAR, GP.B_PORTO)
+		k = 0
+		while k + 3 < pts.size():
+			var r := _cel_rect(minf(pts[k], pts[k + 2]) - 8.0, minf(pts[k + 1], pts[k + 3]) - 8.0, maxf(pts[k], pts[k + 2]) + 8.0, maxf(pts[k + 1], pts[k + 3]) + 8.0)
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					var px := gx0 + (x + 0.5) * 2.0
+					var py := gy0 + (y + 0.5) * 2.0
+					if GP._dist_seg_s(px, py, pts[k], pts[k + 1], pts[k + 2], pts[k + 3]) <= 5.5:
+						var i := y * n + x
+						tipo[i] = PAREDE; altura_cel[i] = 4.0; andares_cel[i] = 1; predio[i] = qm; solo[i] = GP.SOLO_CAIS
+			k += 2
+	for c in pt.cais:
+		var r2 := _cel_rect(c[0], c[1], c[2], c[3])
+		for y in range(r2.position.y, r2.end.y):
+			for x in range(r2.position.x, r2.end.x):
+				var i2 := y * n + x
+				if tipo[i2] == AGUA or tipo[i2] == CHAO:
+					tipo[i2] = RUA; solo[i2] = GP.SOLO_CAIS
+	_bairro_atual = GP.B_PORTO
+	for nv in pt.navios:
+		var r3 := _cel_rect(nv[0], nv[1], nv[2], nv[3])
+		if r3.size.x >= 8 and r3.size.y >= 8 and r3.size.x * r3.size.y > 0:
+			if r3 == _cel_rect(nv[0], nv[1], nv[2], nv[3]) and Rect2i(r3.position, r3.size).size.x > 0:
+				_predio(r3, 3, MAT_LATARIA, E_NAVIO, 0.0, Rect2i(), 0, true)
+
+func _macro_porto(R: Rect2i, mx: int, my: int) -> void:
+	var gmx: int = ped.x * 10 + mx
+	var gmy: int = ped.y * 10 + my
+	var xc: float = (gmx + 0.5) * GP.MACRO_M
+	var yc: float = (gmy + 0.5) * GP.MACRO_M
+	var gd: float = pais.costa_y(xc) - yc          # metros da costa para dentro da terra
+	for y in range(R.position.y, R.end.y):
+		for x in range(R.position.x, R.end.x):
+			if tipo[y * n + x] == CHAO: solo[y * n + x] = GP.SOLO_CAIS
+	if gd < 90.0:
+		# faixa do cais: guindaste a cada 150 m e pilhas de contêineres
+		if gmx % 3 == 0:
+			_predio(Rect2i(R.position.x + 10, R.position.y + 15, 3, 3), 9, MAT_CONCRETO, E_GUINDASTE, 0.0, Rect2i(), 0, true)
+			_predio(Rect2i(R.position.x + 6, R.position.y + 4, 11, 2), 8, MAT_LATARIA, E_GUINDASTE, 0.0, Rect2i(), 0, true)
+		for k in rng.randi_range(2, 5):
+			var cx := R.position.x + rng.randi_range(1, 17)
+			var cy := R.position.y + rng.randi_range(8, 20)
+			for dy in 2:
+				for dx in 5: _obs(cx + dx, cy + dy, CARRO, 2.8)
+	elif gd < 300.0:
+		# pátio de contêineres: blocos de 10 x 4 m, alguns empilhados, ruas largas entre eles
+		for by in range(2, 22, 5):
+			for bx in range(1, 23, 8):
+				if rng.randf() < 0.18: continue
+				var alt := 2.8 if rng.randf() < 0.5 else 5.6
+				for dy in 3:
+					for dx in 6: _obs(R.position.x + bx + dx, R.position.y + by + dy, CARRO, alt)
+	else:
+		# armazéns e ruas de serviço
+		_ruas(Rect2i(R.position.x, R.position.y, 25, 4))
+		_ruas(Rect2i(R.position.x, R.position.y, 4, 25))
+		var g := Rect2i(R.position.x + 6, R.position.y + 6, rng.randi_range(16, 18), rng.randi_range(8, 10))
+		if _livre(g): _predio(g, 1, MAT_LATARIA, E_GALPAO, 0.15, Rect2i(), 3)
+		var g2 := Rect2i(R.position.x + 6, R.position.y + 17, rng.randi_range(14, 18), rng.randi_range(5, 7))
+		if _livre(g2): _predio(g2, 1, MAT_LATARIA, E_GALPAO, 0.15, Rect2i(), 2)
+
+func _macro_refinaria(R: Rect2i, mx: int, my: int) -> void:
+	var gmx: int = ped.x * 10 + mx
+	var gmy: int = ped.y * 10 + my
+	var rf: Dictionary = pais.porto.ref
+	for y in range(R.position.y, R.end.y):
+		for x in range(R.position.x, R.end.x):
+			if tipo[y * n + x] == CHAO: solo[y * n + x] = GP.SOLO_CAIS
+	_ruas(Rect2i(R.position.x, R.position.y, 25, 3))
+	_ruas(Rect2i(R.position.x, R.position.y, 3, 25))
+	var kind: int = GP.hash3(gmx, gmy, 140) % 5
+	if kind <= 2:
+		# parque de tanques: 2 x 2 tanques de 18 m com muretas de contenção em volta
+		for k in 4:
+			var r := Rect2i(R.position.x + 4 + (k % 2) * 10, R.position.y + 4 + (k / 2) * 10, 8, 8)
+			if _livre(r): _predio(r, 3, MAT_CONCRETO, E_TANQUE, 0.0, Rect2i(), 0, true)
+		_muro_anel(Rect2i(R.position.x + 3, R.position.y + 3, 20, 20), 1, rng.randi_range(0, 3), 0.9)
+	elif kind == 3:
+		# unidade de processo: galpão, torres de destilação e tubulações (muretas)
+		var g := Rect2i(R.position.x + 4, R.position.y + 14, 17, 8)
+		if _livre(g): _predio(g, 1, MAT_BLOCO, E_GALPAO, 0.1, Rect2i(), 2)
+		for k in 3:
+			var r2 := Rect2i(R.position.x + 5 + k * 6, R.position.y + 5, 3, 3)
+			if _livre(r2): _predio(r2, 10 + k, MAT_CONCRETO, E_CHAMINE, 0.0, Rect2i(), 0, true)
+		for xx in range(R.position.x + 4, R.position.x + 22): _obs(xx, R.position.y + 10, MURO, 1.2)
+	else:
+		for k in 6:
+			var r3 := Rect2i(R.position.x + 4 + (k % 3) * 7, R.position.y + 5 + (k / 3) * 10, 5, 5)
+			if _livre(r3): _predio(r3, 2, MAT_CONCRETO, E_TANQUE, 0.0, Rect2i(), 0, true)
+	# cerca no contorno da refinaria
+	var gx_m: float = (gmx + 0.5) * GP.MACRO_M
+	var gy_m: float = (gmy + 0.5) * GP.MACRO_M
+	if gx_m - 50.0 < rf.x0: for yy in range(R.position.y, R.end.y): _obs(R.position.x, yy, MURO, 2.0)
+	if gx_m + 50.0 > rf.x1: for yy in range(R.position.y, R.end.y): _obs(R.end.x - 1, yy, MURO, 2.0)
+	if gy_m - 50.0 < rf.y0: for xx in range(R.position.x, R.end.x): _obs(xx, R.position.y, MURO, 2.0)
+	if gy_m + 50.0 > rf.y1: for xx in range(R.position.x, R.end.x): _obs(xx, R.end.y - 1, MURO, 2.0)
+
 # ---------- bairros ----------
 func _urbano() -> void:
 	_reservado = pais.reservas_do_pedaco(ped)
@@ -413,9 +559,12 @@ func _urbano() -> void:
 				GP.B_INDUSTRIAL: _macro_industrial(R, mx, my)
 				GP.B_PERIFERIA: _macro_periferia(R)
 				GP.B_AERO: _macro_aero(R, mx, my)
+				GP.B_PORTO: _macro_porto(R, mx, my)
+				GP.B_REFINARIA: _macro_refinaria(R, mx, my)
 	_reservadas()
 	_cidadela()
 	_organico()
+	_porto_obras()
 	_carros()
 
 func _macro_aero(R: Rect2i, mx: int, my: int) -> void:

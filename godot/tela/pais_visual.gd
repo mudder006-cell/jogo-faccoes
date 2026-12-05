@@ -21,6 +21,41 @@ var overlays := {}       # ped -> Node3D (estradas, rio, quarteirões do resumo)
 var detalhes := {}       # ped -> Node3D
 var mat_cor: StandardMaterial3D
 var mat_agua: StandardMaterial3D
+var rot_itens: Array = []      # rótulos 3D (regiões e pontos estratégicos), só para capturas e mapa
+var rot_no: Node3D
+
+# liga/desliga os rótulos: regiões do país, mar, porto, refinaria, represa, passo, aeroporto, capital...
+func rotulos(ligar: bool, escala: float = 1.0) -> void:
+	for it in rot_itens: it.no.queue_free()
+	rot_itens.clear()
+	if not ligar: return
+	var tx: Array = [["MONTANHA DO NORTE", 14000.0, 1000.0, Color(0.95, 0.9, 0.8)], ["VALE DO RIO", 6500.0, 12500.0, Color(0.85, 1.0, 0.8)],
+		["DESERTO DO SUL", 7000.0, 18500.0, Color(1.0, 0.9, 0.55)], ["MAR", 5500.0, 23300.0, Color(0.7, 0.9, 1.0)]]
+	for r in tx:
+		_rotulo(r[0], r[1], r[2], r[3], 1300.0 * escala, 600.0)
+	var cores := {"governo": Color(1, 0.85, 0.2), "porto": Color(0.5, 0.8, 1), "refinaria": Color(1, 0.6, 0.3), "represa": Color(0.5, 0.8, 1), "passo": Color(1, 1, 1), "aeroporto": Color(0.9, 0.9, 0.9), "ponte": Color(0.8, 0.8, 0.8), "cidadela": Color(1, 0.8, 0.5)}
+	for p in pais.pontos:
+		if p.tipo == "ponte" or p.tipo == "governo" or p.tipo == "cidadela": continue
+		_rotulo(p.nome, p.x, p.y, cores.get(p.tipo, Color.WHITE), 520.0 * escala, 300.0)
+	for p in pais.inicios:
+		_rotulo("Facção %d" % p.faccao, p.x, p.y, Color(1.0, 0.4, 0.4), 420.0 * escala, 250.0)
+	for c in pais.cidades:
+		_rotulo(c.nome, c.x, c.y, Color(1, 1, 1), 420.0 * escala, 350.0)
+	rebase(origem)
+
+func _rotulo(texto: String, gx: float, gy: float, cor: Color, altura_letra: float, y: float) -> void:
+	var lb := Label3D.new()
+	lb.text = texto
+	lb.font_size = 48
+	lb.pixel_size = altura_letra / 48.0
+	lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lb.no_depth_test = true
+	lb.modulate = cor
+	lb.outline_size = 14
+	lb.outline_modulate = Color(0, 0, 0, 0.9)
+	lb.fixed_size = false
+	add_child(lb)
+	rot_itens.append({"no": lb, "gx": gx, "gy": gy, "gh": y + pais.altura(gx, gy)})
 
 func construir(p_pais) -> void:
 	pais = p_pais
@@ -51,6 +86,8 @@ func _pos_no(p: Vector2i) -> Vector3:
 # muda a origem flutuante: reposiciona todos os nós (números sempre pequenos)
 func rebase(nova: Vector2i) -> void:
 	origem = nova
+	for it in rot_itens:
+		it.no.position = Vector3(it.gx - origem.x * GP.PED, it.gh, it.gy - origem.y * GP.PED)
 	for t in tiles:
 		tiles[t].position = _pos_no(t * LADRILHO)
 	for p in overlays: overlays[p].position = _pos_no(p)
@@ -74,7 +111,7 @@ func _ladrilho(t: Vector2i) -> void:
 			if tem_colina:       # envelope inferior: o terreno grosso nunca fura o chão detalhado da colina
 				for o in [Vector2(-50, -50), Vector2(50, -50), Vector2(-50, 50), Vector2(50, 50)]:
 					hh = minf(hh, pais.altura(xx + o.x, yy + o.y))
-			alt[j * (nq + 3) + i] = hh
+			alt[j * (nq + 3) + i] = maxf(hh, -0.8)         # mar: superfície plana (o fundo só vale no combate)
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var cs := PackedColorArray()
@@ -118,12 +155,20 @@ func _cor_terreno(gx: float, gy: float, h: float) -> Color:
 		var f: int = pais.flags[pp.y * pais.nc + pp.x]
 		if f & (GP.F_RIO | GP.F_ROCA): s = pais.solo_em(gx, gy, h)
 		if pais.bairro_em_global(gx, gy) != 0: s = GP.SOLO_TERRA
+	var dcm: float = gy - pais.costa_y(gx)
+	if dcm > -60.0 and ok:
+		if dcm > 0.0: return AGUA_COR.lerp(Color(0.10, 0.28, 0.48), clampf(dcm / 1600.0, 0.0, 0.8))
+		return Color(0.86, 0.80, 0.62)
 	match s:
 		GP.SOLO_MARGEM, GP.SOLO_AGUA: c = VERDE
 		GP.SOLO_CAMPO: c = Color(0.46, 0.52, 0.27)
 		GP.SOLO_LEITO: c = Color(0.72, 0.64, 0.50)
 		GP.SOLO_TERRA: c = Color(0.66, 0.58, 0.44)
 	if h > 8.0: c = c.lerp(ROCHA, clampf((h - 8.0) / 50.0, 0.0, 0.9))
+	if h > 90.0: c = c.lerp(Color(0.78, 0.76, 0.72), clampf((h - 90.0) / 220.0, 0.0, 0.8))      # topo claro: serra e passo
+	var rg: int = pais.regiao_em(gx, gy) if ok else 1
+	if rg == GP.R_MONTANHA: c = c.lerp(Color(0.50, 0.46, 0.40), 0.30)
+	elif rg == GP.R_DESERTO: c = c.lerp(Color(0.88, 0.74, 0.46), 0.35)
 	var r := GP.alea(int(gx / PASSO_T), int(gy / PASSO_T), 3)
 	return c.lightened((r - 0.5) * 0.08)
 
@@ -165,6 +210,7 @@ func _overlay(p: Vector2i) -> void:
 		for i in passos + 1:
 			var y := gy0 + i * GP.PED / passos
 			var xr: float = pais.rio_x(y)
+			y = minf(y, pais.costa_y(xr) + 40.0)          # o rio termina na costa
 			var mw: float = pais.rio_meia(y)
 			rv.append(Vector3(xr - mw - gx0, 0.25, y - gy0)); rv.append(Vector3(xr + mw - gx0, 0.25, y - gy0))
 		for i in passos:
@@ -203,6 +249,10 @@ func _overlay(p: Vector2i) -> void:
 						caixas.append([Vector3(cx - 11, y0 + 8 + r * 10.0, cz), Vector3(18, 16 + r * 20.0, 38), Color(0.8, 0.79, 0.76).darkened(r * 0.1)])
 						caixas.append([Vector3(cx + 12, y0 + 6, cz), Vector3(14, 12.0, 30), Color(0.74, 0.68, 0.6)])
 					GP.B_INDUSTRIAL: caixas.append([Vector3(cx, y0 + 4, cz), Vector3(40, 8, 34), Color(0.74, 0.74, 0.72)])
+					GP.B_PORTO:
+						if r > 0.45: caixas.append([Vector3(cx, y0 + 2.0, cz), Vector3(42, 4.0, 30), Color(0.62, 0.30, 0.22).lerp(Color(0.2, 0.3, 0.5), r)])
+						else: caixas.append([Vector3(cx, y0 + 4.0, cz), Vector3(36, 8.0, 30), Color(0.7, 0.72, 0.74)])
+					GP.B_REFINARIA: caixas.append([Vector3(cx, y0 + 6.0, cz), Vector3(34, 12.0 + r * 16.0, 34), Color(0.88, 0.88, 0.86).darkened(r * 0.15)])
 					GP.B_PERIFERIA:
 						if r > 0.35: caixas.append([Vector3(cx, y0 + 2.5, cz), Vector3(24, 5, 20), Color(0.8, 0.72, 0.6).darkened(r * 0.1)])
 					GP.B_VILA: caixas.append([Vector3(cx, y0 + 3.0, cz), Vector3(30, 6, 30), Color(0.7, 0.58, 0.45)])
@@ -284,6 +334,11 @@ func _cor_predio(ed: Dictionary) -> Color:
 		Pedaco.E_BARRACO: c = Color(0.6, 0.55, 0.5)
 		Pedaco.E_PALACIO: c = Color(0.86, 0.8, 0.66)
 		Pedaco.E_MURALHA: c = Color(0.66, 0.57, 0.44)
+		Pedaco.E_NAVIO: c = Color(0.55, 0.16, 0.14) if ed.id % 2 == 0 else Color(0.18, 0.28, 0.45)
+		Pedaco.E_GUINDASTE: c = Color(0.9, 0.55, 0.12)
+		Pedaco.E_TANQUE: c = Color(0.92, 0.92, 0.9)
+		Pedaco.E_CHAMINE: c = Color(0.6, 0.6, 0.62)
+		Pedaco.E_QUEBRAMAR: c = Color(0.5, 0.48, 0.45)
 	var var_cor := 0.34 if ed.tipo_ed == Pedaco.E_TORRE else (0.22 if ed.tipo_ed == Pedaco.E_PATIO else 0.14)
 	return c.lightened((r - 0.5) * var_cor)
 
@@ -307,6 +362,7 @@ func _constroi_pedaco(pd) -> Node3D:
 					var sl: int = pd.solo[i]
 					c = Color(0.29, 0.29, 0.31) if (sl == 12 or b == 2 or b == 3 or b == 9) else Color(0.55, 0.48, 0.38)
 					if sl == 11: c = Color(0.4, 0.38, 0.36)
+					if sl == 13: c = Color(0.52, 0.52, 0.54)
 				7: c = Color(0.29, 0.29, 0.31)
 				10: c = AGUA_COR
 				0, 6, 8, 9:
@@ -319,12 +375,23 @@ func _constroi_pedaco(pd) -> Node3D:
 						7: c = Color(0.72, 0.64, 0.5)
 						9: c = Color(0.74, 0.7, 0.62)
 						11: c = Color(0.4, 0.38, 0.36)
+						13: c = Color(0.5, 0.5, 0.52)
+						14: c = Color(0.86, 0.80, 0.62)
 				_: c = Color(0.6, 0.56, 0.5)
 			if int(pd.solo[i]) == 11 and t == 1: c = Color(0.4, 0.38, 0.36)
 			var h := float(((x * 73856093) ^ (y * 19349663)) & 255) / 255.0 - 0.5
 			dados[i * 3] = int(clampf(c.r + h * 0.025, 0.0, 1.0) * 255.0)
 			dados[i * 3 + 1] = int(clampf(c.g + h * 0.025, 0.0, 1.0) * 255.0)
 			dados[i * 3 + 2] = int(clampf(c.b + h * 0.025, 0.0, 1.0) * 255.0)
+	var rgc: int = pais.regiao_em(pd.gx0 + 250.0, pd.gy0 + 250.0)
+	if rgc != GP.R_VALE:
+		var tc := Color(0.50, 0.46, 0.40) if rgc == GP.R_MONTANHA else Color(0.88, 0.74, 0.46)
+		var tf := 0.30 if rgc == GP.R_MONTANHA else 0.35
+		for i in n * n:
+			if pd.tipo[i] == 0 and (int(pd.solo[i]) == 0 or int(pd.solo[i]) == 2):
+				var o3 := i * 3
+				var c0 := Color(dados[o3] / 255.0, dados[o3 + 1] / 255.0, dados[o3 + 2] / 255.0).lerp(tc, tf)
+				dados[o3] = int(c0.r * 255.0); dados[o3 + 1] = int(c0.g * 255.0); dados[o3 + 2] = int(c0.b * 255.0)
 	var img := Image.create_from_data(n, n, false, Image.FORMAT_RGB8, dados)
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
@@ -371,7 +438,8 @@ func _constroi_pedaco(pd) -> Node3D:
 				caixas.append([Vector3(x * C + C * 0.5, hh * 0.5, y * C + C * 0.5), Vector3(C * 0.9, hh, C * 0.85), Color(0.5, 0.45, 0.4)])
 			elif t == 7:
 				var cores := [Color(0.7, 0.15, 0.15), Color(0.2, 0.3, 0.5), Color(0.75, 0.75, 0.7), Color(0.55, 0.45, 0.2), Color(0.3, 0.45, 0.35)]
-				caixas.append([Vector3(x * C + C * 0.5, 0.7, y * C + C * 0.5), Vector3(C * 0.95, 1.4, C * 0.95), cores[(x * 3 + y * 5) % cores.size()]])
+				var h7: float = maxf(pd.altura_cel[i], 1.4)
+				caixas.append([Vector3(x * C + C * 0.5, h7 * 0.5, y * C + C * 0.5), Vector3(C * 0.95, h7, C * 0.95), cores[((x / 6) * 3 + (y / 3) * 5) % cores.size()]])
 			elif t == 4:
 				var ed2: Dictionary = pd.edificios[id]
 				caixas.append([Vector3(x * C + C * 0.5, 1.2, y * C + C * 0.5), Vector3(C + 0.15, 2.4, C + 0.15), Color(0.2, 0.14, 0.1)])
@@ -391,7 +459,7 @@ func _constroi_pedaco(pd) -> Node3D:
 		else:
 			var cxi := clampi(int(p3.x / C), 0, n - 1)
 			var czi := clampi(int(p3.z / C), 0, n - 1)
-			p3.y += pd.elev[czi * n + cxi]
+			p3.y += maxf(pd.elev[czi * n + cxi], -0.5)
 		it[0] = p3
 	var mm := _multimesh(caixas)
 	mm.name = "Predios"
@@ -412,7 +480,7 @@ func _terreno_pedaco(pd) -> ArrayMesh:
 		for i in nv:
 			var ci := clampi(int(i * passo / 2.0), 0, n - 1)
 			var cj := clampi(int(j * passo / 2.0), 0, n - 1)
-			hs[j * nv + i] = pd.elev[cj * n + ci]
+			hs[j * nv + i] = maxf(pd.elev[cj * n + ci], -0.5)          # o fundo do mar só vale no combate
 	for j in nv:
 		for i in nv:
 			var h := hs[j * nv + i]
