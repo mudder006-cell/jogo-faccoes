@@ -1,0 +1,1 @@
+Ramo só com a última versão jogável (usado pelo jogar.bat).
