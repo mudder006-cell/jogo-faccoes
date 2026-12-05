@@ -124,7 +124,7 @@ static func _ir_cobertura(m, s, ameaca: Vector2, raio: float, tomadas: Dictionar
 		SIA.ir_para(m, s, s.pos + fuga * 25.0, true)
 
 # relata ao líder só o que o esquadrão viu (na posição em que viu, nunca na real) ou, se só ouviu o tiro, a direção aproximada
-# do som (erro proporcional à distância) no próprio esquadrão
+# do som que o esquadrão realmente ouviu (já guardada em e.ruidos, com erro)
 static func _relata(m, e, vivos: Array, onde: Vector2) -> bool:
 	if vivos.is_empty(): return false
 	var relatou := false
@@ -134,11 +134,9 @@ static func _relata(m, e, vivos: Array, onde: Vector2) -> bool:
 		m.registra_contato(vivos[0], m.soldados[id], k.pos)
 		relatou = true
 	if not relatou:
-		var d: float = e.centro().distance_to(onde)
-		var err: float = d * 0.2
-		e.ruidos.append({"pos": onde + Vector2(m.rng.randfn(0.0, err), m.rng.randfn(0.0, err)), "t": m.t})
-		if e.ruidos.size() > 6: e.ruidos.pop_front()
-		relatou = true
+		# só ouviu: vale o ruído que o próprio esquadrão já registrou ao ouvir os tiros (com erro e idade, sem inventar outro)
+		for r in e.ruidos:
+			if m.t - r.t < 6.0: relatou = true
 	return relatou
 
 # ---------- ponto de entrada (chamado pelo sargento a cada decisão) ----------
@@ -250,6 +248,16 @@ static func _gatilhos(m, e, vivos: Array, capazes: Array, antes: float) -> void:
 			if gr != null: m.lanca_explosivo(gr, e.ex.centro, false)
 			return
 
+# o ponto onde se viu o inimigo está sem cobertura contra quem olha de `de`? (só geometria do mapa)
+static func _exposto_visto(m, pos: Vector2, de: Vector2) -> bool:
+	var c: Vector2i = m.mapa.cel(pos)
+	var l = m.mapa.cover_em.get(c.y * m.mapa.n + c.x)
+	if l == null: return true
+	var d: Vector2 = (de - pos).normalized()
+	for i in l:
+		if m.mapa.protege(m.mapa.covers[i], d): return false
+	return true
+
 static func _ult_tiro(vivos: Array) -> float:
 	var t := -99.0
 	for s in vivos: t = maxf(t, s.tiro_de_t)
@@ -305,11 +313,13 @@ static func _rodar(m, e, vivos: Array, capazes: Array) -> bool:
 				var achou := 0
 				var tomadas := {}
 				var baixas_ex: int = x.v0 - e.vivos().size()
+				# só avança se o inimigo visto está exposto (pela posição em que o soldado o vê, não pelo estado real dele) e ainda não perdemos ninguém
+				var avanca: bool = K.EX_AVANCA and baixas_ex < 1 and _exposto_visto(m, vis.pos, e.centro())
 				for s in capazes:
-					if not K.EX_AVANCA or baixas_ex >= 1 or m.protegido(m.soldados[vis.id], e.centro()): break      # só avança se o inimigo está exposto e ainda não perdemos ninguém
 					if s.slot % 2 != x.grupo:
 						if s.ordem.get("tipo", "") == "ir": SIA.para(m, s)
 						continue
+					if not avanca: continue
 					var cp := _cobertura_avante(m, s, vis.pos, tomadas)
 					if cp >= 0:
 						achou += 1
@@ -375,16 +385,17 @@ static func _roda_ferido(m, e, vivos: Array, capazes: Array, x: Dictionary, el: 
 	if x.passo == "buscando o ferido":
 		if resc.pos.distance_to(f.pos) < 2.5:
 			_passo(m, e, "arrastando para a cobertura")
-			SIA.ir_para(m, resc, cp.pos, false, x.cp)
+			SIA.ir_para(m, resc, cp.pos, false)
 			m.arrastos.append({"resc": resc.id, "ferido": f.id})
 		elif resc.ordem.get("tipo", "") != "ir":
 			SIA.ir_para(m, resc, f.pos, true)
 		return true
 	if x.passo == "arrastando para a cobertura":
-		if resc.ordem.get("tipo", "") != "ir" or resc.pos.distance_to(cp.pos) < 2.0:
+		if resc.ordem.get("tipo", "") != "ir" or resc.pos.distance_to(cp.pos) < 1.0:
 			m.arrastos = m.arrastos.filter(func(a): return a.resc != resc.id)
-			f.cp = x.cp
-			f.ordem = {"tipo": "manter", "pos": cp.pos, "cp": x.cp}
+			var na_celula: bool = f.pos.distance_to(cp.pos) < 1.5
+			f.cp = x.cp if na_celula else -1       # só tem a cobertura se de fato terminou nela
+			f.ordem = {"tipo": "manter", "pos": f.pos, "cp": f.cp}
 			f.caminho = []
 			e.ex_resgatados.append(f.id)
 			_passo(m, e, "ferido a salvo")
@@ -479,16 +490,21 @@ static func arrasta(m) -> void:
 		var f = m.soldados[a.ferido]
 		if r.vivo and f.vivo:
 			f.pos = r.pos - r.dir * 0.9
+			f.andar = 0
 			f.ordem = {"tipo": "manter"}
 			f.caminho = []
 			f.movendo = false
 
+# Resgate de ferido (os dois lados). Regras realistas:
+#  - sem ameaça conhecida não conta como exposto; ferido já em cobertura que o protege da ameaça fica onde está
+#  - só se arrasta quem está exposto, por até EX_ARRASTO_MAX m, para uma cobertura que protege da ameaça e é mais longe dela
+#  - ferido dentro de prédio só é puxado para dentro do mesmo prédio, nunca para o aberto
 static func _gatilho_ferido(m, e, vivos: Array, capazes: Array) -> bool:
 	var amea3 = _ameaca(m, e, vivos)
+	if amea3 == null: return false
 	for f in vivos:
 		if not f.ferido or f.id in e.ex_resgatados: continue
-		var exposto: bool = amea3 == null or not (f.cp >= 0 and m.protegido(f, amea3))
-		if not exposto: continue
+		if f.cp >= 0 and m.protegido(f, amea3): continue
 		var resc = null
 		var md := 30.0
 		for s in capazes:
@@ -497,9 +513,9 @@ static func _gatilho_ferido(m, e, vivos: Array, capazes: Array) -> bool:
 			var pref: float = d + (8.0 if s.papel == "sargento" else 0.0)
 			if d < 30.0 and pref < md: md = pref; resc = s
 		if resc == null: continue
-		var ref: Vector2 = amea3 if amea3 != null else f.pos + Vector2(1, 0)
+		var ed0: int = m.mapa.edificio_em(f.pos)
 		var tomadas3 := {}
-		var ci: int = _cobertura_longe(m, f, ref, 30.0, tomadas3, amea3 != null)
+		var ci: int = _cobertura_arrasto(m, f, amea3, ed0, tomadas3)
 		if ci < 0: continue
 		_inicia(m, e, "ferido", "fumaça e fogo de cobertura")
 		e.ex.ferido = f.id
@@ -510,8 +526,25 @@ static func _gatilho_ferido(m, e, vivos: Array, capazes: Array) -> bool:
 		var lanc2 = null
 		for s in capazes:
 			if s.fumacas > 0 and s != resc: lanc2 = s; break
-		if lanc2 != null and amea3 != null and f.pos.distance_to(amea3) >= K.FUMACA_ALC_MIN:
+		if lanc2 != null and f.pos.distance_to(amea3) >= K.FUMACA_ALC_MIN:
 			m.lanca_fumaca(lanc2, f.pos + (amea3 - f.pos).normalized() * 12.0)
 			lanc2.cd_granada = 4.0
 		return true
 	return false
+
+# cobertura curta para o ferido: protege da ameaça, é mais longe dela, até EX_ARRASTO_MAX m e, se ele está em prédio, no mesmo prédio
+static func _cobertura_arrasto(m, f, ameaca: Vector2, ed0: int, tomadas: Dictionary) -> int:
+	var melhor := -1
+	var ms := 1e9
+	var d0: float = f.pos.distance_to(ameaca)
+	for i in m.mapa.covers_perto(f.pos, K.EX_ARRASTO_MAX):
+		if tomadas.has(i): continue
+		var cp: Dictionary = m.mapa.covers[i]
+		var d: Vector2 = ameaca - cp.pos
+		if d.length() < 1.0 or not m.mapa.protege(cp, d.normalized()): continue
+		if cp.pos.distance_to(ameaca) < d0: continue
+		if ed0 >= 0 and m.mapa.edificio_em(cp.pos) != ed0: continue
+		var dist: float = cp.pos.distance_to(f.pos)
+		if dist > K.EX_ARRASTO_MAX: continue
+		if dist < ms: ms = dist; melhor = i
+	return melhor

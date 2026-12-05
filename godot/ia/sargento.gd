@@ -28,7 +28,12 @@ static func passo(m, e) -> void:
 		e.ordem_id = e.ordem.get("id", -1)
 		e.postos = e.postos_base.duplicate()
 		e.em_posicao = false
-	if EX.passo(m, e, vivos): return
+	if EX.passo(m, e, vivos):
+		# quem defende não para de defender durante o resgate de ferido: só o resgatador sai da tarefa
+		if tipo == "defender" and e.ex.get("nome", "") == "ferido":
+			_troca_cobertura(m, e, vivos)
+			_defender(m, e, vivos)
+		return
 	if tipo != "defender" and _confere_recuo(m, e, vivos):
 		return
 	if m.t < e.recuo_ate:
@@ -80,6 +85,7 @@ static func _ponto_supressao(m, e, vivos: Array):
 # a cobertura de quem está sob fogo está acabando (resistência baixa ou buraco)? troca de posição
 static func _troca_cobertura(m, e, vivos: Array) -> void:
 	for s in vivos:
+		if s.id == e.ex.get("resc", -1): continue
 		if s.movendo or s.ferido or s.cp < 0 or s.ordem.get("tipo", "") == "ir": continue
 		if m.t - s.tiro_de_t > 5.0: continue
 		var cp0: Dictionary = m.mapa.covers[s.cp]
@@ -541,7 +547,7 @@ static func _segurar(m, e, vivos: Array) -> void:
 static func _defender(m, e, vivos: Array) -> void:
 	for s in vivos:
 		var i: int = e.postos_base.get(s.id, -1)
-		if i < 0 or s.ferido: continue
+		if i < 0 or s.ferido or s.id == e.ex.get("resc", -1): continue
 		var p: Vector2 = m.mapa.covers[i].pos
 		if s.pos.distance_to(p) > 3.0 and s.ordem.get("tipo", "") != "ir" and s.sup < 0.5:
 			SIA.ir_para(m, s, p, false, i)

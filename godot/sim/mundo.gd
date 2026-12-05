@@ -14,9 +14,7 @@ const LiderVerm = preload("res://ia/lider_vermelho.gd")
 const NOMES := ["Karim", "Omar", "Youssef", "Tarek", "Samir", "Nabil", "Hassan", "Idris", "Rami", "Walid",
 	"Farid", "Jamal", "Bilal", "Adel", "Malik", "Nasser", "Zaid", "Anwar", "Salim", "Majid", "Ziad", "Hadi"]
 const OBJ_PADRAO := 35         # quarteirão (3,4)
-const OBJ_ESPELHO := 28        # cenário espelhado (o vermelho ataca): reflexo do (3,4)
-const BASE_AZUL := Vector2(8.0, 354.0)
-const BASE_VERM_ATAQUE := Vector2(354.0, 6.0)   # cenário espelhado: o vermelho ataca vindo do canto oposto
+const BASE_ATAQUE := Vector2(8.0, 354.0)        # base de quem ataca (a mesma para qualquer cor: espelho = troca de cores, mesmo terreno)
 
 var mapa
 var memoria
@@ -75,7 +73,7 @@ func _init(sem_mapa: int = 1, sem_combate: int = 1, mem = null, mapa_pronto = nu
 	rng.seed = sem_combate
 	for so in soldados: inicial[so.lado] += 1
 	lider_def_base = mapa.centro_quarteirao(objetivo_padrao())
-	lider_atac = LiderAzul.new(self, atacante, BASE_AZUL if atacante == 0 else BASE_VERM_ATAQUE)
+	lider_atac = LiderAzul.new(self, atacante, BASE_ATAQUE)
 	lider_azul = lider_atac
 	lider_verm = LiderVerm.new(self, 1 - atacante)
 
@@ -129,7 +127,7 @@ func _monta() -> void:
 	# atacante: 3 esquadrões na rua da base, líder na base (não luta); no cenário espelhado o ataque é do vermelho
 	var at := atacante
 	for k in n_esq_atac:
-		var c := Vector2(30.0 + k * 22.0, 354.0) if at == 0 else Vector2(330.0 - k * 22.0, 6.0)
+		var c := Vector2(30.0 + k * 22.0, 354.0)
 		var e := _cria_esquadrao(at, "Esq. %d" % (k + 1), c)
 		var i := 0
 		for s in e.soldados:
@@ -137,10 +135,10 @@ func _monta() -> void:
 			s.pos = mapa.centro(cel)
 			s.postura = 0
 			s.ordem = {"tipo": "manter"}
-			s.dir = Vector2.RIGHT if at == 0 else Vector2.LEFT
+			s.dir = Vector2.RIGHT
 			i += 1
 	# defensor: 2 esquadrões espalhados em casas e muros (e, opcional, 1 de reserva)
-	var zonas := [35, 27, 36] if at == 0 else [28, 36, 27]
+	var zonas := [35, 27, 36]
 	var nomes := ["Def. 1", "Def. 2", "Def. R"]
 	for k in (3 if reserva_vermelha else n_esq_def):
 		var e := _cria_esquadrao(1 - at, nomes[k], mapa.centro_quarteirao(zonas[k]))
@@ -180,7 +178,7 @@ func _posta_defensores(e, quarteirao: int, reserva: bool) -> void:
 			s.pos = mapa.centro_quarteirao(quarteirao)
 		s.postura = 1
 		s.ordem = {"tipo": "manter"}
-		s.dir = Vector2.LEFT
+		s.dir = (BASE_ATAQUE - s.pos).normalized()      # o defensor começa olhando para onde o inimigo chega
 
 func _embaralha(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -189,7 +187,7 @@ func _embaralha(a: Array) -> void:
 
 # ---------- ordem do jogador ----------
 func objetivo_padrao() -> int:
-	return OBJ_PADRAO if atacante == 0 else OBJ_ESPELHO
+	return OBJ_PADRAO
 
 func ordem_do_jogador(quarteirao: int) -> void:
 	objetivo = quarteirao

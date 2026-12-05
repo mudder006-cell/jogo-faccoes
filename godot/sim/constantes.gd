@@ -206,3 +206,4 @@ const FISICA_R7 := true           # pavio da granada e perfil estreito na quina:
 const VERSAO := "1.0.8"
 const EX_GRANADA_OUVE := 5.0     # m: quem está a até isto ouve a granada cair mesmo sem vê-la
 const EX_AVANCA := true          # emboscada de perto: avança em lances (falso = só responde e sai para a cobertura)
+const EX_ARRASTO_MAX := 10.0   # ferido: só é arrastado até esta distância, para cobertura que o protege (rodada 8, correção)
