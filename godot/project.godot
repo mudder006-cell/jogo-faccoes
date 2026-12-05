@@ -4,6 +4,8 @@ config_version=5
 [application]
 config/name="Salam Aleikum - Prova de combate"
 run/main_scene="res://tela/principal.tscn"
+run/main_scene.mapa="res://tela/ver_pais.tscn"
+config/name.mapa="Salam Aleikum - Mapa do país"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]
@@ -14,3 +16,5 @@ window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+; navegador sem threads (Godot 4.3): com o recorte de cena em threads o 3D some acima de 1000 objetos
+limits/spatial_indexer/threaded_cull_minimum_instances.web=100000000

@@ -27,6 +27,7 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	ver.set_process(false)
+	ver.interface(false)
 	var pais = ver.pais
 	var c = pais.cidades[0]
 	var cb = pais.cidades[1]
