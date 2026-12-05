@@ -85,6 +85,7 @@ func _esconde(m, e) -> void:
 func _monta(nome: String, k: int, com: bool):
 	var m = Mundo.new(100 + k % 6, 1000 + k, null, null, {"esq_atacante": 1, "esq_defensor": 1, "exercicios": com})
 	m.gravar_eventos = false
+	if com: m.ex_permitidos = [nome]      # controle justo: só o exercício testado
 	var A = m.esquadroes[0]      # quem sofre o exercício
 	var D = m.esquadroes[1]      # o outro lado
 	D.ordem = {"tipo": "manter"}

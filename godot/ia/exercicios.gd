@@ -34,6 +34,8 @@ static func _texto(m, e, passo: String, inicio: bool) -> void:
 	if inicio: m.ev({"t": "texto", "msg": "%s: exercício %s." % [e.nome, e.ex.nome]})
 
 static func _fim(m, e, cumpriu: bool) -> void:
+	if e.ex.nome == "ferido":
+		m.arrastos = m.arrastos.filter(func(a): return a.resc != e.ex.resc)
 	var st: Dictionary = stat(m, e.ex.nome)
 	st.dur += m.t - e.ex.t0
 	st.baixas += maxi(0, e.ex.v0 - e.vivos().size())
@@ -44,6 +46,7 @@ static func _fim(m, e, cumpriu: bool) -> void:
 
 # ---------- consultas ----------
 static func _livre(m, e, nome: String) -> bool:
+	if not m.ex_permitidos.is_empty() and not (nome in m.ex_permitidos): return false     # teste de um exercício isolado
 	return m.t >= e.ex_cd.get(nome, -99.0)
 
 # inimigo conhecido (fresco) mais perto do esquadrão: {pos, id} ou null
@@ -96,6 +99,22 @@ static func _cobertura_longe(m, s, ameaca: Vector2, raio: float, tomadas: Dictio
 	if melhor >= 0: tomadas[melhor] = true
 	return melhor
 
+# cobertura de 4 a 16 m à frente (mais perto do inimigo que o soldado), que protege contra o inimigo e que o soldado alcança
+static func _cobertura_avante(m, s, inimigo: Vector2, tomadas: Dictionary) -> int:
+	var melhor := -1
+	var ms := 1e9
+	var d0: float = s.pos.distance_to(inimigo)
+	for i in m.mapa.covers_perto(s.pos, 16.0):
+		if tomadas.has(i): continue
+		var cp: Dictionary = m.mapa.covers[i]
+		var dc: float = cp.pos.distance_to(inimigo)
+		if dc > d0 - 4.0 or dc < 6.0: continue
+		if not m.mapa.protege(cp, (inimigo - cp.pos).normalized()): continue
+		var sc: float = cp.pos.distance_to(s.pos) + dc * 0.5
+		if sc < ms: ms = sc; melhor = i
+	if melhor >= 0: tomadas[melhor] = true
+	return melhor
+
 static func _ir_cobertura(m, s, ameaca: Vector2, raio: float, tomadas: Dictionary, afastar: bool) -> void:
 	var i: int = _cobertura_longe(m, s, ameaca, raio, tomadas, afastar)
 	if i >= 0:
@@ -104,15 +123,23 @@ static func _ir_cobertura(m, s, ameaca: Vector2, raio: float, tomadas: Dictionar
 		var fuga: Vector2 = (s.pos - ameaca).normalized()
 		SIA.ir_para(m, s, s.pos + fuga * 25.0, true)
 
+# relata ao líder só o que o esquadrão viu (na posição em que viu, nunca na real) ou, se só ouviu o tiro, a direção aproximada
+# do som (erro proporcional à distância) no próprio esquadrão
 static func _relata(m, e, vivos: Array, onde: Vector2) -> bool:
-	var inimigo = null
-	var md := 18.0
-	for a in m.soldados:
-		if a.vivo and a.lado != e.lado and a.pos.distance_to(onde) < md:
-			md = a.pos.distance_to(onde); inimigo = a
-	if inimigo == null or vivos.is_empty(): return false
-	m.registra_contato(vivos[0], inimigo, inimigo.pos)
-	return true
+	if vivos.is_empty(): return false
+	var relatou := false
+	for id in e.conhecidos:
+		var k = e.conhecidos[id]
+		if m.t - k.t > 6.0 or not m.soldados[id].vivo: continue
+		m.registra_contato(vivos[0], m.soldados[id], k.pos)
+		relatou = true
+	if not relatou:
+		var d: float = e.centro().distance_to(onde)
+		var err: float = d * 0.2
+		e.ruidos.append({"pos": onde + Vector2(m.rng.randfn(0.0, err), m.rng.randfn(0.0, err)), "t": m.t})
+		if e.ruidos.size() > 6: e.ruidos.pop_front()
+		relatou = true
+	return relatou
 
 # ---------- ponto de entrada (chamado pelo sargento a cada decisão) ----------
 # devolve true se o exercício assumiu o esquadrão neste instante
@@ -139,7 +166,7 @@ static func _gatilhos(m, e, vivos: Array, capazes: Array, antes: float) -> void:
 		if s.sup > 0.5: n_sup += 1
 	var c: Vector2 = e.centro()
 	# 1) fuga por moral
-	if not defende and not assalta and _livre(m, e, "fuga por moral") and m.t - e.contato_t < 15.0 and float(n_sup) / vivos.size() >= K.RECUA_SUPRIMIDOS and perdeu >= K.EX_FUGA_BAIXAS:
+	if not assalta and not capazes.is_empty() and _livre(m, e, "fuga por moral") and m.t - e.contato_t < 15.0 and float(n_sup) / vivos.size() >= K.RECUA_SUPRIMIDOS and perdeu >= K.EX_FUGA_BAIXAS:
 		_inicia(m, e, "fuga por moral", "correndo para a cobertura mais próxima, longe do inimigo")
 		var amea = _ameaca(m, e, vivos)
 		e.ex.ameaca = amea if amea != null else (m.lider_atac.base if e.lado == m.lider_atac.lado else m.lider_def_base)
@@ -152,9 +179,13 @@ static func _gatilhos(m, e, vivos: Array, capazes: Array, antes: float) -> void:
 		var tomadas := {}
 		for s in vivos: _ir_cobertura(m, s, e.ex.ameaca, 35.0, tomadas, true)
 		return
-	if defende or capazes.size() < 2: return
+	if defende:
+		# quem defende também usa ferido (e fuga por moral, acima); os demais exercícios são de quem se move
+		if _livre(m, e, "ferido") and m.t - e.contato_t < 40.0 and not capazes.is_empty(): _gatilho_ferido(m, e, vivos, capazes)
+		return
+	if capazes.size() < 2: return
 	var vis = _inimigo(m, e, c, 3.0)
-	# 2) emboscada de perto: inimigo a menos de 40 m, de surpresa (não havia contato há 15 s) ou pelo flanco
+	# 2) emboscada de perto: inimigo a menos de 25 m, de surpresa (não havia contato há 15 s) ou pelo flanco
 	if vis != null and not assalta and _livre(m, e, "emboscada de perto") and capazes.size() >= 3 and e.forca() >= 3.0 and c.distance_to(vis.pos) < K.EX_ASSALTO:
 		var surpresa: bool = m.t - antes >= 15.0
 		var para: Vector2 = (vis.pos - c).normalized()
@@ -199,36 +230,7 @@ static func _gatilhos(m, e, vivos: Array, capazes: Array, antes: float) -> void:
 				return
 	# 5) ferido: companheiro ferido exposto, esquadrão não está assaltando
 	if not assalta and _livre(m, e, "ferido") and m.t - e.contato_t < 40.0:
-		var amea3 = _ameaca(m, e, vivos)
-		for f in vivos:
-			if not f.ferido or f.id in e.ex_resgatados: continue
-			var exposto: bool = amea3 == null or not (f.cp >= 0 and m.protegido(f, amea3))
-			if not exposto: continue
-			var resc = null
-			var md := 30.0
-			for s in capazes:
-				if s.sup > 0.6: continue
-				var d: float = s.pos.distance_to(f.pos)
-				var pref: float = d + (8.0 if s.papel == "sargento" else 0.0)
-				if d < 30.0 and pref < md: md = pref; resc = s
-			if resc == null: continue
-			var ref: Vector2 = amea3 if amea3 != null else f.pos + Vector2(1, 0)
-			var tomadas3 := {}
-			var ci: int = _cobertura_longe(m, f, ref, 30.0, tomadas3, amea3 != null)
-			if ci < 0: continue
-			_inicia(m, e, "ferido", "fumaça e fogo de cobertura")
-			e.ex.ferido = f.id
-			e.ex.resc = resc.id
-			e.ex.cp = ci
-			e.ex.ameaca = amea3
-			e.ex.fase = 0
-			var lanc2 = null
-			for s in capazes:
-				if s.fumacas > 0 and s != resc: lanc2 = s; break
-			if lanc2 != null and amea3 != null and f.pos.distance_to(amea3) >= K.FUMACA_ALC_MIN:
-				m.lanca_fumaca(lanc2, f.pos + (amea3 - f.pos).normalized() * 12.0)
-				lanc2.cd_granada = 4.0
-			return
+		if _gatilho_ferido(m, e, vivos, capazes): return
 	# 6) entrar em prédio: assalto a um prédio, perto dele
 	if assalta and _livre(m, e, "entrar em prédio") and capazes.size() >= 4:
 		var alvo: Vector2 = e.ordem.get("alvo", c)
@@ -287,17 +289,35 @@ static func _rodar(m, e, vivos: Array, capazes: Array) -> bool:
 				e.texto = "exercício emboscada de perto, respondendo ao fogo antes de avançar"
 				e.supressar = vis.pos
 				return false        # os soldados reagem normalmente (abrigo e tiro) durante a espera
-			if x.passo != "assaltando em lances":
-				_passo(m, e, "assaltando em lances")
-			var grupo: int = int((total - K.EX_PERTO_ESPERA) / 4.0) % 2
+			# assalto em lances curtos de cobertura em cobertura: uma metade avança atirando andando, a outra cobre atirando.
+			# Sem cobertura no caminho, ninguém corre no aberto: responde ao fogo e sai para a cobertura mais próxima longe do inimigo.
+			if x.passo == "saindo para a cobertura":
+				if el > 6.0: _fim(m, e, false); return false
+				return true
+			if x.passo != "assaltando em lances": _passo(m, e, "assaltando em lances")
+			if not x.has("grupo"): x.grupo = 0; x.t_lance = m.t - 99.0
+			var a_pe := 0
 			for s in capazes:
-				if s.slot % 2 == grupo:
-					var o: Dictionary = s.ordem
-					if o.get("tipo", "") == "ir" and o.get("pos", Vector2.ZERO).distance_to(vis.pos) < 6.0: continue
-					var meta: Vector2 = s.pos + (vis.pos - s.pos).normalized() * minf(12.0, s.pos.distance_to(vis.pos) - 2.0)
-					SIA.ir_para(m, s, meta, true, -1, false, false)
-				elif s.ordem.get("tipo", "") == "ir":
-					SIA.para(m, s)
+				if s.slot % 2 == x.grupo and s.ordem.get("tipo", "") == "ir": a_pe += 1
+			if m.t - x.t_lance >= 6.0 or (a_pe == 0 and m.t - x.t_lance >= 2.0):
+				x.grupo = 1 - x.grupo
+				x.t_lance = m.t
+				var achou := 0
+				var tomadas := {}
+				var baixas_ex: int = x.v0 - e.vivos().size()
+				for s in capazes:
+					if not K.EX_AVANCA or baixas_ex >= 1 or m.protegido(m.soldados[vis.id], e.centro()): break      # só avança se o inimigo está exposto e ainda não perdemos ninguém
+					if s.slot % 2 != x.grupo:
+						if s.ordem.get("tipo", "") == "ir": SIA.para(m, s)
+						continue
+					var cp := _cobertura_avante(m, s, vis.pos, tomadas)
+					if cp >= 0:
+						achou += 1
+						SIA.ir_para(m, s, m.mapa.covers[cp].pos, true, cp, true, false)
+				if achou == 0:
+					_passo(m, e, "saindo para a cobertura")
+					var tomadas2 := {}
+					for s in capazes: _ir_cobertura(m, s, vis.pos, 20.0, tomadas2, true)
 			return true
 		"emboscada de longe":
 			if x.passo == "lançando fumaça":
@@ -342,8 +362,7 @@ static func _rodar(m, e, vivos: Array, capazes: Array) -> bool:
 static func _roda_ferido(m, e, vivos: Array, capazes: Array, x: Dictionary, el: float, total: float) -> bool:
 	var f = m.soldados[x.ferido]
 	var resc = m.soldados[x.resc]
-	if not f.vivo or not resc.vivo or resc.ferido or total > 70.0:
-		m.arrastos = m.arrastos.filter(func(a): return a.resc != resc.id)
+	if not f.vivo or not resc.vivo or resc.ferido or total > 70.0 or e.ordem.get("tipo", "") == "assaltar":
 		_fim(m, e, false)
 		return false
 	var cp: Dictionary = m.mapa.covers[x.cp]
@@ -364,7 +383,6 @@ static func _roda_ferido(m, e, vivos: Array, capazes: Array, x: Dictionary, el: 
 	if x.passo == "arrastando para a cobertura":
 		if resc.ordem.get("tipo", "") != "ir" or resc.pos.distance_to(cp.pos) < 2.0:
 			m.arrastos = m.arrastos.filter(func(a): return a.resc != resc.id)
-			f.pos = cp.pos
 			f.cp = x.cp
 			f.ordem = {"tipo": "manter", "pos": cp.pos, "cp": x.cp}
 			f.caminho = []
@@ -418,6 +436,7 @@ static func _roda_predio(m, e, vivos: Array, capazes: Array, x: Dictionary, el: 
 
 # ---------- granada perto (reação de cada soldado, igual para os dois lados) ----------
 static func granadas(m) -> void:
+	if not m.ex_permitidos.is_empty() and not ("granada perto" in m.ex_permitidos): return
 	for g in m.granadas_pend:
 		if g.get("avisada", false): continue
 		g.avisada = true
@@ -425,9 +444,11 @@ static func granadas(m) -> void:
 		for s in m.soldados:
 			if not s.vivo or s.ferido or s.pos.distance_to(g.pos) > K.EX_GRANADA_AVISO: continue
 			if absf(s.andar * m.mapa.PE - g.z) > m.mapa.PE: continue
+			var dg: float = s.pos.distance_to(g.pos)
+			# só reage quem vê a granada cair (linha de visão) ou a ouve a até 5 m; nada através de parede
+			if dg > K.EX_GRANADA_OUVE and m.mapa.raio3(s.pos, m.z_olho(s), g.pos, maxf(g.z, 0.3)) < 1.0: continue
 			if m.rng.randf() > 0.4 + 0.6 * s.reacao: continue
 			var e = m.esquadroes[s.esq]
-			if not _livre_s(m, e, s): continue
 			var tomadas := {}
 			var i: int = _cobertura_longe(m, s, g.pos, 4.0, tomadas, true)
 			if i >= 0:
@@ -437,9 +458,6 @@ static func granadas(m) -> void:
 				SIA.ir_para(m, s, g.pos + fuga * (K.GRANADA_RAIO + 3.0), true)
 			g.reagiram.append({"id": s.id, "esq": e.nome})
 			stat(m, "granada perto").disparos += 1
-
-static func _livre_s(m, e, s) -> bool:
-	return true
 
 # no instante da explosão: quem reagiu escapou (longe do raio ou protegido)?
 static func granada_explodiu(m, g) -> void:
@@ -464,3 +482,36 @@ static func arrasta(m) -> void:
 			f.ordem = {"tipo": "manter"}
 			f.caminho = []
 			f.movendo = false
+
+static func _gatilho_ferido(m, e, vivos: Array, capazes: Array) -> bool:
+	var amea3 = _ameaca(m, e, vivos)
+	for f in vivos:
+		if not f.ferido or f.id in e.ex_resgatados: continue
+		var exposto: bool = amea3 == null or not (f.cp >= 0 and m.protegido(f, amea3))
+		if not exposto: continue
+		var resc = null
+		var md := 30.0
+		for s in capazes:
+			if s.sup > 0.6: continue
+			var d: float = s.pos.distance_to(f.pos)
+			var pref: float = d + (8.0 if s.papel == "sargento" else 0.0)
+			if d < 30.0 and pref < md: md = pref; resc = s
+		if resc == null: continue
+		var ref: Vector2 = amea3 if amea3 != null else f.pos + Vector2(1, 0)
+		var tomadas3 := {}
+		var ci: int = _cobertura_longe(m, f, ref, 30.0, tomadas3, amea3 != null)
+		if ci < 0: continue
+		_inicia(m, e, "ferido", "fumaça e fogo de cobertura")
+		e.ex.ferido = f.id
+		e.ex.resc = resc.id
+		e.ex.cp = ci
+		e.ex.ameaca = amea3
+		e.ex.fase = 0
+		var lanc2 = null
+		for s in capazes:
+			if s.fumacas > 0 and s != resc: lanc2 = s; break
+		if lanc2 != null and amea3 != null and f.pos.distance_to(amea3) >= K.FUMACA_ALC_MIN:
+			m.lanca_fumaca(lanc2, f.pos + (amea3 - f.pos).normalized() * 12.0)
+			lanc2.cd_granada = 4.0
+		return true
+	return false

@@ -55,3 +55,4 @@ var vigia_alvo := -1
 var vigia_fogo_t := -1.0
 var mirado := false
 var gesto := ""               # "quina" (inclinado), "levanta" (acima do muro baixo), "janela" ou ""
+var gesto_cp := -1             # cobertura (parede) em que está inclinado

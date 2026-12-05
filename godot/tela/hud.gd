@@ -1,4 +1,5 @@
 extends CanvasLayer
+const K = preload("res://sim/constantes.gd")
 # Interface em português: barra de topo, painel do plano do líder, painel do soldado, mensagens, ajuda.
 signal pediu(acao: String)
 
@@ -29,6 +30,21 @@ func _ready() -> void:
 	barra = HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 6)
 	pb.add_child(barra)
+	var lbl_versao := Label.new()
+	lbl_versao.text = "v" + K.VERSAO
+	lbl_versao.add_theme_font_size_override("font_size", 12)
+	lbl_versao.modulate = Color(1, 1, 1, 0.7)
+	lbl_versao.anchor_left = 1.0
+	lbl_versao.anchor_right = 1.0
+	lbl_versao.anchor_top = 1.0
+	lbl_versao.anchor_bottom = 1.0
+	lbl_versao.offset_left = -64
+	lbl_versao.offset_top = -22
+	lbl_versao.offset_right = -6
+	lbl_versao.offset_bottom = -4
+	lbl_versao.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lbl_versao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(lbl_versao)
 	lbl_tempo = Label.new()
 	lbl_tempo.custom_minimum_size = Vector2(360, 0)
 	barra.add_child(lbl_tempo)

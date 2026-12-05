@@ -75,6 +75,8 @@ static func passo(m, s) -> void:
 	if s.vigia != null and not s.movendo and s.sup <= K.SUP_AGACHADO_NAO_ATIRA and s.ordem.get("tipo", "") != "ir":
 		if _vigia(m, s, e): return
 	# anda
+	if s.movendo or s.ordem.get("tipo", "") == "ir":
+		s.gesto = ""          # saiu do lugar: o gesto (quina, muro) acaba
 	if s.ordem.get("tipo", "") == "ir":
 		_anda(m, s, dt)
 	else:

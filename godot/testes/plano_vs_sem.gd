@@ -8,13 +8,14 @@ func _med(l: Array) -> float:
 	for v in l: s += v
 	return s / l.size()
 func _init() -> void:
-	var n := 30; var at := 4; var df := 2; var ini := 0; var ex := true
+	var n := 30; var at := 4; var df := 2; var ini := 0; var ex := true; var atk := 0
 	var saida := "res://testes/relatorios/plano_vs_sem.json"
 	var modos := ["lider", "nenhum"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("n="): n = int(a.substr(2))
 		if a.begins_with("ini="): ini = int(a.substr(4))
 		if a == "ex=0": ex = false
+		if a.begins_with("atacante="): atk = int(a.substr(9))      # 1 = espelho: o vermelho ataca
 		if a.begins_with("at="): at = int(a.substr(3))
 		if a.begins_with("df="): df = int(a.substr(3))
 		if a.begins_with("saida="): saida = a.substr(6)
@@ -30,7 +31,7 @@ func _init() -> void:
 		var supm := {"cegas": [0, 0], "ticks": [0, 0, 0], "tiros": [0, 0], "acertos": [0, 0]}; var mortes := {}; var mortes_total := 0; var feridos_prender := 0
 		for i2 in n:
 			var i := ini + i2
-			var m = Mundo.new(100 + i % 6, 1000 + i, null, null, {"esq_atacante": at, "esq_defensor": df, "plano": modo, "exercicios": ex})
+			var m = Mundo.new(100 + i % 6, 1000 + i, null, null, {"esq_atacante": at, "esq_defensor": df, "plano": modo, "exercicios": ex, "atacante": atk})
 			m.gravar_eventos = false
 			m.ordem_do_jogador(m.objetivo_padrao())
 			var t0 := Time.get_ticks_usec()

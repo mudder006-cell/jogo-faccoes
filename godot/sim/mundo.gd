@@ -50,6 +50,7 @@ var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão 
 var inicial := [0, 0]
 var exercicios := true           # manual de exercícios do sargento ligado (rodada 7)
 var supm_atual := -1
+var ex_permitidos: Array = []     # só para testes: restringe a estes exercícios (vazio = todos)
 var arrastos: Array = []          # feridos sendo arrastados: {resc, ferido}
 var granadas_pend: Array = []     # granadas no chão esperando o pavio: {t, pos, z, s}
 var sem_plano := false          # modo de comparação: o líder só manda avançar direto ao quarteirão
@@ -200,7 +201,7 @@ func passo() -> void:
 	t += K.DT
 	stats.ticks += 1
 	if not granadas_pend.is_empty():
-		Exercicios.granadas(self)
+		if exercicios: Exercicios.granadas(self)
 		for i in range(granadas_pend.size() - 1, -1, -1):
 			var g: Dictionary = granadas_pend[i]
 			if t < g.t: continue
@@ -364,7 +365,8 @@ func cobertura_contra(a, desde: Vector2) -> float:
 # gesto do atirador atrás da cobertura válida contra `desde`: "levanta" (acima do muro baixo), "quina" (inclinado na
 # quina da parede: só uma tira do corpo aparece), "janela" ou "" (sem cobertura: de pé/agachado)
 func gesto_contra(a, desde: Vector2) -> String:
-	if not exercicios: return ""
+	a.gesto_cp = -1
+	if not K.FISICA_R7: return ""
 	var c = mapa.cel(a.pos)
 	var l = mapa.cover_em.get(c.y * mapa.n + c.x)
 	if l == null: return ""
@@ -377,7 +379,9 @@ func gesto_contra(a, desde: Vector2) -> String:
 		if cp.get("andar", 0) != a.andar or not mapa.protege(cp, d): continue
 		match cp.tipo:
 			"baixa": g = "levanta"
-			"parede": return "quina"
+			"parede":
+				a.gesto_cp = i
+				return "quina"
 			"janela": g = "janela"
 	return g
 
@@ -568,7 +572,9 @@ func dispara(s, a, ponto: Vector2) -> void:
 				var w: Vector2 = e.pos - o
 				var s2 := w.dot(dd)
 				if s2 < maxf(0.5, s_ini - 0.1) or s2 > alc: continue
-				var larg: float = K.RAIO_CORPO * (K.QUINA_PERFIL if (e.gesto == "quina" and t < e.exposto_ate) else 1.0)
+				var larg: float = K.RAIO_CORPO
+				if e.gesto == "quina" and t < e.exposto_ate and e.gesto_cp >= 0 and mapa.protege(mapa.covers[e.gesto_cp], (o - e.pos).normalized()):
+					larg *= K.QUINA_PERFIL        # a parede só protege de onde ela protege
 				if absf(w.x * dd.y - w.y * dd.x) > larg: continue
 				if s2 >= s_vit: continue
 				var zr := oz + slope * s2
@@ -747,7 +753,7 @@ func lanca_explosivo(s, ponto: Vector2, rpg: bool) -> void:
 		if lider_atac.plano.get("salva_ate", -1.0) > t:
 			stats.salva.disp += 1
 			if dmin < 4.0: stats.salva.perto += 1
-	if not rpg and exercicios:
+	if not rpg and K.FISICA_R7:
 		# granada: cai e explode depois do pavio (dá tempo de os soldados perto reagirem)
 		granadas_pend.append({"t": t + K.GRANADA_PAVIO, "pos": pos, "z": zpos, "s": s, "de": o, "oz": oz})
 		_revela(s)

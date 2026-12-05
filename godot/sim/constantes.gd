@@ -202,3 +202,7 @@ const QUINA_PERFIL := 0.5        # inclinado na quina, o corpo exposto é metade
 const EX_ASSALTO := 25.0         # m: abaixo disso a emboscada de perto vira assalto na hora
 const EX_PERTO_ESPERA := 5.0     # s respondendo ao fogo antes de assaltar em lances
 const EX_SUPERIORIDADE := 3.0    # emboscada de perto: capazes por inimigo conhecido para assaltar
+const FISICA_R7 := true           # pavio da granada e perfil estreito na quina: física, vale para todos (independe dos exercícios)
+const VERSAO := "1.0.8"
+const EX_GRANADA_OUVE := 5.0     # m: quem está a até isto ouve a granada cair mesmo sem vê-la
+const EX_AVANCA := true          # emboscada de perto: avança em lances (falso = só responde e sai para a cobertura)
