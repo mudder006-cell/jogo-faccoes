@@ -6,6 +6,7 @@ Fonte: cópia da memória do projeto "joguinho" no outro site, atualizada em 17/
 - Claude resolve sozinho com todas as ferramentas e agentes disponíveis; só aciona o Renan quando for extremamente necessário.
 - Em caso de dúvida: perguntar, nunca decidir sozinho.
 - Quem aprova as decisões do jogo, a partir de 18/11/2026: **Renan** (antes era a Ana; o que ela decidiu continua valendo).
+- Agentes (executor, mapa, revisor) não apagam arquivos do repositório, nem relatórios antigos, sem OK do Renan. Toda ordem a um agente repete esta regra. (05/12/2026, depois de o executor da rodada 8 apagar 6 relatórios de medição sem pedir.)
 - Tudo fica salvo na nuvem: repositório GitHub `mudder006-cell/jogo-faccoes` (público).
 
 ## Setor Jogo (agentes)
