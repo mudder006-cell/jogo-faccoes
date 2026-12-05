@@ -73,12 +73,16 @@ func _init() -> void:
 		_lado_a_lado()
 	quit()
 
-# monta a imagem "antes e depois" da cidade velha vista de cima (antes = captura da etapa 1)
+# monta as imagens "antes e depois" vistas de cima (antes = captura da etapa anterior, guardada na pasta)
 func _lado_a_lado() -> void:
-	var antes_caminho := "res://testes/relatorios/mapa/antes-etapa1-cidade-velha.png"
+	_junta("antes-etapa1-cidade-velha.png", "5-cidade-velha-vista-de-cima.png", "antes-e-depois-cidade-velha.png")
+	_junta("antes-etapa2-bairro-novo.png", "9-bairro-novo-de-cima.png", "antes-e-depois-bairro-novo.png")
+
+func _junta(antes: String, depois: String, saida: String) -> void:
+	var antes_caminho := "res://testes/relatorios/mapa/" + antes
 	if not FileAccess.file_exists(antes_caminho): return
 	var a := Image.load_from_file(antes_caminho)
-	var d := Image.load_from_file(pasta + "/5-cidade-velha-vista-de-cima.png")
+	var d := Image.load_from_file(pasta + "/" + depois)
 	if a == null or d == null: return
 	a.convert(Image.FORMAT_RGB8)
 	d.convert(Image.FORMAT_RGB8)
@@ -87,8 +91,8 @@ func _lado_a_lado() -> void:
 	img.fill(Color(1, 1, 1))
 	img.blit_rect(a, Rect2i(0, 0, a.get_width(), h), Vector2i(0, 0))
 	img.blit_rect(d, Rect2i(0, 0, d.get_width(), h), Vector2i(a.get_width() + 12, 0))
-	img.save_png(pasta + "/antes-e-depois-cidade-velha.png")
-	print("salvou antes-e-depois-cidade-velha.png")
+	img.save_png(pasta + "/" + saida)
+	print("salvou ", saida)
 
 # procura um beco da cidade velha com casas altas dos dois lados e fica de pé nele, olhando ao longo dele
 func acha_beco(c) -> Array:

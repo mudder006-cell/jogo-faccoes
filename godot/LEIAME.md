@@ -91,3 +91,14 @@ País de 24 x 24 km em blocos de 8 x 8 km: 3 cidades grandes (A: cidade velha + 
 - **Mudança em arquivo existente:** `sim/mundo.gd`, uma linha logo após `mapa = mapa_pronto ...`: chama `mapa.prepara_combate()` se o mapa tiver esse método (pedaço do país).
 - **Capturas e medidas:** mesmos comandos da etapa 1; as imagens novas estão em `testes/relatorios/mapa/` (inclui `antes-e-depois-cidade-velha.png`) e as medidas em `medidas.json`.
 - **Limitações:** resumo do país leva ~2,2 s a 24 km (era 0,1 s); casas-torre 83% construído (meta 85 a 90%); a memória passa de 17 MB por pedaço quando o combate monta os dicionários; o relevo só vale dentro de um pedaço; cerca de 5% dos lotes ficam sem porta.
+
+## Mapa do país (etapa 3)
+País de 24 x 24 km em blocos de 8 km (cresce em blocos: `tam_ped` 72 = 36 km, 100 = 50 km).
+- **Regiões:** montanha no norte (cidade C das casas-torre, passo de montanha, represa), vale do rio no centro (cidade A: cidade velha + cidadela), deserto no sul (vilas de oásis, estradas longas, pouco abrigo) e mar na borda sul. O rio desce do norte e chega ao mar (foz de ~680 m). `GeradorPais.regiao_em(x, y)`.
+- **Mar e porto:** `costa_y(x)`, `mar_em(x, y)`. O porto (`porto`): cais com 4 píeres, guindastes, pátio de contêineres, armazéns, 2 navios, quebra-mar em duas alas. Refinaria perto (tanques, chaminés, cerca). Bairros novos `B_PORTO` e `B_REFINARIA`.
+- **Pontos estratégicos:** `pais.pontos` (id, nome, tipo, x, y): represa, porto, refinaria, aeroporto, passo, cidadela, governo e as pontes (tipo `ponte`). **Governo:** `pais.governo` (cidade B, a capital). **Início de facção:** `pais.inicios` (3 cidades pequenas + 3 vilas, com distância à capital).
+- **Contornos irregulares:** as cidades crescem em línguas ao longo das estradas, são cortadas pelo rio, pelo mar e por encosta íngreme; a cidadela é um polígono de 7 lados (`cid_f`, `cid_rho`).
+- **Relevo entre pedaços:** `Pedaco.raio3` usa `pais.altura` fora do pedaço; o morro do vizinho bloqueia o tiro (em chão plano dos dois lados vale a regra antiga: a borda fecha o raio).
+- **Desempenho:** resumo a 24 km em < 1 s (amostra 1 de cada 4 quarteirões e grade espacial de vilas). Em combate o pedaço usa ~7,7 MB: só `COB_MAX` coberturas viram Dictionary (escolhidas por hash) e o balde de 10 m é compacto (`covers_perto` próprio).
+- **Capturas:** `xvfb-run -a godot --rendering-driver opengl3 --path godot --script res://testes/captura_pais.gd -- pasta=res://testes/relatorios/mapa` (inclui rótulos de regiões/pontos e os antes/depois). Medidas: `testes/mapa_pais.gd` grava `medidas.json`.
+- **Limites:** o fundo do mar só existe no combate (na tela a água é plana); a memória de 7,7 MB tem só 2600 coberturas de ~13000 na cidade velha; início de facção não é simétrico (distâncias à capital de 7,5 a 18,7 km); muros de recinto de vila 2,3 m, mas o resto da cidade velha segue com paredes de 3,2 m.

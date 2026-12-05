@@ -1,15 +1,15 @@
 {
-  "becos_sem_saida_cidade_velha": 563,
-  "caminho_curto_120m_ms": 0.20605,
-  "caminho_diagonal_24km_ms": 0.18634,
-  "caminho_diagonal_50km_ms": 0.3514,
-  "caminho_longo_cidadeA_cidadeB_m": 12100.4887228012,
-  "caminho_longo_vila_centro_m": 3726.8083190918,
-  "caminho_longo_vila_centro_ms": 0.027065,
-  "caminho_total_ms": 45.308,
-  "caminho_total_pontos_finos": 297,
-  "cidade_A_ms_max": 468.025,
-  "cidade_A_ms_medio": 207.151913580247,
+  "becos_sem_saida_cidade_velha": 562,
+  "caminho_curto_120m_ms": 0.345,
+  "caminho_diagonal_24km_ms": 0.24038,
+  "caminho_diagonal_50km_ms": 0.37215,
+  "caminho_longo_cidadeA_cidadeB_m": 12051.9211616516,
+  "caminho_longo_vila_centro_m": 3744.57861328125,
+  "caminho_longo_vila_centro_ms": 0.042295,
+  "caminho_total_ms": 48.695,
+  "caminho_total_pontos_finos": 307,
+  "cidade_A_ms_max": 460.482,
+  "cidade_A_ms_medio": 242.001790123457,
   "cidade_A_pedacos": 81,
   "cidadela_tiro": {
     "T1_da_crista_para_o_pe_da_rampa": {
@@ -18,227 +18,456 @@
       "pares": 300
     },
     "T2_do_pe_da_rampa_para_atras_da_crista": {
-      "livres_chao_plano": 100,
+      "livres_chao_plano": 169,
       "livres_com_relevo": 0,
-      "pares": 276
+      "pares": 265
     },
     "T3_da_crista_contra_ruas_da_cidade": {
-      "bloqueados_pelo_morro": 13,
-      "liberados_por_estar_no_alto": 8,
-      "livres_chao_plano": 341,
-      "livres_com_relevo": 336,
+      "bloqueados_pelo_morro": 3,
+      "liberados_por_estar_no_alto": 1,
+      "livres_chao_plano": 212,
+      "livres_com_relevo": 210,
       "pares": 600
     },
     "topo_m": 30
   },
   "combate_ms_por_passo": {
-    "bairro_de_teste": 0.6657,
-    "bairro_novo": 0.510004166666667,
-    "cidade_velha": 0.486695833333333,
-    "cidadela_com_relevo": 0.479329166666667
+    "bairro_de_teste": 0.7363,
+    "bairro_novo": 0.501483333333333,
+    "cidade_velha": 0.489404166666667,
+    "cidadela_com_relevo": 0.488525
   },
-  "conexao_maior_componente": 0.99297487968893,
+  "conexao_maior_componente": 0.999291880723091,
   "construido_por_distrito": {
     "casas-torre (cidade C)": {
-      "becos_e_ruas_pct": 15.7855278962846,
-      "celulas": 241430,
-      "coberto_pct": 83.1512239572547,
-      "construido_pegada_pct": 83.1512239572547,
-      "lotes": 6527,
-      "lotes_com_porta_pct": 95.5569174199479,
+      "becos_e_ruas_pct": 15.551637859484,
+      "celulas": 330126,
+      "coberto_pct": 83.0967569958137,
+      "construido_pegada_pct": 83.0504110551729,
+      "lotes": 8993,
+      "lotes_com_porta_pct": 100,
       "patios_pct": 0,
-      "pracas_pct": 1.06324814646067,
+      "pracas_pct": 1.35160514470233,
       "vazios_pct": 0
     },
     "cidade velha (cidade A)": {
-      "becos_e_ruas_pct": 11.693922435381,
-      "celulas": 229615,
-      "coberto_pct": 67.3684210526316,
-      "construido_pegada_pct": 85.7369945343292,
-      "lotes": 3153,
-      "lotes_com_porta_pct": 95.0840469394228,
-      "patios_pct": 18.3685734816976,
-      "pracas_pct": 2.56908303028983,
+      "becos_e_ruas_pct": 11.1519282223032,
+      "celulas": 323666,
+      "coberto_pct": 67.9731575142276,
+      "construido_pegada_pct": 86.3757700839755,
+      "lotes": 4418,
+      "lotes_com_porta_pct": 100,
+      "patios_pct": 18.4832512528347,
+      "pracas_pct": 2.39166301063442,
       "vazios_pct": 0
     },
     "cidadela (cidade A)": {
-      "becos_e_ruas_pct": 17.3665750308086,
-      "celulas": 21098,
-      "coberto_pct": 44.8004550194331,
-      "construido_pegada_pct": 61.877903118779,
-      "lotes": 241,
-      "lotes_com_porta_pct": 95.4356846473029,
-      "patios_pct": 17.0774480993459,
-      "pracas_pct": 4.58337283154801,
-      "vazios_pct": 16.0489145890606
+      "becos_e_ruas_pct": 17.4625978400872,
+      "celulas": 20186,
+      "coberto_pct": 43.9859308431586,
+      "construido_pegada_pct": 61.2404636877043,
+      "lotes": 229,
+      "lotes_com_porta_pct": 100,
+      "patios_pct": 17.2545328445457,
+      "pracas_pct": 4.44367383334985,
+      "vazios_pct": 16.7244624987615
     },
     "vila (vila de referência)": {
-      "becos_e_ruas_pct": 36.7252689582787,
+      "becos_e_ruas_pct": 36.2004723169772,
       "celulas": 19055,
-      "coberto_pct": 26.2555759643138,
-      "construido_pegada_pct": 56.7725006559958,
-      "lotes": 187,
-      "lotes_com_porta_pct": 98.3957219251337,
+      "coberto_pct": 26.5547100498557,
+      "construido_pegada_pct": 57.2815533980583,
+      "lotes": 186,
+      "lotes_com_porta_pct": 100,
       "patios_pct": 0,
-      "pracas_pct": 1.04959328260299,
-      "vazios_pct": 5.45263710312254
+      "pracas_pct": 1.07058514825505,
+      "vazios_pct": 5.44738913670952
     }
   },
   "determinismo_pedaco": true,
   "determinismo_pedaco_em_threads_ordem_inversa": true,
   "determinismo_resumo": true,
-  "gestor_3x3_pedido_ms": 0.049,
-  "gestor_3x3_total_ms": 3393.551,
+  "gestor_3x3_pedido_ms": 0.053,
+  "gestor_3x3_total_ms": 3550.701,
+  "inicios_de_faccao": [
+    {
+      "dist_alvo_mais_perto_m": 2347.53359933356,
+      "dist_capital_m": 11531.6954521007,
+      "faccao": 1,
+      "nome": "Encruzilhada do noroeste",
+      "regiao": 1,
+      "tipo": "cidade pequena",
+      "x": 8800,
+      "y": 9300
+    },
+    {
+      "dist_alvo_mais_perto_m": 167.888547135272,
+      "dist_capital_m": 15260.6429446012,
+      "faccao": 2,
+      "nome": "Vau do sul",
+      "regiao": 1,
+      "tipo": "cidade pequena",
+      "x": 13201.0141226855,
+      "y": 18900
+    },
+    {
+      "dist_alvo_mais_perto_m": 6280.12738724303,
+      "dist_capital_m": 9552.4865872714,
+      "faccao": 3,
+      "nome": "Encruzilhada do leste",
+      "regiao": 1,
+      "tipo": "cidade pequena",
+      "x": 20500,
+      "y": 14500
+    },
+    {
+      "dist_alvo_mais_perto_m": 6839.20796453216,
+      "dist_capital_m": 16544.150346708,
+      "faccao": 4,
+      "nome": "Vila 1",
+      "regiao": 0,
+      "tipo": "vila",
+      "x": 3230.78106880188,
+      "y": 1996.43111228943
+    },
+    {
+      "dist_alvo_mais_perto_m": 8658.68771152942,
+      "dist_capital_m": 19605.0845016852,
+      "faccao": 5,
+      "nome": "Vila 23 (oásis)",
+      "regiao": 2,
+      "tipo": "vila",
+      "x": 4333.63665103912,
+      "y": 17423.3957147598
+    },
+    {
+      "dist_alvo_mais_perto_m": 7472.5725886826,
+      "dist_capital_m": 19602.4486089146,
+      "faccao": 6,
+      "nome": "Vila 17",
+      "regiao": 1,
+      "tipo": "vila",
+      "x": 737.562346458435,
+      "y": 10676.8763208389
+    }
+  ],
+  "inicios_dist_capital_km": {
+    "max": 19.6050845016852,
+    "min": 9.5524865872714
+  },
   "memoria_por_pedaco": {
-    "com_grade_astar_mb_por_pedaco": 5.67322879367405,
-    "edificios_do_pedaco": 522,
-    "em_combate_mb_por_pedaco": 17.3144929673937,
-    "passivo_mb_por_pedaco": 1.76253085666233,
-    "vetores_de_um_pedaco_mb": 1.24284744262695
+    "com_grade_astar_mb_por_pedaco": 5.74586486816406,
+    "edificios_do_pedaco": 543,
+    "em_combate_mb_por_pedaco": 7.74645148383247,
+    "passivo_mb_por_pedaco": 1.83516693115234,
+    "vetores_de_um_pedaco_mb": 1.24312591552734
   },
   "pais": {
     "barragem_crista_m": 1520,
-    "cidade_a_cidade_min_m": 7619.4326171875,
+    "cidade_a_cidade_min_m": 4539.27294921875,
     "cidades_grandes": 3,
     "cidades_pequenas": 3,
-    "estradas_km": 258.430739980698,
+    "estradas_km": 267.044386385918,
     "pedacos_por_bairro_dominante": {
       "aeroporto": 4,
-      "bairro novo": 62,
-      "campo": 2099,
-      "casas-torre": 4,
-      "cidade velha": 4,
-      "industrial": 25,
-      "periferia": 68,
-      "vila": 38
+      "bairro novo": 92,
+      "campo": 2032,
+      "casas-torre": 5,
+      "cidade velha": 7,
+      "industrial": 39,
+      "periferia": 71,
+      "porto": 9,
+      "refinaria": 6,
+      "vila": 39
     },
     "pista_aeroporto_m": 2400,
-    "pontes_sobre_o_rio": 11,
-    "vila_a_vila_min_m": 1031.98461914062,
-    "vilas": 30,
-    "vizinha_mais_longe_m": 6503.68212890625
+    "pontes_sobre_o_rio": 12,
+    "vila_a_vila_min_m": 1652.46484375,
+    "vilas": 28,
+    "vizinha_mais_longe_m": 6070.96142578125
   },
   "pedacos": {
     "aeroporto": {
       "com_relevo": false,
-      "covers": 221,
-      "ms_max": 173.268,
-      "ms_medio": 173.084666666667,
+      "covers": 223,
+      "ms_max": 208.103,
+      "ms_medio": 197.508666666667,
       "ped": "(39, 16)",
       "predios": 2
     },
     "bairro novo (A)": {
       "com_relevo": false,
-      "covers": 20474,
-      "ms_max": 177.376,
-      "ms_medio": 174.389666666667,
+      "covers": 11711,
+      "ms_max": 348.902,
+      "ms_medio": 324.819333333333,
       "ped": "(22, 23)",
-      "predios": 158
+      "predios": 220
     },
     "barragem": {
       "com_relevo": false,
       "covers": 189,
-      "ms_max": 160.579,
-      "ms_medio": 160.153,
+      "ms_max": 214.266,
+      "ms_medio": 207.002666666667,
       "ped": "(26, 4)",
       "predios": 0
     },
     "campo/deserto": {
-      "com_relevo": false,
-      "covers": 124,
-      "ms_max": 167.371,
-      "ms_medio": 166.119333333333,
+      "com_relevo": true,
+      "covers": 1068,
+      "ms_max": 307.785,
+      "ms_medio": 294.207,
       "ped": "(5, 5)",
       "predios": 0
     },
     "cidade B (planalto)": {
       "com_relevo": false,
-      "covers": 19146,
-      "ms_max": 177.188,
-      "ms_medio": 176.054333333333,
+      "covers": 10661,
+      "ms_max": 191.809,
+      "ms_medio": 190.338666666667,
       "ped": "(39, 10)",
-      "predios": 148
+      "predios": 109
     },
     "cidade C (casas-torre)": {
       "com_relevo": false,
-      "covers": 34415,
-      "ms_max": 432.521,
-      "ms_medio": 429.569333333333,
-      "ped": "(9, 39)",
-      "predios": 1460
+      "covers": 35952,
+      "ms_max": 432.774,
+      "ms_medio": 431.352333333333,
+      "ped": "(9, 8)",
+      "predios": 1506
     },
     "cidade velha (borda)": {
       "com_relevo": false,
-      "covers": 18054,
-      "ms_max": 403.819,
-      "ms_medio": 395.525333333333,
+      "covers": 12273,
+      "ms_max": 409.658,
+      "ms_medio": 386.274666666667,
       "ped": "(25, 25)",
-      "predios": 304
+      "predios": 423
     },
     "cidade velha + cidadela": {
       "com_relevo": true,
-      "covers": 13305,
-      "ms_max": 381.829,
-      "ms_medio": 375.806333333333,
+      "covers": 13378,
+      "ms_max": 479.589,
+      "ms_medio": 450.966333333333,
       "ped": "(24, 24)",
-      "predios": 522
+      "predios": 543
     },
     "industrial (A, margem leste)": {
       "com_relevo": false,
-      "covers": 15334,
-      "ms_max": 217.335,
-      "ms_medio": 213.821333333333,
+      "covers": 15170,
+      "ms_max": 224.174,
+      "ms_medio": 222.875333333333,
       "ped": "(27, 24)",
-      "predios": 75
+      "predios": 83
     },
     "periferia": {
       "com_relevo": false,
-      "covers": 8248,
-      "ms_max": 170.339,
-      "ms_medio": 169.136,
+      "covers": 7203,
+      "ms_max": 182.157,
+      "ms_medio": 177.993,
       "ped": "(23, 27)",
-      "predios": 121
+      "predios": 108
     },
     "rio": {
       "com_relevo": false,
       "covers": 80,
-      "ms_max": 165.286,
-      "ms_medio": 162.752333333333,
+      "ms_max": 208.407,
+      "ms_medio": 191.535333333333,
       "ped": "(26, 30)",
       "predios": 0
     },
     "vila de referência": {
       "com_relevo": true,
-      "covers": 12289,
-      "ms_max": 440.676,
-      "ms_medio": 437.250666666667,
+      "covers": 12316,
+      "ms_max": 431.134,
+      "ms_medio": 424.608666666667,
       "ped": "(31, 23)",
-      "predios": 131
+      "predios": 130
+    }
+  },
+  "pontos_estrategicos": {
+    "lista": [
+      {
+        "id": "governo",
+        "nome": "Palácio do governo",
+        "tipo": "governo",
+        "x": 19500,
+        "y": 5000
+      },
+      {
+        "extensao_m": 1520,
+        "id": "represa",
+        "nome": "Represa de Hajar",
+        "tipo": "represa",
+        "x": 13160.5175435211,
+        "y": 2300
+      },
+      {
+        "id": "porto",
+        "nome": "Porto de Samara",
+        "tipo": "porto",
+        "x": 15840,
+        "y": 21449.0294411075
+      },
+      {
+        "id": "refinaria",
+        "nome": "Refinaria de Qadar",
+        "tipo": "refinaria",
+        "x": 17740,
+        "y": 20329.0294411075
+      },
+      {
+        "id": "aeroporto",
+        "nome": "Aeroporto de Nuwar",
+        "tipo": "aeroporto",
+        "x": 19500,
+        "y": 8300
+      },
+      {
+        "id": "passo",
+        "nome": "Passo de Zahra",
+        "tipo": "passo",
+        "x": 7445,
+        "y": 7383
+      },
+      {
+        "id": "cidadela",
+        "nome": "Cidadela do rio",
+        "tipo": "cidadela",
+        "x": 12060,
+        "y": 12120
+      },
+      {
+        "id": "ponte_0",
+        "nome": "Ponte de Qasr",
+        "tipo": "ponte",
+        "x": 13388.2607421875,
+        "y": 7428.5322265625
+      },
+      {
+        "id": "ponte_1",
+        "nome": "Ponte Velha",
+        "tipo": "ponte",
+        "x": 13116.2216796875,
+        "y": 11383.7783203125
+      },
+      {
+        "id": "ponte_2",
+        "nome": "Ponte do Vau",
+        "tipo": "ponte",
+        "x": 13124.9423828125,
+        "y": 11992.1220703125
+      },
+      {
+        "id": "ponte_3",
+        "nome": "Ponte do Leste",
+        "tipo": "ponte",
+        "x": 13198.1279296875,
+        "y": 12508.580078125
+      },
+      {
+        "id": "ponte_4",
+        "nome": "Ponte da Foz",
+        "tipo": "ponte",
+        "x": 13321.6943359375,
+        "y": 14944.36328125
+      },
+      {
+        "id": "ponte_5",
+        "nome": "Ponte de Dar",
+        "tipo": "ponte",
+        "x": 12992.1162109375,
+        "y": 17363.357421875
+      },
+      {
+        "id": "ponte_6",
+        "nome": "Ponte do Moinho",
+        "tipo": "ponte",
+        "x": 13183.916015625,
+        "y": 18732.984375
+      }
+    ],
+    "por_tipo": {
+      "aeroporto": 1,
+      "cidadela": 1,
+      "governo": 1,
+      "passo": 1,
+      "ponte": 7,
+      "porto": 1,
+      "refinaria": 1,
+      "represa": 1
+    }
+  },
+  "porto": {
+    "celulas_de_conteiner": 23349,
+    "edificios_por_tipo": {
+      "galpão": 457,
+      "guindaste": 36,
+      "navio": 2,
+      "quebra-mar (trechos)": 10
     }
   },
   "precisao_float32_a_24km_m": 0.001953125,
   "precisao_float32_local_m": 0.000030517578125,
   "predios_por_tipo": {
-    "barraco": 354,
-    "casa": 793,
-    "casa de pátio": 3394,
-    "galpão": 356,
+    "barraco": 412,
+    "casa": 949,
+    "casa de pátio": 4660,
+    "galpão": 507,
     "mercado coberto": 1,
-    "mesquita": 2,
+    "mesquita": 1,
     "minarete": 2,
     "palácio": 1,
-    "prédio": 3147,
-    "silo": 136
+    "prédio": 3309,
+    "silo": 189
   },
   "raio3_us": {
-    "bairro_de_teste": 6.11915,
-    "bairro_novo": 8.2108,
-    "cidade_velha": 7.0606,
-    "cidadela_com_relevo": 7.0642
+    "bairro_de_teste": 6.266,
+    "bairro_novo": 8.20935,
+    "cidade_velha": 8.2286,
+    "cidadela_com_relevo": 8.32285
   },
-  "resumo_24km_mem_mb": 1.00678634643555,
-  "resumo_24km_ms": 2187.391,
-  "resumo_50km_mem_mb": 3.22180557250977,
-  "resumo_50km_ms": 17295.117,
+  "refinaria": {
+    "edificios_por_tipo": {
+      "chaminé": 105,
+      "galpão": 32,
+      "tanque": 672
+    }
+  },
+  "regioes_pct_do_pais": {
+    "deserto do sul": 21.6471354166667,
+    "mar": 11.5668402777778,
+    "montanha do norte": 33.8541666666667,
+    "vale do rio": 32.9318576388889
+  },
+  "relevo_entre_pedacos": {
+    "bloqueados_dentro_do_pedaco": 1195,
+    "bloqueados_pelo_morro_do_vizinho": 198,
+    "livres_saindo_do_pedaco": 407,
+    "pares": 1800,
+    "pedacos_testados": [
+      "(14, 14) (relevo true, relevo ao redor true)",
+      "(14, 15) (relevo true, relevo ao redor true)",
+      "(44, 3) (relevo true, relevo ao redor true)",
+      "(45, 20) (relevo true, relevo ao redor true)",
+      "(10, 12) (relevo true, relevo ao redor true)",
+      "(25, 24) (relevo false, relevo ao redor true)"
+    ]
+  },
+  "resumo_24km_mem_mb": 0.883098602294922,
+  "resumo_24km_ms": 818.988,
+  "resumo_50km_mem_mb": 2.84638595581055,
+  "resumo_50km_ms": 2098.768,
+  "rio_chega_ao_mar": {
+    "foz_x_m": 13449.9838354471,
+    "foz_y_m": 21060,
+    "largura_na_foz_m": 681.860973717188,
+    "sim": true
+  },
+  "sede_do_governo": {
+    "cidade": "Cidade do planalto (capital)",
+    "nome": "Sede do governo (capital)",
+    "x": 19500,
+    "y": 5000
+  },
   "semente_diferente_muda": true
 }
