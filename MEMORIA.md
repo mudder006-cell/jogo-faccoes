@@ -14,6 +14,11 @@ Chefe `chefe-jogo` + fichas em `agentes/equipes-renan/skills/chefe-jogo/`. Pacot
 ## Design
 Todas as decisões e números estão em `design.md` (atualizado em 24/11/2026, protótipo 19.3).
 
+## Versões (regra do Renan, 05/12/2026)
+- Protótipo HTML (congelado): protótipos 19.x.
+- Jogo em Godot: **versão 1.0.N, em que N é o número da rodada** (rodada 7 = 1.0.7; rodada 8 = 1.0.8). A versão aparece na tela do jogo e no `versao.txt` do ramo `jogar`.
+- O mapa é trabalhado num chat separado ("Jogo de facções — Mapa"), ramo `godot-mapa`; este chat cuida do combate (ramo `godot-fase1`).
+
 ## Pendências
 - [x] Setor Jogo instalado no plugin equipes-renan 0.5.1 (conferido em 24/11/2026).
 - [ ] Plugin 0.5.2: alinhamento DEC-021 do chefe-jogo e agente `testador-ia-jogo` (ver `agentes/CAIXA-DE-SAIDA.md`).
@@ -23,7 +28,7 @@ Todas as decisões e números estão em `design.md` (atualizado em 24/11/2026, p
 - [x] Protótipo 19.4 jogado pelo Renan e juntado ao main em 24/11/2026.
 - [ ] 19.5 (mandatos, coleira, revezamento, guarnição por personalidade/postura, começo mais calmo do governo, guarda fixa nas bases) no ramo `prototipo-19-5`: feito, testado e revisado (8 rodadas até 30/11/2026); aguarda o Renan jogar e autorizar juntar ao main. Aberto: pontos tomados perdidos vazios ~35–40% (meta 25%); caixa das rivais pior com a guarda (ideia: guarda como milícia com meio salário).
 - [x] GitHub voltou em 05/12/2026 (conta mudder006-cell ligada ao claude.ai). Ramos 19.5, 19.6, godot-fase1 e godot-mapa enviados. Ramo `jogar` guarda só a última versão jogável (zip + versao.txt); o Renan usa `jogar.bat`, que baixa sozinho a versão nova. A cada entrega: atualizar o zip e o versao.txt no ramo `jogar`.
-- [ ] Fase 1 em Godot (ramo `godot-fase1`, worktree /home/user/jogo-faccoes-godot): rodada 5 feita em 04/12 (plano vence +20 pontos sobre sem plano; baixas 70%); rodada 6 em andamento (plano pesar mais, 60 combates). Rodada 7 aprovada: exercícios do sargento (`propostas/2026-12-04-rodada7-exercicios-do-sargento.md`).
+- [ ] Fase 1 em Godot (ramo `godot-fase1`, worktree /home/user/jogo-faccoes-godot): rodada 5 feita em 04/12 (plano vence +20 pontos sobre sem plano; baixas 70%); rodada 7 = v1.0.7 feita em 05/12 (exercícios do sargento; plano +20 pontos sobre sem plano, meta +25 não bateu). Rodada 8 = v1.0.8 em andamento (correções do revisor, emboscada de perto, fim da onisciência, supressão).
 - [ ] Ideias para o futuro (Renan): centros de distribuição de munição; mapa bem maior; veteranos por personalidade.
 - [ ] Proposta para decidir: `propostas/2026-11-24-ia-mais-esperta-e-blindados.md` (cérebro comum, fortificar o que importa, esquadrões por missão, veículos armados).
 - [ ] Pequeno: venda automática de comida aos países não avisa o jogador; botão "Vender 100" sem retorno quando o limite da hora acabou.
