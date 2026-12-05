@@ -27,3 +27,10 @@ Mapa definitivo (Claude, 04/12/2026, a partir do pedido do Renan). **Aprovada pe
 # Perguntas ao Renan
 1. País inventado com traços reais (recomendado) ou país real?
 2. 24 × 24 km está bom? (a pé, ~2 h entre cidades grandes; exige veículos)
+
+# Decisões do Renan (05/12/2026)
+1. **Mar num lado do país, com porto.**
+2. **Governo na capital (cidade grande B, com o aeroporto); facções começam nas cidades pequenas e nas vilas.**
+3. **Regiões: montanha no norte (cidade C, casas-torre), vale de rio no centro (cidade A, cidade velha e cidadela), deserto no sul.**
+
+Próximo: etapa 3 do mapa (mar e porto, regiões, formas de cidade e cidadela menos redondas, bairro novo variado, relevo entre pedaços, desempenho e pontos estratégicos).
