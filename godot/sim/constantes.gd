@@ -199,3 +199,6 @@ const EX_PREDIO_MAX := 45.0      # s máximos para limpar o prédio
 const EX_GRANADA_AVISO := 9.0    # m: soldado perto da granada caindo reage
 const GRANADA_PAVIO := 1.5       # s entre a granada cair e explodir (dá tempo de reagir)
 const QUINA_PERFIL := 0.5        # inclinado na quina, o corpo exposto é metade da largura
+const EX_ASSALTO := 25.0         # m: abaixo disso a emboscada de perto vira assalto na hora
+const EX_PERTO_ESPERA := 5.0     # s respondendo ao fogo antes de assaltar em lances
+const EX_SUPERIORIDADE := 3.0    # emboscada de perto: capazes por inimigo conhecido para assaltar

@@ -151,6 +151,7 @@ static func _pontos_sup(m, e) -> Array:
 		if novo: r.append(it[1])
 	return r
 
+
 # Prontidão: 2 atiradores (nunca a metralhadora) vigiam posições conhecidas; quem prende vigia janelas/muros do alvo,
 # quem defende vigia as posições inimigas conhecidas ou o setor aberto à frente. O resto fica em supressão às cegas.
 static func _designa_vigias(m, e, vivos: Array) -> void:

@@ -21,7 +21,9 @@ func _init() -> void:
 		if a == "dbg=granada": _dbg_granada(); return
 		if a == "dbg=perto": _dbg_perto(); return
 	var res := {}
+	if so == "" or so == "gestos": res["gestos"] = _gestos()
 	for nome in CENARIOS:
+		if so == "gestos": break
 		if so != "" and so != nome: continue
 		var com := _roda(nome, true)
 		var sem := _roda(nome, false)
@@ -112,12 +114,16 @@ func _monta(nome: String, k: int, com: bool):
 					if s.vivo: s.sup = 0.9
 				cfg.max = 40.0
 		"emboscada de perto":
-			var par2: Array = _acha(m, 32.0, false, k)
+			var par2: Array = _acha(m, 22.0, false, k)
 			var dir2: Vector2 = (par2[1] - par2[0]).normalized()
 			_espalha(m, A, par2[0], dir2.rotated(PI / 2))   # marcha na direção perpendicular: o inimigo está pelo flanco
 			A.ordem = {"tipo": "mover", "id": 1, "via": [m.mapa.centro(m.mapa.livre_perto(m.mapa.cel(par2[0] + dir2.rotated(PI / 2) * 20.0))), m.mapa.centro(m.mapa.livre_perto(m.mapa.cel(par2[0] + dir2.rotated(PI / 2) * 40.0)))]}
 			_espalha(m, D, par2[1], -dir2, 1)
-			for s in D.soldados: s.pos = _livre(m, s.pos)
+			for s in D.soldados:
+				if s.slot in [0, 1, 4, 5]:    # a emboscada inimiga é de 2 homens (metralhadora e um fuzileiro)
+					s.pos = Vector2(340.0 + s.slot, 5.0)
+					s.vivo = false
+				else: s.pos = _livre(m, s.pos)
 		"granada perto":
 			var par3: Array = _acha(m, 32.0, true, k)
 			var dir3: Vector2 = (par3[1] - par3[0]).normalized()
@@ -268,3 +274,53 @@ func _dbg_perto() -> void:
 					if s.vistos.has(d.id): vis += 1
 			print("t=%.1f A=(%d,%d) D=(%d,%d) dist=%.0f conhecidos=%d vistos=%d ex=%s txt=%s" % [m.t, A.centro().x, A.centro().y, D.centro().x, D.centro().y, A.centro().distance_to(D.centro()), A.conhecidos.size(), vis, A.ex, A.texto])
 	quit()
+
+# gestos: atirador atrás de muro baixo ("levanta") ou na quina de uma parede ("quina") contra o mesmo atirador de pé, sem cobertura
+func _gestos() -> Dictionary:
+	var out := {}
+	for tipo in ["baixa", "parede"]:
+		var tiros := 0
+		var acertos_cob := 0
+		var acertos_pe := 0
+		var achou := 0
+		for k in 40:
+			if achou >= 15: break
+			var m = Mundo.new(100 + k % 6, 1000 + k, null, null, {"esq_atacante": 1, "esq_defensor": 1})
+			m.gravar_eventos = false
+			var cand: Array = []
+			for i in m.mapa.covers.size():
+				var cp: Dictionary = m.mapa.covers[i]
+				if cp.tipo != tipo or cp.get("andar", 0) != 0: continue
+				var b: Vector2 = cp.pos + cp.dir * 40.0
+				if tipo == "parede": b = cp.pos + cp.dir.rotated(deg_to_rad(55.0 * (1 if (i % 2) == 0 else -1))) * 40.0
+				if b.x < 15 or b.y < 15 or b.x > 345 or b.y > 345 or not m.mapa.anda(m.mapa.cel(b)): continue
+				if m.mapa.raio3(b, 1.5, cp.pos, 1.2) < 1.0: continue
+				cand.append(i)
+			if cand.is_empty(): continue
+			var ci: int = cand[(k * 7) % cand.size()]
+			achou += 1
+			var cp2: Dictionary = m.mapa.covers[ci]
+			var X = m.esquadroes[0].soldados[1]
+			var Y = m.esquadroes[1].soldados[1]
+			for modo in 2:
+				for so2 in m.soldados:
+					if so2 != X and so2 != Y: so2.vivo = false
+				X.pos = cp2.pos; X.cp = ci; X.postura = 1; X.vivo = true
+				Y.pos = cp2.pos + cp2.dir * 40.0 if tipo == "baixa" else cp2.pos + cp2.dir.rotated(deg_to_rad(55.0 * (1 if (ci % 2) == 0 else -1))) * 40.0; Y.vivo = true; Y.postura = 1
+				m.mapa.covers[ci]["valido"] = (modo == 0)
+				if modo == 1: X.postura = 0; X.cp = -1
+				m.stats.acertos = [0, 0]
+				for n in 150:
+					X.exposto_ate = m.t + 1.0
+					X.gesto = m.gesto_contra(X, Y.pos) if modo == 0 else ""
+					X.vida = 100.0; X.ferido = false; X.vivo = true
+					Y.municao = 30; Y.cd = 0.0
+					m.dispara(Y, X, X.pos)
+					m.t += 0.05
+				if modo == 0: acertos_cob += m.stats.acertos[1]
+				else: acertos_pe += m.stats.acertos[1]
+				tiros += 150 if modo == 0 else 0
+			m.mapa.covers[ci]["valido"] = true
+		out[tipo] = {"posicoes": achou, "gesto": "levanta acima do muro baixo" if tipo == "baixa" else "inclina na quina", "acertos_com_gesto": acertos_cob, "acertos_de_pe_sem_cobertura": acertos_pe, "tiros_por_modo": tiros}
+		print("GESTO %s (%s): %d posições, %d tiros por modo: acertos com gesto %d, de pé sem cobertura %d" % [tipo, out[tipo].gesto, achou, tiros, acertos_cob, acertos_pe])
+	return out

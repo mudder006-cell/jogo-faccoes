@@ -27,7 +27,7 @@ func _init() -> void:
 		var ass := 0; var coord := 0; var lista: Array = []
 		var fase_t := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; var entradas := [0, 0, 0, 0, 0, 0]
 		var motivos := {}; var flanco := {"iniciados": 0, "chegaram": 0, "baixas": 0, "perdidos": 0}
-		var mortes := {}; var mortes_total := 0; var feridos_prender := 0
+		var supm := {"cegas": [0, 0], "ticks": [0, 0, 0], "tiros": [0, 0], "acertos": [0, 0]}; var mortes := {}; var mortes_total := 0; var feridos_prender := 0
 		for i2 in n:
 			var i := ini + i2
 			var m = Mundo.new(100 + i % 6, 1000 + i, null, null, {"esq_atacante": at, "esq_defensor": df, "plano": modo, "exercicios": ex})
@@ -46,6 +46,11 @@ func _init() -> void:
 			for f in 6: fase_t[f] += m.stats.fase_t[f]; entradas[f] += m.stats.entradas[f]
 			for k in m.stats.assalto_motivos: motivos[k] = motivos.get(k, 0) + m.stats.assalto_motivos[k]
 			for k in flanco: flanco[k] += m.stats.flanco[k]
+			for j in 2: supm.cegas[j] += m.stats.supm.cegas[j]
+			for j in 3: supm.ticks[j] += m.stats.supm.ticks[j]
+			for j in 2:
+				supm.tiros[j] += m.stats.supm.tiros[j]
+				supm.acertos[j] += m.stats.supm.acertos[j]
 			for mo in m.stats.mortes:
 				if mo.lado != m.atacante: continue
 				mortes_total += 1
@@ -55,7 +60,7 @@ func _init() -> void:
 			"duracao_media_s": snappedf(_med(dur), 1.0), "assaltos": ass, "assaltos_coordenados_%": (snappedf(100.0 * coord / maxf(1.0, ass), 0.1) if modo == "lider" else "não se aplica"), "razao_local": snappedf(_med(razoes), 0.01), "ms_por_passo": snappedf(_med(ms), 0.01),
 			"tempo_por_fase_s_por_combate": [snappedf(fase_t[0] / n, 1.0), snappedf(fase_t[1] / n, 1.0), snappedf(fase_t[2] / n, 1.0), snappedf(fase_t[3] / n, 1.0), snappedf(fase_t[4] / n, 1.0), snappedf(fase_t[5] / n, 1.0)],
 			"entradas_na_fase_por_combate_[prender,flanquear,assaltar,consolidar]": [snappedf(float(entradas[1]) / n, 0.01), snappedf(float(entradas[2]) / n, 0.01), snappedf(float(entradas[3]) / n, 0.01), snappedf(float(entradas[4]) / n, 0.01)],
-			"motivos_dos_assaltos": motivos, "flancos": flanco, "mortes_do_atacante_por_fase_e_papel": mortes, "mortes_do_atacante_total": mortes_total, "lista_[vit,baixas_at,baixas_df,assaltos,coord,t]": lista}
+			"motivos_dos_assaltos": motivos, "flancos": flanco, "mortes_do_atacante_por_fase_e_papel": mortes, "mortes_do_atacante_total": mortes_total, "supressao_no_flanco_e_assalto": supm, "lista_[vit,baixas_at,baixas_df,assaltos,coord,t]": lista}
 		print("MODO ", modo, ": vitória ", res[modo]["vitoria_atacante_%"], "% empates ", emp, " baixas ", res[modo].baixas_atacante_media, "/", res[modo].baixas_defensor_media, " dur ", res[modo].duracao_media_s, " coord ", res[modo]["assaltos_coordenados_%"], "% (", ass, ") razão ", res[modo].razao_local, " ms ", res[modo].ms_por_passo)
 		if modo == "lider":
 			print("  tempo por fase (s/combate): ", res[modo].tempo_por_fase_s_por_combate)

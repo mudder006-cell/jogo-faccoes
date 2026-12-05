@@ -155,11 +155,16 @@ static func _gatilhos(m, e, vivos: Array, capazes: Array, antes: float) -> void:
 	if defende or capazes.size() < 2: return
 	var vis = _inimigo(m, e, c, 3.0)
 	# 2) emboscada de perto: inimigo a menos de 40 m, de surpresa (não havia contato há 15 s) ou pelo flanco
-	if vis != null and not assalta and _livre(m, e, "emboscada de perto") and capazes.size() >= 3 and e.forca() >= 3.0 and c.distance_to(vis.pos) < K.EX_PERTO:
+	if vis != null and not assalta and _livre(m, e, "emboscada de perto") and capazes.size() >= 3 and e.forca() >= 3.0 and c.distance_to(vis.pos) < K.EX_ASSALTO:
 		var surpresa: bool = m.t - antes >= 15.0
 		var para: Vector2 = (vis.pos - c).normalized()
 		var flanco: bool = _rumo(vivos).dot(para) < 0.5
-		if surpresa or flanco:
+		# só assalta com superioridade: pelo menos 3 capazes para cada inimigo conhecido a menos de 50 m
+		var n_ini := 0
+		for id in e.conhecidos:
+			var k = e.conhecidos[id]
+			if m.t - k.t < 6.0 and m.soldados[id].vivo and k.pos.distance_to(c) < 50.0: n_ini += 1
+		if (surpresa or flanco) and float(capazes.size()) >= K.EX_SUPERIORIDADE * n_ini:
 			_inicia(m, e, "emboscada de perto", "assaltando na hora contra quem atira")
 			e.ex.fraca = false
 			return
@@ -277,11 +282,22 @@ static func _rodar(m, e, vivos: Array, capazes: Array) -> bool:
 				var limpo: bool = vis == null or e.centro().distance_to(vis.pos) >= K.EX_PERTO
 				_fim(m, e, limpo and capazes.size() >= 2)
 				return false
+			# 1) abre fogo parado por 3 s (parado atira melhor); 2) se o inimigo ainda está lá, assalta em lances: uma metade avança, a outra cobre
+			if total < K.EX_PERTO_ESPERA:
+				e.texto = "exercício emboscada de perto, respondendo ao fogo antes de avançar"
+				e.supressar = vis.pos
+				return false        # os soldados reagem normalmente (abrigo e tiro) durante a espera
+			if x.passo != "assaltando em lances":
+				_passo(m, e, "assaltando em lances")
+			var grupo: int = int((total - K.EX_PERTO_ESPERA) / 4.0) % 2
 			for s in capazes:
-				var o: Dictionary = s.ordem
-				if o.get("tipo", "") == "ir" and o.get("pos", Vector2.ZERO).distance_to(vis.pos) < 6.0: continue
-				if s.sup > 0.8 and s.coragem < 0.6: continue
-				SIA.ir_para(m, s, vis.pos, true, -1, true, true)
+				if s.slot % 2 == grupo:
+					var o: Dictionary = s.ordem
+					if o.get("tipo", "") == "ir" and o.get("pos", Vector2.ZERO).distance_to(vis.pos) < 6.0: continue
+					var meta: Vector2 = s.pos + (vis.pos - s.pos).normalized() * minf(12.0, s.pos.distance_to(vis.pos) - 2.0)
+					SIA.ir_para(m, s, meta, true, -1, false, false)
+				elif s.ordem.get("tipo", "") == "ir":
+					SIA.para(m, s)
 			return true
 		"emboscada de longe":
 			if x.passo == "lançando fumaça":

@@ -49,6 +49,7 @@ var gravar_eventos := true
 var reserva_vermelha := false      # cenário: o defensor tem um 3º esquadrão de reserva?
 var inicial := [0, 0]
 var exercicios := true           # manual de exercícios do sargento ligado (rodada 7)
+var supm_atual := -1
 var arrastos: Array = []          # feridos sendo arrastados: {resc, ferido}
 var granadas_pend: Array = []     # granadas no chão esperando o pavio: {t, pos, z, s}
 var sem_plano := false          # modo de comparação: o líder só manda avançar direto ao quarteirão
@@ -81,7 +82,7 @@ func _zera_stats() -> void:
 	stats = {
 		"sob_fogo": [0.0, 0.0], "sob_fogo_cob": [0.0, 0.0],
 		"baixas": [0, 0], "acertos": [0, 0], "acertos_amigos": 0, "feridos": [0, 0], "baixas_pos": [], "tiros": [0, 0], "cat": [{}, {}], "mortes": [], "expl": {"rpg": 0, "granada": 0, "perto": 0, "mortos": 0, "feridos": 0, "motivos": {}}, "prender": {"t": 0.0, "def_ticks": 0, "def_sup": 0, "ge2": 0, "ticks": 0}, "expo": [], "cegas": [0, 0], "entradas": [0, 0, 0, 0, 0, 0], "assalto_motivos": {}, "flanco": {"iniciados": 0, "chegaram": 0, "baixas": 0, "perdidos": 0}, "assaltos_total": 0, "razoes": [], "sync": [], "fumaca": {"lancadas": 0, "cruz_fumaca": 0, "cruz_expostos": 0, "cruz_livres": 0}, "salva": {"disp": 0, "perto": 0}, "mirados": [0, 0], "vigia_tiros": 0, "pontos_sup_ticks": 0, "pontos_sup_n": 0, "fase_t": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "motivos": {}, "t_contato": -1.0, "t_posicao": -1.0, "t_flanco": -1.0, "t_assalto": -1.0, "assaltos": 0, "assaltos_coord": 0,
-		"flancos": [], "ex": {}, "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
+		"flancos": [], "ex": {}, "supm": {"cegas": [0, 0], "ticks": [0, 0, 0, 0], "tiros": [0, 0], "acertos": [0, 0], "janela": []}, "replanos": 0, "granadas": 0, "tempo_planejando_ms": 0.0, "ticks": 0,
 	}
 
 # ---------- montagem do cenário ----------
@@ -242,6 +243,15 @@ func _medidas() -> void:
 					stats.prender.def_sup += 1
 					n_sup += 1
 		if n_sup >= 2: stats.prender.ge2 += 1
+	# (b2) supressão na fase de flanco/assalto: os defensores perto do alvo estão suprimidos?
+	var fz: int = lider_atac.plano.get("fase", -1)
+	if fz == 2 or fz == 3:
+		var alvo_s: Vector2 = lider_atac.plano.get("alvo", Vector2.ZERO)
+		for s in soldados:
+			if s.vivo and not s.ferido and s.lado != atacante and s.pos.distance_to(alvo_s) < 40.0:
+				stats.supm.ticks[0] += 1
+				if s.sup >= K.SUP_ATIRA_POUCO: stats.supm.ticks[1] += 1
+				if s.sup >= K.SUP_AGACHADO_NAO_ATIRA: stats.supm.ticks[2] += 1
 	# (c) defensor exposto: ninguém atirou nele em 2 s?
 	for id in pend_expo.keys():
 		if t - pend_expo[id].t > 2.0:
@@ -499,6 +509,11 @@ func dispara(s, a, ponto: Vector2) -> void:
 		elif s.lado == atacante and pend_expo.has(a.id):
 			stats.expo.append({"obs": pend_expo[a.id].obs, "atraso": t - pend_expo[a.id].t})
 			pend_expo.erase(a.id)
+	var fz_d: int = lider_atac.plano.get("fase", -1)
+	if medir and s.lado != atacante and a != null and (fz_d == 2 or fz_d == 3):
+		stats.supm.tiros[1 if s.sup >= K.SUP_ATIRA_POUCO else 0] += rajada
+		supm_atual = 1 if s.sup >= K.SUP_ATIRA_POUCO else 0
+	else: supm_atual = -1
 	if a == null: stats.cegas[s.lado] += rajada
 	else: stats.mirados[s.lado] += rajada
 	if s.mirado: stats.vigia_tiros += 1
@@ -527,6 +542,7 @@ func dispara(s, a, ponto: Vector2) -> void:
 	var fim_tiro := alvo2
 	var fim_zz := alvoz
 	var escala_sup := 1.0 if rajada == 1 else 0.45
+	var sup_efetiva := false
 	var mg: bool = s.arma == "metralhadora"
 	for r in rajada:
 		var yaw := rng.randfn(0.0, sg)
@@ -587,12 +603,17 @@ func dispara(s, a, ponto: Vector2) -> void:
 			var q = e.pos.distance_to(o + dd * s3)
 			if q < K.SUP_RAIO_BALA:
 				_suprime(e, K.SUP_TIRO * escala_sup * (1.0 - q / K.SUP_RAIO_BALA), o)
+				if a == null and s.lado == atacante: sup_efetiva = true
 		if vitima != null:
 			if vitima.lado != s.lado: acertou = true
 			_dano(vitima, s, arma, mult)
 		if r == 0:
 			fim_tiro = fim
 			fim_zz = oz + slope * s_fim
+	if a == null and s.lado == atacante and medir:
+		stats.supm.cegas[0] += 1
+		if sup_efetiva: stats.supm.cegas[1] += 1
+	if supm_atual >= 0 and acertou: stats.supm.acertos[supm_atual] += 1
 	ev({"t": "tiro", "de": o, "para": fim_tiro, "arma": s.arma, "acerto": acertou, "lado": s.lado, "id": s.id, "z": oz, "fz": fim_zz})
 	_revela(s)
 

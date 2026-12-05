@@ -290,9 +290,10 @@ static func _atira(m, s, e, abalado: bool) -> void:
 			var fator := 1.0
 			if s.lado == m.lider_atac.lado:
 				# regra de soldado, igual com e sem plano: no assalto usa-se a reserva; antes dele gasta-se pouco às cegas
-				if _na_fase_de_assalto(m, e):
+				var fz: int = _fase_do_ataque(m, e)
+				if fz == 3:
 					if K.SUP_RESERVA_ASSALTO: reserva = 0.0
-				else: fator = K.SUP_ECONOMIA
+				elif fz <= 2: fator = K.SUP_ECONOMIA        # antes do assalto (aproximar, prender, flanquear) poupa munição
 			if float(total) / inicial > reserva:
 				var topa := false
 				if s.papel == "metralhador":
@@ -306,13 +307,14 @@ static func _atira(m, s, e, abalado: bool) -> void:
 					return
 	s.cd = 0.0
 
-# fase de assalto: com plano, a fase 4 do líder; sem plano, o esquadrão já entrou no quarteirão do objetivo
-static func _na_fase_de_assalto(m, e) -> bool:
+# fase do ataque para a disciplina de munição: com plano, a fase do líder; sem plano, 0 até o esquadrão entrar no quarteirão
+# do objetivo e 3 (assalto) depois
+static func _fase_do_ataque(m, e) -> int:
 	if m.sem_plano:
-		if m.objetivo < 0: return false
+		if m.objetivo < 0: return 0
 		var r: Rect2i = m.mapa.quarteiroes[m.objetivo].grow(5)
-		return r.has_point(m.mapa.cel(e.centro()))
-	return m.lider_atac.plano.get("fase", 0) == 3
+		return 3 if r.has_point(m.mapa.cel(e.centro())) else 0
+	return m.lider_atac.plano.get("fase", 0)
 
 static func _escolhe_alvo(m, s):
 	var melhor = null

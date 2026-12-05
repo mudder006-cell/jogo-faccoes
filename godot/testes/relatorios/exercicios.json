@@ -38,22 +38,22 @@
     }
   },
   "emboscada de perto": {
-    "baixas_durante_por_exercicio": 2.33,
-    "baixas_durante_total": 98,
+    "baixas_durante_por_exercicio": 0.44,
+    "baixas_durante_total": 7,
     "cenarios": 30,
     "com_exercicio": {
-      "a_salvo_%": 40,
-      "feridos_medio": 1.8,
-      "mortos_medio": 2.9
+      "a_salvo_%": 66.7,
+      "feridos_medio": 0.93,
+      "mortos_medio": 1.27
     },
-    "cumpridos_%": 28.6,
-    "disparos": 58,
-    "disparou_em_%_dos_cenarios": 96.7,
-    "duracao_media_s": 8.7,
+    "cumpridos_%": 75,
+    "disparos": 16,
+    "disparou_em_%_dos_cenarios": 53.3,
+    "duracao_media_s": 10.3,
     "sem_exercicio": {
-      "a_salvo_%": 43.3,
-      "feridos_medio": 1.33,
-      "mortos_medio": 2.3
+      "a_salvo_%": 80,
+      "feridos_medio": 1.13,
+      "mortos_medio": 0.73
     }
   },
   "entrar em prédio": {
@@ -113,17 +113,33 @@
       "mortos_medio": 0.43
     }
   },
+  "gestos": {
+    "baixa": {
+      "acertos_com_gesto": 566,
+      "acertos_de_pe_sem_cobertura": 759,
+      "gesto": "levanta acima do muro baixo",
+      "posicoes": 15,
+      "tiros_por_modo": 2250
+    },
+    "parede": {
+      "acertos_com_gesto": 370,
+      "acertos_de_pe_sem_cobertura": 705,
+      "gesto": "inclina na quina",
+      "posicoes": 15,
+      "tiros_por_modo": 2250
+    }
+  },
   "granada perto": {
     "baixas_durante_por_exercicio": 0,
     "baixas_durante_total": 0,
     "cenarios": 30,
     "com_exercicio": {
-      "a_salvo_%": 93.3,
-      "feridos_medio": 0.47,
-      "mortos_medio": 0.07
+      "a_salvo_%": 90,
+      "feridos_medio": 0.43,
+      "mortos_medio": 0.13
     },
-    "cumpridos_%": 91.4,
-    "disparos": 139,
+    "cumpridos_%": 87.6,
+    "disparos": 161,
     "disparou_em_%_dos_cenarios": 100,
     "duracao_media_s": 1.5,
     "sem_exercicio": {
